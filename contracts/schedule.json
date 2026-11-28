@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/schedule.json",
+  "title": "Schedule — day-plan caller-owned",
+  "description": "Source of truth: apps/backend/src/miro/routers/schedule.py (prefix /schedule, 3 EP). Module schedule khong tu requeue; caller giu plan. Day-plan dual-writer (boot + ensure/patch, P1 chua lock) — last-writer-wins.",
+  "type": "object",
+  "definitions": {
+    "EnsureRequest": {
+      "type": "object",
+      "properties": {
+        "policy": { "type": "object", "default": {} },
+        "new_items": { "type": "array", "items": { "type": "object" }, "default": [] },
+        "carryover": { "type": "array", "items": { "type": "object" }, "default": [] },
+        "date_str": { "type": ["string", "null"] },
+        "was_clean_shutdown": { "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "StatusPatch": {
+      "type": "object", "required": ["status"],
+      "properties": { "status": { "type": "string", "minLength": 1, "description": "active | paused" } },
+      "additionalProperties": false
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/schedule/ensure", "body": { "$ref": "#/definitions/EnsureRequest" }, "responses": { "200": "{action, date, slots, pending, status}", "500": "BIND_PLAN_FAILED" } },
+      { "method": "GET", "path": "/schedule/day-plan", "responses": { "200": "plan (memory truoc, file sau)", "404": "NO_DAY_PLAN (chua ensure)" } },
+      { "method": "PATCH", "path": "/schedule/day-plan/status", "body": { "$ref": "#/definitions/StatusPatch" }, "responses": { "200": "{status, date}", "400": "status must be active|paused", "404": "NO_DAY_PLAN" } }
+    ]
+  },
+  "x-error-envelope": "Loi HTTP: {detail: legacy-str} + additive {ok:false, error:{code,message}} qua handler main.py:47-56.",
+  "x-permission-errors": "F-RVW-03 (BE-E2): router nay KHONG co PermissionError path (pause ton trong, khong can approval). FE KHONG suy luan permission tu status o day.",
+  "x-readiness": "3/3 EP live. Auth: none (localhost-only). Dual-writer P1: boot-load (main.py:165-171) + ensure/patch — chua lock, last-writer-wins.",
+  "x-idempotency-rule": "ensure: rebuild/respect theo boot_action (was_clean_shutdown) — goi lap an toan, khong tao plan trung."
+}

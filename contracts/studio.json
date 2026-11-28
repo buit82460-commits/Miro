@@ -51,6 +51,7 @@
     ]
   },
   "x-error-envelope": "Tat ca loi HTTP: legacy detail (str) + additive {ok:false, error:{code,message}}.",
+  "x-permission-errors": "F-RVW-03 (BE-E2, document-only, khong doi status): _err() map status_code cua handler (fallback 409) ve tap {400,404,409,422} (routers/studio.py:24-32) qua HTTPException handler trong main.py:47-56. Lech expected_revision -> 409 hoac 422 tuy handler (vd ProjectsOperation 409 per render.json, TimelineUndo he empty 422). FE moi doc error.code/message, KHONG suy luan semantics tu 409-vs-422. Source: routers/studio.py:_err + main.py:_unified_http_exception_handler + http_errors.envelope().",
   "x-readiness": "31/31 EP mounted. Auth: none (localhost-only). Media gate: media_intel sole adapter; VLM/generation tra phi can approval.",
   "x-idempotency-rule": "Khong co khoa luy dang server-side ngoai pipeline cache/idempotency.json (BE so huu). FE truyen request_id duy nhat moi lan bam; retry sau loi mang nen doi GET project truoc khi POST lai."
 }

@@ -2,10 +2,13 @@
 
 - Envelope: every HTTP error keeps legacy ``detail`` AND carries
   ``{"ok": False, "error": {"code", "message"}}``.
-- Registry: contracts/{threads,tasks,studio,publisher,render}.json all parse
-  and every x-http path+method exists on the live app routes.
+- Registry: contracts/{threads,tasks,studio,publisher,render,research,schedule}.json
+  all parse and every x-http path+method exists on the live app routes.
 - C1/C8 probes: /library + /history stay 404 (fail-closed, no fixture EP);
   unknown task id keeps TASK_NOT_FOUND code with envelope.
+- F-RVW-03 (BE-E2): permission denied stays HTTP 409 (legacy); FE reads
+  ``error.code`` (APPROVAL_REQUIRED|SCOPE_DENIED|STALE_REVISION|APPROVAL_NOT_FOUND),
+  never infers from status. Only TASK_NOT_FOUND is 404.
 """
 from __future__ import annotations
 
@@ -63,6 +66,24 @@ def test_envelope_tasks_not_found_additive():
                              "message": "Task not found."}
 
 
+def test_f_rvw03_permission_denied_stays_409_with_readable_code():
+    # F-RVW-03 (BE-E2, document-only): PermissionError phi-TASK_NOT_FOUND
+    # giu nguyen HTTP 409 (legacy). FE moi doc error.code, khong suy tu status.
+    # Revoke khi chua co approval -> APPROVAL_NOT_FOUND 409 (can task that truoc).
+    rid = "bee2-" + __import__("uuid").uuid4().hex[:8]
+    rec = client.post("/tasks", json={
+        "request_id": rid, "message": "frvw03 probe",
+        "videos": [{"title": "v", "project_id": "bee2-p1"}]}).json()
+    tid = rec["id"]
+    r = client.post(f"/tasks/{tid}/revoke", params={"item": 99})
+    assert r.status_code == 409  # legacy status giu nguyen
+    body = r.json()
+    assert body["ok"] is False
+    assert body["error"]["code"] == "APPROVAL_NOT_FOUND"
+    assert body["detail"] == {"code": "APPROVAL_NOT_FOUND",
+                              "message": "No approval to revoke."}
+
+
 def test_c1_library_history_stay_404():
     assert client.get("/library").status_code == 404
     assert client.get("/history").status_code == 404
@@ -110,7 +131,8 @@ def test_run_message_tab_invalid_shape_kept():
 
 
 @pytest.mark.parametrize("name", ["threads", "tasks", "studio",
-                                   "publisher", "render"])
+                                   "publisher", "render", "research",
+                                   "schedule"])
 def test_registry_file_parses_and_routes_exist(name):
     doc = json.loads((REPO / "contracts" / f"{name}.json").read_text(
         encoding="utf-8"))

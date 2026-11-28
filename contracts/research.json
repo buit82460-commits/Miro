@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/research.json",
+  "title": "Research — honest-empty provider + media frames",
+  "description": "Source of truth: apps/backend/src/miro/research/router.py (prefix /research, 6 EP). NullProvider mac dinh tra rong trung thuc; MediaIntelProvider la duong frames that duy nhat. Loi 503 to-project khi thieu task_service.",
+  "type": "object",
+  "definitions": {
+    "SearchRequest": {
+      "type": "object",
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "minLength": 1 },
+        "limit": { "type": "integer", "default": 5 }
+      },
+      "additionalProperties": false
+    },
+    "ReadRequest": {
+      "type": "object", "required": ["url"],
+      "properties": { "url": { "type": "string", "minLength": 1 } },
+      "additionalProperties": false
+    },
+    "ChannelRequest": {
+      "type": "object", "required": ["channel_url"],
+      "properties": {
+        "channel_url": { "type": "string", "minLength": 1 },
+        "max_videos": { "type": "integer", "default": 10 }
+      },
+      "additionalProperties": false
+    },
+    "VideoRequest": {
+      "type": "object", "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "include_frames": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "CompareRequest": {
+      "type": "object", "required": ["url_a", "url_b"],
+      "properties": {
+        "url_a": { "type": "string", "minLength": 1 },
+        "url_b": { "type": "string", "minLength": 1 },
+        "include_frames": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "ToProjectRequest": {
+      "type": "object", "required": ["request_id", "source_url", "title"],
+      "properties": {
+        "request_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+        "source_url": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "transcript": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/research/search", "body": { "$ref": "#/definitions/SearchRequest" }, "responses": { "200": "SourcedResult (rong khi NullProvider)" } },
+      { "method": "POST", "path": "/research/read", "body": { "$ref": "#/definitions/ReadRequest" }, "responses": { "200": "SourcedResult" } },
+      { "method": "POST", "path": "/research/channel", "body": { "$ref": "#/definitions/ChannelRequest" }, "responses": { "200": "SourcedResult" } },
+      { "method": "POST", "path": "/research/video", "body": { "$ref": "#/definitions/VideoRequest" }, "responses": { "200": "SourcedResult (frames khi MediaIntelProvider)" } },
+      { "method": "POST", "path": "/research/compare", "body": { "$ref": "#/definitions/CompareRequest" }, "responses": { "200": "SourcedResult" } },
+      { "method": "POST", "path": "/research/to-project", "status": 202, "body": { "$ref": "#/definitions/ToProjectRequest" }, "responses": { "202": "TaskRecord", "503": "envelope TASK_SERVICE_UNAVAILABLE" } }
+    ]
+  },
+  "x-error-envelope": "to-project thieu task_service: {detail:{code,message}} + additive {ok:false, error:{code,message}} (BE-E/01B). 5 EP con lai tra SourcedResult truc tiep, khong raise HTTP.",
+  "x-permission-errors": "F-RVW-03 (BE-E2): router nay KHONG co PermissionError path. FE KHONG suy luan permission tu response o day.",
+  "x-readiness": "6/6 EP live. Auth: none (localhost-only). Provider: NullProvider default honest-empty.",
+  "x-idempotency-rule": "to-project: request_id fingerprint nhu tasks submit. 5 EP doc: khong luy dang."
+}

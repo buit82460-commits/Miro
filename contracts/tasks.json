@@ -61,7 +61,7 @@
       { "method": "GET", "path": "/tasks/recent?limit=20", "responses": { "200": "list task moi nhat" } },
       { "method": "GET", "path": "/tasks/runtime/status", "responses": { "200": "{be, wiring(redacted), bridge:{tabs,count,error}, tasks:{count}}" } },
       { "method": "GET", "path": "/tasks/{task_id}", "responses": { "200": "TaskRecord", "404": "envelope TASK_NOT_FOUND (additive ok/error)" } },
-      { "method": "GET", "path": "/tasks/{task_id}/events", "responses": { "200": "array events (KHONG paginate — C10 mo; limit query bi ignore). Poll full list.", "404": "envelope TASK_NOT_FOUND" } },
+      { "method": "GET", "path": "/tasks/{task_id}/events", "responses": { "200": "array events; ?limit=200 (clamp 1..1000) + ?after=seq (exclusive, additive C10 BE-E). Khong param -> full list nhu cu.", "404": "envelope TASK_NOT_FOUND" } },
       { "method": "POST", "path": "/tasks/{task_id}/stop", "responses": { "200": "stop_requested" } },
       { "method": "POST", "path": "/tasks/{task_id}/worker-stopped", "responses": { "200": "acknowledge_worker_stopped" } },
       { "method": "POST", "path": "/tasks/{task_id}/wait-stop?grace_seconds=", "responses": { "200": "watchdog stop (doi worker, het grace buoc STOPPED)" } },
@@ -73,6 +73,7 @@
     ]
   },
   "x-error-envelope": "Shape A {detail:{code,message}} + additive {ok:false, error:{code,message}} (BE-E/01B). Run-message fail giu nguyen {ok:false, error:CODE-string} (khong ep object de khong vo FE cu).",
+  "x-permission-errors": "F-RVW-03 (BE-E2, document-only, khong doi status): moi PermissionError phi-TASK_NOT_FOUND tra HTTP 409 (legacy, fail-closed). FE moi doc error.code, KHONG suy luan tu status: APPROVAL_REQUIRED = can approve moi (grant lai dung scope+revision); SCOPE_DENIED = approval sai scope, grant lai; STALE_REVISION = approval cu, re-approve o revision hien tai; APPROVAL_NOT_FOUND = revoke khi chua co approval (nothing to revoke). Chi TASK_NOT_FOUND moi 404. Source: tasks/router.py:_err (status = 404 neu code == TASK_NOT_FOUND else 409) + permissions/store.py:14-57.",
   "x-readiness": "14/14 EP live. Auth: none (localhost-only, P0 van hanh). Permission: grant/revoke RAM-only, mat sau restart.",
   "x-idempotency-rule": "Submit: request_id (fingerprint). run-message: moi call tao task msg-<uuid> moi (khong luy dang) — FE chong double-submit phia client."
 }

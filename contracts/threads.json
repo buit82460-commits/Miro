@@ -92,5 +92,6 @@
     ]
   },
   "x-error-envelope": "Moi loi HTTP tra them {ok:false, error:{code,message}} canh legacy detail (BE-E/01B, backward-compatible).",
+  "x-permission-errors": "F-RVW-03 (BE-E2, document-only, khong doi status): /threads/publish thieu approval con hieu luc -> 403 {CODE: message} voi CODE = APPROVAL_REQUIRED | SCOPE_DENIED | STALE_REVISION (fail-closed, deny mac dinh). /threads/prepare lech revision/content -> 409. FE moi doc CODE trong detail-string, KHONG suy luan tu status 403/409. Approve cu khong bao gio uy quyen revision moi. Source: routers/threads.py:116,179-181 + threads/flow.py:36,93-98.",
   "x-idempotency-rule": "Render: request_id. Publication: (publication_id, attempt_id). Approval: bound fingerprint + revision."
 }

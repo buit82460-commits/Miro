@@ -44,5 +44,7 @@
       "422": { "description": "Revision không khớp hoặc schema không hợp lệ." }
     }
   },
-  "x-idempotency-rule": "Khóa lũy đẳng = request_id. So sánh (project_id, expected_revision, content_hash): trùng -> 201 replay; lệch -> 409."
+  "x-idempotency-rule": "Khóa lũy đẳng = request_id. So sánh (project_id, expected_revision, content_hash): trùng -> 201 replay; lệch -> 409.",
+  "x-permission-errors": "F-RVW-03 (BE-E2, document-only, khong doi status): 409 o day la CONFLICT idempotency (cung request_id, khac content: request_id already used with different content + existing_render_id) — KHONG phai permission denied. FE moi phan biet qua error.code/detail: 409 + request_id-conflict -> retry voi request_id moi; 409-permission (tasks domain) co code APPROVAL_REQUIRED/SCOPE_DENIED/STALE_REVISION. Source: routers/renders.py:24-31 (KeyError -> 409 ConflictDetail).",
+  "x-error-envelope": "Loi HTTP (404/409/422): {detail: legacy} + additive {ok:false, error:{code,message}} qua handler main.py:47-56 (validate) / _unified_conflict_handler."
 }
