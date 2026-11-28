@@ -21,6 +21,20 @@
 
 Patch ID chi tiết do Main Lead cấp khi subagent bàn giao handoff (BE-A-xxx, BE-B-xxx...).
 
+## Integrated
+
+- `1b0805f` BE-A-001 GREEN (INTEGRATED): tasks.db + lease.db honour `MIRO_BE_DB_DIR`
+  (backward-compatible, default `C:\Miro\var`), lifespan close TaskStore.
+  Verify: import OK, `test_tasks.py + test_tasks_m3.py` 14 passed (DB cách ly
+  `%TEMP%\miro-be-lead-verify\var`, không ghi production). Chưa push (chờ Checker).
+- BE-B-001 AMBER-1 (PATCH_READY, chờ Reviewer): unify Render/PublicationStore +
+  WAL/timeout; rehearsal cách ly PASS (2 renders + 225 pubs migrate, replay/409/
+  restart đúng). Handoff: `docs/verify/be-b-handoff.md` (đã commit cùng 1b0805f).
+  **Chưa apply code** — candidate cho phiên Reviewer.
+- BE-D WIP (unstaged, chưa bàn giao chính thức): docstring media gate
+  (`publisher.py`) khớp `_media_gate` thật + label keyword-prototype/NullProvider.
+  Để BE-D tự verify + handoff rồi Lead integrate.
+
 ## Runtime allocation
 
 | Phiên | MIRO_BE_DB_DIR | Ghi chú |
