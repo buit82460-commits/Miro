@@ -54,6 +54,20 @@ Patch ID chi tiết do Main Lead cấp khi subagent bàn giao handoff (BE-A-xxx,
   F-RVW-03 document 409-permission; handoff Antigravity C3/C9;
   contracts research/schedule mới; registry 14 passed + regression 64 passed.
 
+## Integrated Wave 03 — Full Batch (chưa push — chờ Checker/Reviewer)
+
+- `5abee84` Full Batch: F-RVW-05 CLOSED (match_eye_records về `miro.eye.threads`,
+  publisher giữ shim; callers cập nhật) — trừ journal merge còn thiếu import;
+  F-RVW-06b fixed (run_reconcile shortcode → known_ids); studio 34 routes +
+  persist; research/agent wiring; conflict detection; antigravity mapping.
+  Verify 104 passed.
+- `73af5ed` journal merge fix: `atomic_save` overwrite → merge giữ `text_sha256`
+  (F-RVW-06a) + bổ sung `import json` còn thiếu — 18 passed followup.
+- `3ea5f12` test fix: dispatch_window import via importlib (tránh shadowing
+  `miro.desktop/__init__`) — 18 passed.
+- Handoff: `docs/verify/be-fullbatch-handoff.md` (§1–4: patch list, F-RVW-05/06
+  closed, verify, HOLD/AMBER-2).
+
 - `62bc0cf` BE-D-01/02/03 GREEN (INTEGRATED): docstring publisher khớp gate +
   label keyword-prototype/NullProvider + request_id pattern 18 studio schema.
   Verify: 52 passed 2 skipped (~106s, DB cách ly). Gate trung thực:
