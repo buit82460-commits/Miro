@@ -258,6 +258,9 @@ export const IA_V02_NAV_ITEMS: NavTopLevelItem[] = [
       { id: 'kn-evidence', label: 'Evidence Library', to: '/knowledge/evidence' },
       { id: 'kn-experience', label: 'Experience Memory', to: '/knowledge/experience' },
       { id: 'kn-skills', label: 'Skill Library', to: '/skills' },
+      // FE-B quyết định: giữ to='/skills/candidates' vì app/skills/validation/page.tsx
+      // không tồn tại (lệch spec §13.5 vốn ghi '/skills/validation'); route
+      // candidates render KnowledgePage initialTab="validation" nên giữ link này.
       { id: 'kn-validation', label: 'Validation Workspace', to: '/skills/candidates', badge: 'Promote' },
     ],
   },
@@ -326,6 +329,14 @@ export const DEVELOPER_ADVANCED_LINKS = [
     badge: 'v1.0',
   },
 ];
+
+/**
+ * FE-B orphan routes (KHÔNG xóa route — chỉ tài liệu hóa đề xuất):
+ * - /publish: GIỮ tạm (BE-first dry-run, link sang /publishing). Đề xuất: redirect /publish → /publishing.
+ * - /tasks-live: GIỮ tạm (BE live tasks, link sang /tasks). Đề xuất: giữ như diagnostic hoặc redirect → /tasks?tab=live.
+ * - /media: GIỮ tạm (studio media debug qua media_intel). Đề xuất: giữ như debug hoặc redirect → /media-intelligence.
+ * - /dashboard: REDIRECT hiện hữu → /overview (apps/web/src/app/dashboard/page.tsx). GIỮ redirect.
+ */
 
 /**
  * Helper: Determine if a top-level item or any of its children matches the current pathname

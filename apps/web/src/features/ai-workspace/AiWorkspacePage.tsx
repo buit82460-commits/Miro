@@ -1286,7 +1286,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                             variant="warm-bronze"
                             size="xs"
                             className="w-full"
-                            onClick={() => reconcilePublicationViaEye('pub-kans-threads-01')}
+                            onClick={() => void reconcilePublicationViaEye('pub-kans-threads-01')}
                           >
                             Chạy Đối soát REA-MẮT (Không Replay)
                           </TactileButton>

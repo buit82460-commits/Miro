@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ModuleColorId } from '@/features/design-system/tokens/design-tokens';
 import type { SemanticBadgeTone } from '@/features/design-system/components/TactileCommonComponents';
+import { reconcileThreads } from '@/lib/threads/flow';
 
 /* ============================================================================
    1. FOUR-DIMENSIONAL STATE MODEL & MATURITY MODEL TYPES
@@ -2523,11 +2524,16 @@ export interface MiroScenarioContextValue {
   compositeCapabilities: ScenarioCompositeCapability[];
 
   // Interactive State Mutations (Cross-Screen Actions)
+  // NOTE (DEMO shell): approve/reconcile ở đây chỉ mutate scenario state,
+  // không gọi BE, không tạo receipt thật. Receipt demo luôn gắn nhãn DEMO.
   approveRequest: (approvalId: string) => void;
   rejectRequest: (approvalId: string) => void;
   revokeApproval: (approvalId: string) => void;
-  reconcilePublicationViaEye: (publicationId: string) => void;
+  reconcilePublicationViaEye: (publicationId: string) => Promise<void>;
+  reconcileError: string | null;
   relinkMissingAsset: (assetId: string) => void;
+  archivedAssetIds: string[];
+  archiveAsset: (assetId: string) => void;
   promoteCandidateSkill: (skillId: string) => void;
   promoteCandidateWorkflow: (workflowId: string) => void;
   advanceStudioStage: (studioProjectId: string, stageNumber: number) => void;
@@ -2537,17 +2543,40 @@ export interface MiroScenarioContextValue {
 
 const MiroScenarioContext = createContext<MiroScenarioContextValue | null>(null);
 
+// DEMO-only persistence (interactive demo, isolated from production):
+// writes live in React state + localStorage under `miro-demo-scenario-v1-*`.
+// Not a production DB, does not fake any API.
+const DEMO_Persist_PREFIX = 'miro-demo-scenario-v1-';
+function loadDemoPersist<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(DEMO_Persist_PREFIX + key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+function saveDemoPersist(key: string, value: unknown) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DEMO_Persist_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // DEMO-only: ignore quota/serialization errors.
+  }
+}
+
 export function MiroScenarioProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<ScenarioProject[]>(INITIAL_PROJECTS);
   const [conversations, setConversations] = useState<ScenarioConversation[]>(INITIAL_CONVERSATIONS);
-  const [tasks, setTasks] = useState<ScenarioTask[]>(INITIAL_TASKS);
+  const [tasks, setTasks] = useState<ScenarioTask[]>(() => loadDemoPersist('tasks', INITIAL_TASKS));
   const [researchSessions] = useState<ScenarioResearchSession[]>(INITIAL_RESEARCH_SESSIONS);
   const [collections] = useState<ScenarioCollection[]>(INITIAL_COLLECTIONS);
   const [assets, setAssets] = useState<ScenarioAsset[]>(INITIAL_ASSETS);
   const [mediaAnalyses] = useState<ScenarioMediaAnalysis[]>(INITIAL_MEDIA_ANALYSES);
-  const [studioProjects, setStudioProjects] = useState<ScenarioStudioProject[]>(INITIAL_STUDIO_PROJECTS);
-  const [publications, setPublications] = useState<ScenarioPublication[]>(INITIAL_PUBLICATIONS);
-  const [approvals, setApprovals] = useState<ScenarioApproval[]>(INITIAL_APPROVALS);
+  const [studioProjects, setStudioProjects] = useState<ScenarioStudioProject[]>(() => loadDemoPersist('studioProjects', INITIAL_STUDIO_PROJECTS));
+  const [publications, setPublications] = useState<ScenarioPublication[]>(() => loadDemoPersist('publications', INITIAL_PUBLICATIONS));
+  const [approvals, setApprovals] = useState<ScenarioApproval[]>(() => loadDemoPersist('approvals', INITIAL_APPROVALS));
   const [workflows, setWorkflows] = useState<ScenarioWorkflow[]>(INITIAL_WORKFLOWS);
   const [dayPlanSlots, setDayPlanSlots] = useState<ScenarioDayPlanSlot[]>(INITIAL_DAY_PLAN_SLOTS);
   const [browserProfiles] = useState<ScenarioBrowserProfile[]>(INITIAL_BROWSER_PROFILES);
@@ -2556,10 +2585,11 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
   const [knowledgeItems, setKnowledgeItems] = useState<ScenarioSkillOrKnowledge[]>(INITIAL_KNOWLEDGE_AND_SKILLS);
   const [capabilityGroups] = useState<ScenarioCapabilityGroup[]>(INITIAL_CAPABILITY_GROUPS);
   const [compositeCapabilities] = useState<ScenarioCompositeCapability[]>(INITIAL_COMPOSITE_CAPABILITIES);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
 
   // Active IDs
   const [activeProjectId, setActiveProjectId] = useState<string>('proj-kans-377');
-  const [selectedAssetId, setSelectedAssetId] = useState<string>('ast-kans-render-v2');
+  const [selectedAssetId, setSelectedAssetId] = useState<string>(() => loadDemoPersist('selectedAssetId', 'ast-kans-render-v2'));
   const [selectedAnalysisId, setSelectedAnalysisId] = useState<string>('ana-kans-01');
   const [selectedStudioProjectId, setSelectedStudioProjectId] = useState<string>('stu-kans-review-01');
   const [selectedTaskId, setSelectedTaskId] = useState<string>('task-kans-pub-02');
@@ -2595,8 +2625,20 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
 
   // 4-Dim & Safety Ownership
   const [fourDimPreset, setFourDimPreset] = useState<FourDimScenarioPresetId>('normal');
-  const [ownershipStatus, setOwnershipStatus] = useState<OwnershipStatus>('agent_owns_execution');
-  const [stopPhase, setStopPhase] = useState<StopPhaseStatus>('running');
+  const [ownershipStatus, setOwnershipStatus] = useState<OwnershipStatus>(() => loadDemoPersist('ownership', 'agent_owns_execution'));
+  const [stopPhase, setStopPhase] = useState<StopPhaseStatus>(() => loadDemoPersist('tasksStopPhase', 'running'));
+
+  // DEMO-only: archived asset ids for the interactive Library demo.
+  const [archivedAssetIds, setArchivedAssetIds] = useState<string[]>(() => loadDemoPersist('archivedAssetIds', []));
+
+  // DEMO-only persist: save interactive writes to localStorage (reload keeps state).
+  useEffect(() => { saveDemoPersist('approvals', approvals); }, [approvals]);
+  useEffect(() => { saveDemoPersist('publications', publications); }, [publications]);
+  useEffect(() => { saveDemoPersist('tasks', tasks); }, [tasks]);
+  useEffect(() => { saveDemoPersist('tasksStopPhase', stopPhase); }, [stopPhase]);
+  useEffect(() => { saveDemoPersist('ownership', ownershipStatus); }, [ownershipStatus]);
+  useEffect(() => { saveDemoPersist('selectedAssetId', selectedAssetId); }, [selectedAssetId]);
+  useEffect(() => { saveDemoPersist('archivedAssetIds', archivedAssetIds); }, [archivedAssetIds]);
 
   const cycleSidebarMode = useCallback(() => {
     setSidebarMode((prev) =>
@@ -2626,7 +2668,7 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
     const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     setRecentDestinations((prev) => {
       const filtered = prev.filter((item) => item.path !== path);
-      return [{ path, label, timestamp: hhmm }, ...filtered].slice(0, 6);
+      return [{ path, label, timestamp: hhmm }, ...filtered].slice(0, 5);
     });
   }, []);
 
@@ -2683,50 +2725,74 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
     setFourDimPreset('normal');
   }, []);
 
-  // Mutation: Approve Request
-  const approveRequest = useCallback((approvalId: string) => {
-    setApprovals((prev) =>
-      prev.map((a) =>
-        a.id === approvalId
-          ? { ...a, status: 'approved', resolvedAt: 'Vừa xong (Approved by Operator)' }
-          : a
-      )
-    );
-    setPublications((prev) =>
-      prev.map((p) =>
-        p.id === 'pub-kans-tiktok-02'
-          ? {
-              ...p,
-              status: 'Verified',
-              receiptUrl: 'https://www.tiktok.com/@haodaojrk5/video/7712998817263541290',
-              postId: '7712998817263541290',
-              submittedAt: 'Vừa xong',
-              reconcileNote: 'ĐẠT · Đã phê duyệt Write Gate và đọc lại biên nhận REA-MẮT (#377902) thành công.',
-            }
-          : p
-      )
-    );
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === 'task-kans-pub-02'
-          ? {
-              ...t,
-              status: 'completed',
-              progress: 100,
-              progressLabel: 'ĐẠT · Đã xuất bản & xác minh Receipt',
-              currentStepLabel: 'Hoàn tất: TikTok @haodaojrk5 (post_id: 7712998817263541290)',
-            }
-          : t
-      )
-    );
-    setDayPlanSlots((prev) =>
-      prev.map((s) =>
-        s.id === 'slot-04'
-          ? { ...s, status: 'Verified', note: 'ĐẠT · Đã duyệt và xác minh biên nhận TikTok #377902.' }
-          : s
-      )
-    );
-  }, []);
+  // Mutation: Approve Request (DEMO shell — chỉ mutate approval đúng id + entity liên kết thật).
+  // Không tạo receipt thật: postId demo gắn nhãn demo-receipt, KHÔNG giả dạng receipt BE.
+  // Không flip Verified/completed ở đây — Verified chỉ khi BE publish + read_via_eye có receipt thật.
+  const approveRequest = useCallback(
+    (approvalId: string) => {
+      const target = approvals.find((a) => a.id === approvalId);
+      if (!target || target.status !== 'pending') return;
+      const nowIso = new Date().toISOString();
+      const linkedPublicationId = target.publicationId;
+      const linkedTaskId = target.taskId;
+      const demoPostId = `demo-receipt-${approvalId}`;
+      setApprovals((prev) =>
+        prev.map((a) =>
+          a.id === approvalId
+            ? { ...a, status: 'approved' as const, resolvedAt: `Vừa xong (Approved by Operator) · ${nowIso}` }
+            : a
+        )
+      );
+      if (linkedPublicationId) {
+        setPublications((prev) =>
+          prev.map((p) =>
+            p.id === linkedPublicationId
+              ? {
+                  ...p,
+                  receiptUrl: undefined,
+                  postId: demoPostId,
+                  submittedAt: nowIso,
+                  reconcileNote:
+                    'DEMO receipt, không phải BE: approval demo đã ghi nhận, chờ BE /api/threads/publish + read_via_eye để có receipt thật.',
+                  attempts: [
+                    ...p.attempts,
+                    {
+                      id: `pat-demo-approve-${approvalId}-${Date.now()}`,
+                      timestamp: nowIso,
+                      action: `demo_approve (${approvalId})`,
+                      outcome: `DEMO · intent đã duyệt, chưa post thật (postId demo: ${demoPostId})`,
+                    },
+                  ],
+                }
+              : p
+          )
+        );
+      }
+      if (linkedTaskId) {
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === linkedTaskId
+              ? {
+                  ...t,
+                  progressLabel: 'DEMO · Intent đã duyệt, chờ BE post + receipt thật',
+                  currentStepLabel: `DEMO · Approved ${approvalId}, chưa xác minh receipt (${demoPostId})`,
+                }
+              : t
+          )
+        );
+      }
+      if (linkedPublicationId) {
+        setDayPlanSlots((prev) =>
+          prev.map((s) =>
+            s.linkedPublicationId === linkedPublicationId
+              ? { ...s, note: `DEMO · Đã duyệt ${approvalId}, chờ receipt BE thật (demo: ${demoPostId}).` }
+              : s
+          )
+        );
+      }
+    },
+    [approvals]
+  );
 
   const rejectRequest = useCallback((approvalId: string) => {
     setApprovals((prev) =>
@@ -2748,69 +2814,102 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
     );
   }, []);
 
-  // Mutation: Reconcile UNKNOWN Publication via REA-MẮT
-  const reconcilePublicationViaEye = useCallback((publicationId: string) => {
-    setPublications((prev) =>
-      prev.map((p) =>
-        p.id === publicationId
-          ? {
-              ...p,
-              status: 'Verified',
-              receiptUrl: 'https://www.threads.net/@kemkhongta/post/C_kans377_reconciled_377901',
-              postId: 'C_kans377_reconciled_377901',
-              reconcileNote:
-                'ĐỐI SOÁT THÀNH CÔNG QUA REA-MẮT: Tìm thấy bài đăng có tag #377901 và video 48s trên trang @kemkhongta. Đã cập nhật Journal thành Verified mà không cần đăng lại!',
-              attempts: [
-                ...p.attempts,
-                {
-                  id: `pat-rec-${Date.now()}`,
-                  timestamp: 'Vừa xong',
-                  action: 'read_via_eye (Reconcile tag #377901 trên @kemkhongta)',
-                  outcome: 'VERIFIED · Bài đã tồn tại trên Threads (post_id: C_kans377_reconciled_377901)',
-                  eyeEvidenceId: 'ev-eye-reconciled-377901',
-                },
-              ],
-            }
-          : p.id === 'pub-kans-batch-04'
-          ? {
-              ...p,
-              status: 'Verified',
-              reconcileNote: 'Toàn bộ 2 kênh (Facebook & Threads @kemkhongta) đã được xác minh biên nhận.',
-            }
-          : p
-      )
-    );
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === 'task-threads-post-04'
-          ? {
-              ...t,
-              status: 'completed',
-              progress: 100,
-              progressLabel: 'ĐẠT · Đã đối soát REA-MẮT (#377901)',
-              currentStepLabel: 'Reconciled: Bài đăng đã lên thành công, không replay.',
-            }
-          : t
-      )
-    );
-    setDayPlanSlots((prev) =>
-      prev.map((s) =>
-        s.id === 'slot-03'
-          ? {
-              ...s,
-              status: 'Verified',
-              note: 'ĐẠT · Đối soát REA-MẮT tìm thấy post_id C_kans377_reconciled_377901.',
-            }
-          : s.id === 'slot-05'
-          ? {
-              ...s,
-              status: 'Pending',
-              note: 'Đã mở khóa tự động sau khi suất 13:40 đối soát thành công.',
-            }
-          : s
-      )
-    );
-  }, []);
+  // Mutation: Reconcile UNKNOWN Publication — BE-first qua /api/threads/reconcile.
+  // Giữ UNKNOWN mặc định. Chỉ flip Verified khi BE trả về receipt thật (post_id/url).
+  // Không có BE/evidence tươi: append attempt `read_via_eye` + note "chưa có evidence tươi — giữ UNKNOWN".
+  const reconcilePublicationViaEye = useCallback(
+    async (publicationId: string) => {
+      const target = publications.find((p) => p.id === publicationId);
+      if (!target) {
+        setReconcileError(`Không tìm thấy publication ${publicationId}. Giữ nguyên trạng thái.`);
+        return;
+      }
+      if (target.status !== 'UNKNOWN') {
+        setReconcileError(null);
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      setReconcileError(null);
+      try {
+        const res = await reconcileThreads({
+          text: target.caption,
+          owner: target.account,
+          shortcode: target.eyeTag6 ? `#${target.eyeTag6}` : target.id,
+        });
+        const postId = typeof res.post_id === 'string' ? res.post_id : null;
+        const url = typeof res.url === 'string' ? res.url : undefined;
+        const verified = res.reconciled === true && !!postId;
+        if (verified) {
+          setPublications((prev) =>
+            prev.map((p) =>
+              p.id === publicationId
+                ? {
+                    ...p,
+                    status: 'Verified',
+                    receiptUrl: url,
+                    postId,
+                    reconcileNote: `ĐẠT · BE /api/threads/reconcile xác minh receipt thật (${postId}).`,
+                    attempts: [
+                      ...p.attempts,
+                      {
+                        id: `pat-rec-be-${Date.now()}`,
+                        timestamp: nowIso,
+                        action: 'read_via_eye (BE /api/threads/reconcile)',
+                        outcome: `VERIFIED · receipt BE thật (post_id: ${postId})`,
+                      },
+                    ],
+                  }
+                : p
+            )
+          );
+        } else {
+          setPublications((prev) =>
+            prev.map((p) =>
+              p.id === publicationId
+                ? {
+                    ...p,
+                    reconcileNote:
+                      'UNKNOWN · Reconcile BE không trả receipt tươi — giữ UNKNOWN, không đăng lại, không flip Verified.',
+                    attempts: [
+                      ...p.attempts,
+                      {
+                        id: `pat-rec-be-${Date.now()}`,
+                        timestamp: nowIso,
+                        action: 'read_via_eye (BE /api/threads/reconcile)',
+                        outcome: 'UNKNOWN · chưa có evidence tươi — giữ UNKNOWN',
+                      },
+                    ],
+                  }
+                : p
+            )
+          );
+        }
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : 'BE unreachable';
+        setReconcileError(`Reconcile BE thất bại (${reason}). Giữ UNKNOWN — không flip Verified.`);
+        setPublications((prev) =>
+          prev.map((p) =>
+            p.id === publicationId
+              ? {
+                  ...p,
+                  reconcileNote: 'UNKNOWN · chưa có evidence tươi — giữ UNKNOWN.',
+                  attempts: [
+                    ...p.attempts,
+                    {
+                      id: `pat-rec-be-${Date.now()}`,
+                      timestamp: nowIso,
+                      action: 'read_via_eye (BE /api/threads/reconcile)',
+                      outcome: 'UNKNOWN · chưa có evidence tươi — giữ UNKNOWN',
+                    },
+                  ],
+                }
+              : p
+          )
+        );
+      }
+    },
+    [publications]
+  );
 
   // Mutation: Relink Missing Asset
   const relinkMissingAsset = useCallback((assetId: string) => {
@@ -2828,6 +2927,11 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
           : a
       )
     );
+  }, []);
+
+  // DEMO-only: archive asset into scenario state (soft-delete, filter out of Library list).
+  const archiveAsset = useCallback((assetId: string) => {
+    setArchivedAssetIds((prev) => (prev.includes(assetId) ? prev : [...prev, assetId]));
   }, []);
 
   // Mutation: Promote Candidate Skill / Workflow
@@ -3109,7 +3213,10 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
       rejectRequest,
       revokeApproval,
       reconcilePublicationViaEye,
+      reconcileError,
       relinkMissingAsset,
+      archivedAssetIds,
+      archiveAsset,
       promoteCandidateSkill,
       promoteCandidateWorkflow,
       advanceStudioStage,
@@ -3179,7 +3286,10 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
       rejectRequest,
       revokeApproval,
       reconcilePublicationViaEye,
+      reconcileError,
       relinkMissingAsset,
+      archivedAssetIds,
+      archiveAsset,
       promoteCandidateSkill,
       promoteCandidateWorkflow,
       advanceStudioStage,

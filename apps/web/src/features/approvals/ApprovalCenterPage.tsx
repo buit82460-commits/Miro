@@ -2,12 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
-import { CheckCircle2, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
 import {
   FourDimStateBar,
   ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
+import { BeReadinessNote } from '@/features/design-system/components/BeReadinessNote';
 import {
   TactileButton,
   TactileMetaChip,
@@ -25,6 +26,8 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
       ? initialApprovalId
       : approvals.find((a) => a.status === 'pending')?.id ?? approvals[0]?.id ?? '',
   );
+  const [isLoading] = useState(false);
+  const [loadError] = useState<string | null>(null);
 
   const filtered = useMemo(
     () => approvals.filter((a) => (filter === 'all' ? true : a.status === filter)),
@@ -51,6 +54,18 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
         />
         <ProjectContextBar />
         <FourDimStateBar />
+        <BeReadinessNote page="approvals" />
+
+        {isLoading && (
+          <div className="flex items-center gap-2 rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-3 text-[12.5px] font-bold text-[var(--ds-ink-secondary)]">
+            <Loader2 className="size-4 animate-spin" /> Đang tải yêu cầu phê duyệt…
+          </div>
+        )}
+        {loadError && (
+          <div className="rounded-[14px] bg-[var(--sem-error-bg)] border border-[var(--sem-error-border)] px-4 py-3 text-[12.5px] font-bold text-[var(--sem-error-fg)]">
+            Lỗi tải Approval Center: {loadError}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {(['all', 'pending', 'approved', 'rejected', 'revoked'] as const).map((f) => (
@@ -66,9 +81,9 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-          <div className="rounded-[18px] bg-[#FAF5EC] border-[1.5px] border-[#CFC4B0] p-3 space-y-2">
+          <div className="rounded-[18px] bg-[var(--ds-surface-cream)] border-[1.5px] border-[var(--ds-border-standard)] p-3 space-y-2">
             {filtered.length === 0 && (
-              <p className="px-2 py-3 text-[12.5px] font-semibold text-[#4E4A40]">Không có yêu cầu nào ở trạng thái này.</p>
+              <p className="px-2 py-3 text-[12.5px] font-semibold text-[var(--ds-ink-secondary)]">Không có yêu cầu nào ở trạng thái này.</p>
             )}
             {filtered.map((a) => (
               <button
@@ -77,32 +92,32 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
                 onClick={() => setSelectedId(a.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-[12px] border-[1.5px] cursor-pointer ${
                   current?.id === a.id
-                    ? 'bg-[#FEFDFA] border-[#8B713E] shadow-[0_2.5px_0_#8B713E]'
-                    : 'bg-transparent border-transparent hover:bg-[#EFE6D1]'
+                    ? 'bg-[var(--ds-surface-clean)] border-[var(--ds-bronze-base)] shadow-[0_2.5px_0_var(--ds-bronze-base)]'
+                    : 'bg-transparent border-transparent hover:bg-[var(--ds-surface-cream)]'
                 }`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-extrabold text-[#1D1C27] truncate">{a.title}</span>
+                  <span className="text-[13px] font-extrabold text-[var(--ds-ink-primary)] truncate">{a.title}</span>
                   <TactileSemanticBadge tone={toneOf(a.status)}>{a.status}</TactileSemanticBadge>
                 </span>
-                <span className="block mt-1 font-mono text-[11px] text-[#7C7465]">
+                <span className="block mt-1 font-mono text-[11px] text-[var(--ds-ink-muted)]">
                   {a.id} · {a.account}
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="rounded-[18px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] shadow-[0_3px_0_#CFC4B0] p-5 space-y-4">
+          <div className="rounded-[18px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] shadow-[0_3px_0_var(--ds-border-standard)] p-5 space-y-4">
             {!current ? (
-              <p className="text-[13px] font-semibold text-[#4E4A40]">Chưa có yêu cầu phê duyệt nào.</p>
+              <p className="text-[13px] font-semibold text-[var(--ds-ink-secondary)]">Chưa có yêu cầu phê duyệt nào.</p>
             ) : (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-[19px] font-extrabold text-[#1D1C27]" style={{ fontFamily: 'var(--ds-font-display)' }}>
+                    <h2 className="text-[19px] font-extrabold text-[var(--ds-ink-primary)]" style={{ fontFamily: 'var(--ds-font-display)' }}>
                       {current.title}
                     </h2>
-                    <p className="mt-1 text-[12.5px] font-medium text-[#4E4A40]">
+                    <p className="mt-1 text-[12.5px] font-medium text-[var(--ds-ink-secondary)]">
                       {current.scope} · {current.profileLease} · {current.revision} · {current.expiry}
                     </p>
                   </div>
@@ -114,11 +129,11 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
                   <TactileMetaChip label="Fingerprint" value={current.fingerprint.slice(0, 20) + '…'} />
                 </div>
 
-                <div className="rounded-[14px] bg-[#F2EDE1] border border-[#DED6C6] p-3.5">
-                  <p className="text-[12px] font-extrabold uppercase tracking-wider text-[#6E582C] mb-2">
+                <div className="rounded-[14px] bg-[var(--ds-paper-tray)] border border-[var(--ds-border-hairline)] p-3.5">
+                  <p className="text-[12px] font-extrabold uppercase tracking-wider text-[var(--ds-bronze-dark)] mb-2">
                     Readiness Check (4 điều kiện)
                   </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[12.5px] font-semibold text-[#1D1C27]">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[12.5px] font-semibold text-[var(--ds-ink-primary)]">
                     <li>{current.readinessCheck.actorVerified ? '✓' : '✗'} Actor đã xác minh</li>
                     <li>{current.readinessCheck.tabFresh ? '✓' : '✗'} Tab tươi (fresh lease)</li>
                     <li>{current.readinessCheck.noDuplicateJournal ? '✓' : '✗'} Không trùng journal</li>
@@ -126,11 +141,11 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
                   </ul>
                 </div>
 
-                <div className="rounded-[14px] bg-[#F2EDE1] border border-[#DED6C6] p-3.5">
-                  <p className="text-[12px] font-extrabold uppercase tracking-wider text-[#6E582C] mb-2">
+                <div className="rounded-[14px] bg-[var(--ds-paper-tray)] border border-[var(--ds-border-hairline)] p-3.5">
+                  <p className="text-[12px] font-extrabold uppercase tracking-wider text-[var(--ds-bronze-dark)] mb-2">
                     Tác động dự kiến
                   </p>
-                  <ul className="list-disc ml-5 space-y-1 text-[12.5px] font-medium text-[#1D1C27]">
+                  <ul className="list-disc ml-5 space-y-1 text-[12.5px] font-medium text-[var(--ds-ink-primary)]">
                     {current.expectedEffects.map((e, i) => (
                       <li key={i}>{e}</li>
                     ))}

@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
-import { Activity, Blocks, Plug2, Stethoscope } from 'lucide-react';
+import { Activity, Blocks, Loader2, Plug2, Stethoscope } from 'lucide-react';
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
 import {
   FourDimStateBar,
   ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
+import { BeReadinessNote } from '@/features/design-system/components/BeReadinessNote';
 import {
   TactileButton,
   TactilePageHeader,
@@ -19,6 +20,15 @@ export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?:
   const navigate = useNavigate();
   const { capabilityGroups, compositeCapabilities } = useMiroScenario();
   const [tab, setTab] = useState<'capabilities' | 'evaluation'>(initialTab);
+  const [isLoading] = useState(false);
+  const [loadError] = useState<string | null>(null);
+
+  // FE-B: tab ↔ URL sync (giữ backward-compat khi vào trực tiếp URL).
+  // Route /capabilities truyền initialTab="capabilities",
+  // route /capabilities/evaluation truyền initialTab="evaluation".
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   const toneOf = (s: string): SemanticBadgeTone =>
     s === 'Available' || s === 'Verified' ? 'success'
@@ -40,13 +50,30 @@ export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?:
         />
         <ProjectContextBar />
         <FourDimStateBar />
+        <BeReadinessNote page="system" />
+
+        {isLoading && (
+          <div className="flex items-center gap-2 rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-3 text-[12.5px] font-bold text-[var(--ds-ink-secondary)]">
+            <Loader2 className="size-4 animate-spin" /> Đang tải capabilities…
+          </div>
+        )}
+        {loadError && (
+          <div className="rounded-[14px] bg-[var(--sem-error-bg)] border border-[var(--sem-error-border)] px-4 py-3 text-[12.5px] font-bold text-[var(--sem-error-fg)]">
+            Lỗi tải Capabilities: {loadError}
+          </div>
+        )}
+        {!isLoading && !loadError && capabilityGroups.length === 0 && compositeCapabilities.length === 0 && (
+          <div className="rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-6 text-center text-[12.5px] font-bold text-[var(--ds-ink-muted)]">
+            Chưa có capability nào được đăng ký trong scenario.
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <TactileButton
             variant={tab === 'capabilities' ? 'primary-ink' : 'tactile-pill'}
             size="sm"
             icon={<Blocks className="size-4" />}
-            onClick={() => setTab('capabilities')}
+            onClick={() => navigate('/capabilities')}
           >
             Capabilities & Doctor
           </TactileButton>
@@ -54,7 +81,7 @@ export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?:
             variant={tab === 'evaluation' ? 'primary-ink' : 'tactile-pill'}
             size="sm"
             icon={<Activity className="size-4" />}
-            onClick={() => setTab('evaluation')}
+            onClick={() => navigate('/capabilities/evaluation')}
           >
             Evaluation (C01–C13)
           </TactileButton>
@@ -69,36 +96,36 @@ export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?:
         {tab === 'capabilities' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {capabilityGroups.map((c) => (
-              <div key={c.id} className="rounded-[16px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] p-4 space-y-2">
+              <div key={c.id} className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-extrabold text-[#6E582C]">{c.code}</span>
+                  <span className="font-mono text-[11px] font-extrabold text-[var(--ds-bronze-dark)]">{c.code}</span>
                   <TactileSemanticBadge tone={toneOf(c.status)}>{c.status}</TactileSemanticBadge>
                 </div>
-                <h3 className="text-[15px] font-extrabold text-[#1D1C27]">{c.title}</h3>
-                <p className="font-mono text-[11px] text-[#7C7465] break-all">{c.adapterPath}</p>
-                <p className="text-[12.5px] font-semibold text-[#2E7D4F]">{c.doctorCheck}</p>
+                <h3 className="text-[15px] font-extrabold text-[var(--ds-ink-primary)]">{c.title}</h3>
+                <p className="font-mono text-[11px] text-[var(--ds-ink-muted)] break-all">{c.adapterPath}</p>
+                <p className="text-[12.5px] font-semibold text-[var(--sem-success-fg)]">{c.doctorCheck}</p>
                 {c.gapNote && (
-                  <p className="rounded-[10px] bg-[#F7ECD5] border border-[#D4B26A] px-3 py-2 text-[12px] font-bold text-[#6B4D12]">
+                  <p className="rounded-[10px] bg-[var(--sem-approval-bg)] border border-[var(--sem-approval-border)] px-3 py-2 text-[12px] font-bold text-[var(--sem-approval-fg)]">
                     Gap: {c.gapNote}
                   </p>
                 )}
-                <p className="text-[11.5px] font-medium text-[#7C7465]">{c.category}</p>
+                <p className="text-[11.5px] font-medium text-[var(--ds-ink-muted)]">{c.category}</p>
               </div>
             ))}
           </div>
         ) : (
           <div className="space-y-3">
             {compositeCapabilities.map((c) => (
-              <div key={c.code} className="rounded-[16px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] p-4 space-y-2">
+              <div key={c.code} className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[12px] font-extrabold text-[#1D1C27]">{c.code} · {c.title}</span>
+                  <span className="font-mono text-[12px] font-extrabold text-[var(--ds-ink-primary)]">{c.code} · {c.title}</span>
                   <TactileSemanticBadge tone={toneOf(c.status)}>{c.status}</TactileSemanticBadge>
                 </div>
-                <p className="text-[12.5px] font-medium text-[#4E4A40]">{c.description}</p>
-                <p className="text-[12px] font-semibold text-[#2E1D52]">
+                <p className="text-[12.5px] font-medium text-[var(--ds-ink-secondary)]">{c.description}</p>
+                <p className="text-[12px] font-semibold text-[var(--mod-lavender-ink)]">
                   Evidence KANS 377: {c.kans377Evidence}
                 </p>
-                <p className="text-[11.5px] font-medium text-[#7C7465]">
+                <p className="text-[11.5px] font-medium text-[var(--ds-ink-muted)]">
                   Modules: {c.involvedModules.join(' · ')}
                 </p>
               </div>

@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
-import { Eye, ShieldAlert } from 'lucide-react';
+import { Eye, Loader2, ShieldAlert } from 'lucide-react';
 import { useMiroScenario, type ScenarioPublication } from '@/lib/scenario/kans377-scenario';
 import { PublishingPage } from '@/features/publishing/PublishingPage';
 import {
   FourDimStateBar,
   ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
+import { BeReadinessNote } from '@/features/design-system/components/BeReadinessNote';
 import {
   TactileButton,
   TactileMetaChip,
@@ -35,7 +36,8 @@ function PublishingHub({
   initialPublicationId?: string;
 }) {
   const navigate = useNavigate();
-  const { publications, reconcilePublicationViaEye } = useMiroScenario();
+  const { publications, reconcilePublicationViaEye, reconcileError } = useMiroScenario();
+  const [isReconciling, setIsReconciling] = useState(false);
   const [tab, setTab] = useState<'compose' | 'queue' | 'history' | 'reconcile'>(
     initialPublicationId ? 'reconcile' : initialTab,
   );
@@ -47,11 +49,31 @@ function PublishingHub({
 
   const current: ScenarioPublication | undefined =
     publications.find((p) => p.id === selectedId) ?? publications[0];
+  const [isLoading] = useState(false);
+  const [loadError] = useState<string | null>(null);
 
   const toneOf = (s: ScenarioPublication['status']): SemanticBadgeTone =>
     s === 'Verified' ? 'success' : s === 'Awaiting Approval' ? 'approval' : s === 'UNKNOWN' ? 'unknown' : s === 'PARTIAL' ? 'warning' : 'neutral';
 
-  const queue = useMemo(() => publications, [publications]);
+  const handleReconcile = async (id: string) => {
+    if (isReconciling) return; // double-click guard
+    setIsReconciling(true);
+    try {
+      await reconcilePublicationViaEye(id);
+    } finally {
+      setIsReconciling(false);
+    }
+  };
+
+  const queue = useMemo(
+    () => publications.filter((p) => p.status !== 'UNKNOWN'),
+    [publications]
+  );
+  const reconcileLane = useMemo(
+    () => publications.filter((p) => p.status === 'UNKNOWN'),
+    [publications]
+  );
+  const visibleList = tab === 'reconcile' ? reconcileLane : queue;
 
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6">
@@ -70,9 +92,23 @@ function PublishingHub({
         />
         <ProjectContextBar />
         <FourDimStateBar />
+        <BeReadinessNote page="publishing" />
 
-        <p data-testid="publish-note" className="rounded-[12px] bg-[#F2EDE1] border border-[#DED6C6] px-4 py-2.5 text-[12.5px] font-semibold text-[#4E4A40]">
-          dry-run mặc định (allow_post=false). UNKNOWN → chỉ Reconcile, không đăng lại.
+        {isLoading && (
+          <div className="flex items-center gap-2 rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-3 text-[12.5px] font-bold text-[var(--ds-ink-secondary)]">
+            <Loader2 className="size-4 animate-spin" /> Đang tải publications…
+          </div>
+        )}
+        {loadError && (
+          <div className="rounded-[14px] bg-[var(--sem-error-bg)] border border-[var(--sem-error-border)] px-4 py-3 text-[12.5px] font-bold text-[var(--sem-error-fg)]">
+            Lỗi tải Publishing Hub: {loadError}
+          </div>
+        )}
+
+        <p data-testid="publish-note" className="rounded-[12px] bg-[var(--ds-paper-tray)] border border-[var(--ds-border-hairline)] px-4 py-2.5 text-[12.5px] font-semibold text-[var(--ds-ink-secondary)]">
+          {tab === 'compose'
+            ? 'Soạn bài — BE-first qua /api/threads/* (prepare → approve → publish). Shell demo (scenario) không đăng thật.'
+            : 'Shell demo (scenario state, không phải BE): UNKNOWN chỉ Reconcile read-only qua BE /api/threads/reconcile, cấm đăng lại. Không có receipt tươi → giữ UNKNOWN.'}
         </p>
 
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Publishing tabs">
@@ -97,8 +133,20 @@ function PublishingHub({
 
         {(tab === 'queue' || tab === 'reconcile' || tab === 'history') && (
           <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-            <div className="rounded-[18px] bg-[#FAF5EC] border-[1.5px] border-[#CFC4B0] p-3 space-y-2">
-              {queue.map((p) => (
+            <div className="rounded-[18px] bg-[var(--ds-surface-cream)] border-[1.5px] border-[var(--ds-border-standard)] p-3 space-y-2">
+              {tab === 'reconcile' && (
+                <p className="rounded-[12px] bg-[#FCE6E6] border border-[#E09494] px-3 py-2 text-[11.5px] font-bold text-[#8A1C1C]">
+                  Lane đối soát riêng: {reconcileLane.length} bài UNKNOWN — chỉ Reconcile read-only, cấm đăng lại.
+                </p>
+              )}
+              {visibleList.length === 0 && (
+                <p className="text-[12.5px] font-semibold text-[#4E4A40] px-1 py-2">
+                  {tab === 'reconcile'
+                    ? 'Không còn bài UNKNOWN nào chờ đối soát.'
+                    : 'Hàng đợi trống — không có publication nào ngoài lane UNKNOWN.'}
+                </p>
+              )}
+              {visibleList.map((p) => (
                 <button
                   key={p.id}
                   type="button"
@@ -108,38 +156,38 @@ function PublishingHub({
                   }}
                   className={`w-full text-left px-3 py-2.5 rounded-[12px] border-[1.5px] cursor-pointer ${
                     current?.id === p.id
-                      ? 'bg-[#FEFDFA] border-[#8B713E] shadow-[0_2.5px_0_#8B713E]'
-                      : 'bg-transparent border-transparent hover:bg-[#EFE6D1]'
+                      ? 'bg-[var(--ds-surface-clean)] border-[var(--ds-bronze-base)] shadow-[0_2.5px_0_var(--ds-bronze-base)]'
+                      : 'bg-transparent border-transparent hover:bg-[var(--ds-surface-cream)]'
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-extrabold text-[#1D1C27] truncate">{p.title}</span>
+                    <span className="text-[13px] font-extrabold text-[var(--ds-ink-primary)] truncate">{p.title}</span>
                     <TactileSemanticBadge tone={toneOf(p.status)}>{p.status}</TactileSemanticBadge>
                   </span>
-                  <span className="block mt-1 font-mono text-[11px] text-[#7C7465]">
+                  <span className="block mt-1 font-mono text-[11px] text-[var(--ds-ink-muted)]">
                     {p.id} · {p.platform} · {p.account}
                   </span>
                 </button>
               ))}
             </div>
 
-            <div className="rounded-[18px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] shadow-[0_3px_0_#CFC4B0] p-5 space-y-4">
+            <div className="rounded-[18px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] shadow-[0_3px_0_var(--ds-border-standard)] p-5 space-y-4">
               {!current ? (
-                <p className="text-[13px] font-semibold text-[#4E4A40]">Chưa có publication nào.</p>
+                <p className="text-[13px] font-semibold text-[var(--ds-ink-secondary)]">Chưa có publication nào.</p>
               ) : (
                 <>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-[18px] font-extrabold text-[#1D1C27]" style={{ fontFamily: 'var(--ds-font-display)' }}>
+                      <h2 className="text-[18px] font-extrabold text-[var(--ds-ink-primary)]" style={{ fontFamily: 'var(--ds-font-display)' }}>
                         {current.title}
                       </h2>
-                      <p className="mt-1 text-[12.5px] font-medium text-[#4E4A40]">
+                      <p className="mt-1 text-[12.5px] font-medium text-[var(--ds-ink-secondary)]">
                         {current.platform} · {current.account} · {current.revision} · {current.visibility}
                       </p>
                     </div>
                     <TactileSemanticBadge tone={toneOf(current.status)}>{current.status}</TactileSemanticBadge>
                   </div>
-                  <p className="rounded-[12px] bg-[#F2EDE1] border border-[#DED6C6] px-3 py-2.5 text-[12.5px] font-medium text-[#1D1C27]">
+                  <p className="rounded-[12px] bg-[var(--ds-paper-tray)] border border-[var(--ds-border-hairline)] px-3 py-2.5 text-[12.5px] font-medium text-[var(--ds-ink-primary)]">
                     {current.caption}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -147,34 +195,48 @@ function PublishingHub({
                     {current.eyeTag6 && <TactileMetaChip label="Eye tag" value={`#${current.eyeTag6}`} />}
                     {current.postId && <TactileMetaChip label="post_id" value={current.postId} />}
                   </div>
-                  <p className="rounded-[12px] border border-[#DED6C6] px-3 py-2.5 text-[12.5px] font-semibold text-[#4E4A40]">
+                  <p className="rounded-[12px] border border-[var(--ds-border-hairline)] px-3 py-2.5 text-[12.5px] font-semibold text-[var(--ds-ink-secondary)]">
                     {current.reconcileNote}
                   </p>
                   <div className="space-y-1.5">
                     {current.attempts.map((a) => (
-                      <p key={a.id} className="font-mono text-[11.5px] text-[#4E4A40]">
+                      <p key={a.id} className="font-mono text-[11.5px] text-[var(--ds-ink-secondary)]">
                         {a.timestamp} · {a.action} → {a.outcome}
                       </p>
                     ))}
                   </div>
+                  {reconcileError && current.status === 'UNKNOWN' && (
+                    <p role="alert" className="rounded-[12px] bg-[#FCE6E6] border border-[#E09494] px-3 py-2.5 text-[12px] font-bold text-[#8A1C1C]">
+                      {reconcileError}
+                    </p>
+                  )}
+                  {tab === 'reconcile' && current.status !== 'UNKNOWN' && (
+                    <p className="rounded-[12px] border border-[var(--ds-border-hairline)] px-3 py-2.5 text-[12px] font-semibold text-[var(--ds-ink-secondary)]">
+                      Lane đối soát chỉ hiển thị bài UNKNOWN (read-only). Bài này đã {current.status} — không cần đối soát.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {current.status === 'UNKNOWN' ? (
                       <TactileButton
                         variant="warm-bronze"
                         size="sm"
                         icon={<Eye className="size-4" />}
-                        onClick={() => reconcilePublicationViaEye(current.id)}
+                        loading={isReconciling}
+                        disabled={isReconciling}
+                        onClick={() => handleReconcile(current.id)}
                       >
-                        Reconcile (Read-only)
+                        {isReconciling ? 'Đang đối soát…' : 'Reconcile (Read-only)'}
                       </TactileButton>
                     ) : (
                       <TactileButton
                         variant="tactile-pill"
                         size="sm"
                         icon={<Eye className="size-4" />}
-                        onClick={() => reconcilePublicationViaEye(current.id)}
+                        loading={isReconciling}
+                        disabled={isReconciling}
+                        onClick={() => handleReconcile(current.id)}
                       >
-                        Đối soát lại
+                        {isReconciling ? 'Đang đối soát…' : 'Đối soát lại'}
                       </TactileButton>
                     )}
                     <TactileButton
@@ -193,7 +255,7 @@ function PublishingHub({
         )}
 
         {tab === 'compose' && (
-          <div className="rounded-[18px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] shadow-[0_3px_0_#CFC4B0] p-5">
+          <div className="rounded-[18px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] shadow-[0_3px_0_var(--ds-border-standard)] p-5">
             <PublishingPage />
           </div>
         )}
