@@ -7,7 +7,7 @@ Khoa luy dang = cap (publication_id, attempt_id), store SQLite persistent
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from miro.storage.registry import PublicationStore, canonical_pub_path
+from miro.storage.registry import PublicationStore, canonical_pub_path, migration_status
 
 router = APIRouter(prefix="/publications", tags=["publisher"])
 
@@ -57,5 +57,17 @@ def publish(body: PublishRequest) -> PublishResponse:
 def get_publication(publication_id: str) -> list[PublishResponse]:
     items = _get_store().list_by_publication(publication_id)
     if not items:
+        # BE-B-004: giong renders — 409 MIGRATION_REQUIRED thay vi 404 lam.
+        try:
+            st = migration_status()
+        except Exception:
+            st = {}
+        if st.get("migration_required"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "MIGRATION_REQUIRED",
+                        "message": "canonical store empty, legacy records pending migration",
+                        "legacy": st.get("legacy"), "canonical": st.get("canonical")},
+            )
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     return [PublishResponse(**i) for i in items]

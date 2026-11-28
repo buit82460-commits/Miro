@@ -8,7 +8,7 @@ khac noi dung -> 409.
 from fastapi import APIRouter, HTTPException, status
 
 from miro.models import ConflictDetail, RenderRequest, RenderResponse
-from miro.storage.registry import RenderStore, canonical_render_path
+from miro.storage.registry import RenderStore, canonical_render_path, migration_status
 
 router = APIRouter(prefix="/renders", tags=["renders"])
 
@@ -50,5 +50,18 @@ def create_render(body: RenderRequest) -> RenderResponse:
 def get_render(render_id: str) -> RenderResponse:
     found = _get_store().get(render_id)
     if found is None:
+        # BE-B-004: canonical rong + legacy co record + chua migrate ->
+        # 409 MIGRATION_REQUIRED (explicit), khong 404 gay hieu lam.
+        try:
+            st = migration_status()
+        except Exception:
+            st = {}
+        if st.get("migration_required"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "MIGRATION_REQUIRED",
+                        "message": "canonical store empty, legacy records pending migration",
+                        "legacy": st.get("legacy"), "canonical": st.get("canonical")},
+            )
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     return RenderResponse(**found)

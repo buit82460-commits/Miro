@@ -77,5 +77,18 @@ def readyz(request: Request) -> dict:
         sweep_detail = "not-run (lifespan chua chay hoac sweep skipped)"
     checks["media_sweep"] = {"ok": sweep is not None, "fatal": False, "detail": sweep_detail}
 
+    # BE-B-004 additive (informational, KHONG fatal): migration readiness.
+    try:
+        from miro.storage.registry import migration_status as _mig_status
+        mig = _mig_status()
+        checks["migration"] = {
+            "ok": not mig.get("migration_required"),
+            "fatal": False,
+            "detail": mig,
+        }
+    except Exception as exc:  # noqa: BLE001
+        checks["migration"] = {"ok": True, "fatal": False,
+                               "detail": f"status unavailable: {type(exc).__name__}"}
+
     ready = bool(db_ok and base_ok and attempts_ok)
     return {"status": "ready" if ready else "not-ready", "checks": checks}

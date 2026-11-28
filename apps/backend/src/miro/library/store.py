@@ -46,7 +46,10 @@ class LibraryStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(str(self.path))
+        # BE-B-001: check_same_thread=False — store duoc phuc vu qua
+        # FastAPI threadpool (router /library); sqlite serialize qua GIL +
+        # commit ngan, du cho read-only M1.
+        self._db = sqlite3.connect(str(self.path), check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(SCHEMA)
         self._db.commit()

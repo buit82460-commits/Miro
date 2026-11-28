@@ -13,8 +13,12 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
+import tempfile
 from pathlib import Path
+
+_log = logging.getLogger("miro.platforms.store")
 
 from miro.platforms.registry import (
     CAPABILITIES,
@@ -46,38 +50,68 @@ def _note_persist_failure(where: str, exc: BaseException) -> None:
     """BE-B-001 GREEN: log warning + dem metric thay vi pass am tham."""
     global _PERSIST_FAILURES
     _PERSIST_FAILURES += 1
-    try:
-        import logging as _logging
-        _logging.getLogger("miro.platforms.store").warning(
-            "persist failed (%s): %s (failures=%d)", where, exc, _PERSIST_FAILURES)
-    except Exception:
-        pass
+    _log.warning("persist failed (%s): %s (failures=%d)", where, exc, _PERSIST_FAILURES)
 
 
 def persist_failures() -> int:
     return _PERSIST_FAILURES
 
 
-def _persist() -> None:
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    """BE-B-002: tmp unique + fsync + os.replace (khong cua xe file khi crash)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
+                               dir=str(path.parent))
     try:
-        _state_path().write_text(
-            json.dumps({"live": _LIVE, "history": _HISTORY}, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            Path(tmp).unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
+def _persist() -> bool:
+    """BE-B-002: atomic write + verify; True = da persist, False = that bai
+    (da log + dem metric; giu backward-compat no-raise cho caller cu)."""
+    try:
+        _atomic_write_json(_state_path(), {"live": _LIVE, "history": _HISTORY})
     except OSError as exc:
         _note_persist_failure("platforms", exc)
+        return False
+    if not _verify():
+        _note_persist_failure("platforms", OSError("verify-after-write failed"))
+        return False
+    return True
 
 
-def _load() -> None:
+def _verify() -> bool:
+    """Doc lai file vua ghi, doi chieu version (false-success elimination)."""
+    try:
+        raw = json.loads(_state_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    live = raw.get("live") if isinstance(raw, dict) else None
+    return (isinstance(live, dict) and live.get("version") == _LIVE.get("version"))
+
+
+def _load() -> bool:
+    """Nap tu file persist. Tra True neu doc duoc (du seed-only)."""
     global _LIVE, _HISTORY
     try:
         raw = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return
+        return False
     if isinstance(raw.get("live"), dict) and isinstance(raw["live"].get("platforms"), list):
         _LIVE = copy.deepcopy(raw["live"])
     if isinstance(raw.get("history"), list):
         _HISTORY = copy.deepcopy(raw["history"][-_HISTORY_CAP:])
+    return True
 
 
 _load()
@@ -92,11 +126,16 @@ def reset() -> None:
 
 
 def reload() -> None:
-    """Nap lai tu file persist (mo phong restart process)."""
+    """Nap lai tu file persist (mo phong restart process).
+
+    BE-B-002: file hong/thieu -> giu in-memory thay vi reset mat trang thai.
+    """
     global _LIVE, _HISTORY
+    backup_live, backup_hist = copy.deepcopy(_LIVE), copy.deepcopy(_HISTORY)
     _LIVE = {"version": REGISTRY_VERSION, "platforms": copy.deepcopy(PLATFORM_REGISTRY)}
     _HISTORY = []
-    _load()
+    if not _load():
+        _LIVE, _HISTORY = backup_live, backup_hist
 
 
 def snapshot() -> dict:

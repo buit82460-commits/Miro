@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/library.json",
+  "title": "Library M1 — read-only asset exposure",
+  "description": "Source of truth: apps/backend/src/miro/routers/library.py (prefix /library, READ-ONLY) over existing LibraryService/LibraryStore (apps/backend/src/miro/library/). No new engine; mutations deliberately NOT activated. Moi 404 qua HTTPException detail + envelope additive {ok:false,error:{code,message}} (main.py handler).",
+  "type": "object",
+  "x-http": {
+    "operations": [
+      { "method": "GET", "path": "/library/assets?limit=50", "responses": { "200": "{assets[], count} (metadata only, path sanitized -> file_name basename)", "503": "library service not initialized" } },
+      { "method": "GET", "path": "/library/assets/{id}", "responses": { "200": "asset metadata (no raw absolute path)", "404": "asset not found + envelope" } },
+      { "method": "GET", "path": "/library/assets/{id}/trace", "responses": { "200": "{asset_id, renders[], posts[]}", "404": "asset not found + envelope" } },
+      { "method": "GET", "path": "/library/collections", "responses": { "200": "{collections[], count}" } },
+      { "method": "GET", "path": "/library/collections/{id}", "responses": { "200": "{id, name, asset_ids[]}", "404": "collection not found + envelope" } },
+      { "method": "GET", "path": "/library/trace/render/{render_id}", "responses": { "200": "{render_id, asset_ids[], posts[]}" } },
+      { "method": "GET", "path": "/library/trace/post/{publication_id}", "responses": { "200": "{publication_id, asset_ids[], render_ids[]}" } }
+    ]
+  },
+  "x-search-filter-note": "LibraryStore.list_assets co duy nhat include_archived (khong co search/filter); router giu nguyen semantics (limit-only), khong tu tao query engine.",
+  "x-path-hygiene": "Asset metadata khong expose raw absolute source path — router tra file_name (basename) + name; full path chi o DB server-side.",
+  "x-mutations-disabled": "KHONG kich hoat: import_asset (ghi file/DB), tag/untag, create_collection/add_to_collection, archive, delete (+force), relink/relink_scan, link_usage/link_publication, mark_missing, auto_tag_from_analysis. Ly do: khong co authZ/write-guard cho library writes trong stack hien tai; mo POST/PUT/DELETE se tao unauthenticated write path. Giu service-level (threads/flow.py dung noi bo) — HTTP chi READ.",
+  "x-error-envelope": "Tat ca loi HTTP: legacy detail + additive {ok:false, error:{code,message}} (main.py:_unified_http_exception_handler).",
+  "x-readiness": "M1: 7/7 GET EP mounted (Main mount). Auth: none (localhost-only, giong studio). Store: LibraryStore SQLite (threads-library.db), persistent qua restart.",
+  "x-idempotency-rule": "Toan bo M1 la GET idempotent; khong co khoa luy dang."
+}

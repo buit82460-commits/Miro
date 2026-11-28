@@ -247,6 +247,56 @@ def detect_legacy_conflicts(var_dir=None) -> list[dict]:
     return conflicts
 
 
+def _count_rows(db_path: Path, table: str) -> int:
+    """BE-B-004: dem row read-only; file thieu/hu -> 0 (khong raise)."""
+    try:
+        if not db_path.exists():
+            return 0
+        src = sqlite3.connect(str(db_path), timeout=5.0)
+        try:
+            return int(src.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+        finally:
+            src.close()
+    except Exception:
+        return 0
+
+
+_LAST_MIGRATION: dict | None = None
+
+
+def migration_status(var_dir=None) -> dict:
+    """BE-B-004: tin hieu migration-required (read-only, khong ghi).
+
+    - fresh install (khong legacy) -> migration_required False.
+    - legacy co record + canonical rong + migration chua tung chay co flag
+      -> migration_required True (router tra 409 MIGRATION_REQUIRED thay
+      vi 404 gay hieu lam).
+    - da migrate / canonical co du lieu / conflict -> bao cao counts.
+    """
+    import os as _os
+
+    root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
+    legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
+    lr, cr = _count_rows(legacy_r, "renders"), _count_rows(canon_r, "renders")
+    lp, cp = _count_rows(legacy_p, "publications"), _count_rows(canon_p, "publications")
+    ran = bool(_LAST_MIGRATION and not _LAST_MIGRATION.get("skipped"))
+    required = (lr + lp) > 0 and (cr + cp) == 0 and not ran
+    conflicts: list[dict] = []
+    if required:
+        try:
+            conflicts = detect_legacy_conflicts(var_dir)
+        except Exception:
+            conflicts = []
+    return {
+        "migration_required": required,
+        "migrated": ran,
+        "canonical": {"renders": cr, "publications": cp},
+        "legacy": {"renders": lr, "publications": lp},
+        "conflicts": len(conflicts),
+    }
+
+
 def maybe_migrate_legacy_stores(var_dir=None) -> dict:
     """Migrate legacy->canonical bang INSERT OR IGNORE (khong DELETE legacy).
 
@@ -255,10 +305,14 @@ def maybe_migrate_legacy_stores(var_dir=None) -> dict:
     """
     import os as _os
 
+    global _LAST_MIGRATION
     if _os.environ.get(MIGRATE_ENV_FLAG) != "1":
+        _LAST_MIGRATION = {"renders": 0, "publications": 0, "skipped": True}
         return {"renders": 0, "publications": 0, "skipped": True}
     conflicts = detect_legacy_conflicts(var_dir)
     if conflicts and _os.environ.get("MIRO_BE_MIGRATE_FORCE") != "1":
+        _LAST_MIGRATION = {"renders": 0, "publications": 0, "skipped": True,
+                           "reason": "conflicts", "conflicts": len(conflicts)}
         return {"renders": 0, "publications": 0, "skipped": True,
                 "reason": "conflicts", "conflicts": len(conflicts)}
     root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
@@ -306,4 +360,5 @@ def maybe_migrate_legacy_stores(var_dir=None) -> dict:
             out["publications"] = len(rows)
         finally:
             dst.close()
+    _LAST_MIGRATION = dict(out)
     return out

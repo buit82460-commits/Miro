@@ -11,17 +11,44 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import os
+import tempfile
 import time
 from pathlib import Path
 
 _ACCOUNTS: dict[str, dict] = {}
+
+_log = logging.getLogger("miro.connections.store")
 
 
 def _state_path() -> Path:
     root = Path(os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
     root.mkdir(parents=True, exist_ok=True)
     return root / "connections-accounts.json"
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    """BE-B-002: tmp unique + fsync + os.replace (khong cua xe file khi crash).
+
+    Ghi vao tmp file rieng trong cung dir (de replace nguyen tu),
+    flush + fsync truoc khi replace, cleanup tmp khi loi.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
+                               dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            Path(tmp).unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 _PERSIST_FAILURES: int = 0
@@ -31,34 +58,46 @@ def _note_persist_failure(where: str, exc: BaseException) -> None:
     """BE-B-001 GREEN: log warning + dem metric thay vi pass am tham."""
     global _PERSIST_FAILURES
     _PERSIST_FAILURES += 1
-    try:
-        import logging as _logging
-        _logging.getLogger("miro.connections.store").warning(
-            "persist failed (%s): %s (failures=%d)", where, exc, _PERSIST_FAILURES)
-    except Exception:
-        pass
+    _log.warning("persist failed (%s): %s (failures=%d)", where, exc, _PERSIST_FAILURES)
 
 
 def persist_failures() -> int:
     return _PERSIST_FAILURES
 
 
-def _persist() -> None:
+def _persist() -> bool:
+    """BE-B-002: atomic write + verify; True = da persist, False = that bai
+    (da log + dem metric; giu backward-compat no-raise cho caller cu)."""
     try:
-        _state_path().write_text(
-            json.dumps(_ACCOUNTS, ensure_ascii=False), encoding="utf-8")
+        _atomic_write_json(_state_path(), _ACCOUNTS)
     except OSError as exc:
         _note_persist_failure("connections", exc)
+        return False
+    if not _verify():
+        _note_persist_failure("connections", OSError("verify-after-write failed"))
+        return False
+    return True
 
 
-def _load() -> None:
+def _verify() -> bool:
+    """Doc lai file vua ghi, doi chieu so key (false-success elimination)."""
+    try:
+        raw = json.loads(_state_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(raw, dict) and len(raw) == len(_ACCOUNTS)
+
+
+def _load() -> bool:
+    """Nap tu file persist. Tra True neu doc duoc (du file rong)."""
     global _ACCOUNTS
     try:
         raw = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return
+        return False
     if isinstance(raw, dict):
         _ACCOUNTS = {k: copy.deepcopy(v) for k, v in raw.items()}
+    return True
 
 
 _load()
@@ -106,6 +145,11 @@ def unset_default(platform: str, keep_id: str = "") -> None:
 
 
 def reload() -> None:
-    """Nap lai tu file persist (mo phong restart process)."""
+    """Nap lai tu file persist (mo phong restart process).
+
+    BE-B-002: file hong/thieu -> giu in-memory thay vi mat trang thai.
+    """
+    backup = copy.deepcopy(_ACCOUNTS)
     _ACCOUNTS.clear()
-    _load()
+    if not _load():
+        _ACCOUNTS.update(backup)
