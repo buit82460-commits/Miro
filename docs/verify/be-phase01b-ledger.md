@@ -35,7 +35,24 @@ Patch ID chi tiết do Main Lead cấp khi subagent bàn giao handoff (BE-A-xxx,
   (`publisher.py`) khớp `_media_gate` thật + label keyword-prototype/NullProvider.
   Để BE-D tự verify + handoff rồi Lead integrate.
 
-## Integrated (sau 783d916)
+## Integrated Wave 02 (continuation, chưa push — chờ Checker/Reviewer)
+
+- `85579f0` BE-A-002 GREEN (F-RVW-01 CLOSED): `create_app` honour `MIRO_BE_DB_DIR`;
+  lifespan close threads_services + flush audit; `MIRO_STUDIO_ROOT`,
+  `MIRO_REA_VIDEO_REPO`, `MIRO_DUBTOOL_ROOT` env. Quét 32 hardcode: còn lại đều
+  đã có env hoặc là provenance/default tương thích. Verify 81+34 passed, prod DB nguyên.
+- `788c4f6` BE-B-001 ISOLATED (AMBER-1 code, chưa production migration):
+  unify 1 nơi init + inject routers + WAL/timeout + `MIRO_BE_MIGRATE_STORES=1`
+  explicit (default startup KHÔNG đụng legacy); `_persist` log+metric.
+  Rehearsal PASS; production sha256 khớp. **Apply production = AMBER-2, cần user duyệt.**
+- `cb4760b` BE-C-001 AMBER-1 ISOLATED: journal/core ủy thác publisher
+  (giữ spec.platform semantics, drift tag/fingerprint document giữ nguyên);
+  eye home `miro/eye/threads.py` + shim compat; 16 characterization tests.
+  131 passed. Không đổi semantics, không mở WRITE.
+- `b3eb9a2` BE-D2 + BE-E2: F-RVW-02 CLOSED (giữ 422-sớm — 61 tasks + 83 pubs +
+  FE/BE consumers đều khớp); STT proposal (chờ duyệt, chưa tải);
+  F-RVW-03 document 409-permission; handoff Antigravity C3/C9;
+  contracts research/schedule mới; registry 14 passed + regression 64 passed.
 
 - `62bc0cf` BE-D-01/02/03 GREEN (INTEGRATED): docstring publisher khớp gate +
   label keyword-prototype/NullProvider + request_id pattern 18 studio schema.
