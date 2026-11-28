@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Eye,
   Film,
   FolderKanban,
@@ -180,6 +181,13 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
     'Sẵn sàng trên Timeline rev-4 · Mọi lệnh chỉnh sửa được gắn Expected Revision Guard (rev-4).'
   );
   const [extraClips, setExtraClips] = useState<StudioTimelineClip[]>([]);
+  // UX-C: calm layout state — inspector gọn mặc định, panel phụ mở khi cần
+  const [leftCollapsed, setLeftCollapsed] = useState<boolean>(false);
+  const [leftWide, setLeftWide] = useState<boolean>(false);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  const [advOpen, setAdvOpen] = useState<boolean>(false);
+  const [audioPanelOpen, setAudioPanelOpen] = useState<boolean>(false);
+  const [subtitlePanelOpen, setSubtitlePanelOpen] = useState<boolean>(false);
   // Undo/Redo history stack for clipOverrides (cap 50, local session only)
   const [pastOverrides, setPastOverrides] = useState<Record<string, Partial<PersistedClipOverride>>[]>([]);
   const [futureOverrides, setFutureOverrides] = useState<Record<string, Partial<PersistedClipOverride>>[]>([]);
@@ -545,15 +553,46 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         {/* ------------------------------------------------------------------
             ZONE 2: LEFT WORKSPACE PANEL (8 Tabs covering 21 Studio Operations)
+            Collapsible + resize (mặc định gọn, mở rộng khi cần)
             ------------------------------------------------------------------ */}
-        <div className="lg:col-span-4 ds-tactile-card p-3.5 bg-[#FEFDFA] flex flex-col justify-between gap-3">
+        <div
+          className={`ds-tactile-card p-3.5 bg-[#FEFDFA] flex flex-col justify-between gap-3 transition-all ${
+            leftCollapsed ? 'lg:col-span-1' : leftWide ? 'lg:col-span-5' : 'lg:col-span-4'
+          }`}
+        >
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-mono font-extrabold uppercase text-[#6E582C]">
-                LEFT WORKSPACE · 8 TOOL TABS (21 STUDIO OPS)
+                {leftCollapsed ? 'TOOLS' : 'LEFT WORKSPACE · 8 TOOL TABS (21 STUDIO OPS)'}
               </span>
-              <TactileMetaChip label="Active" value={LEFT_TOOL_TABS.find((t) => t.id === leftTab)?.short ?? ''} highlight />
+              <div className="flex items-center gap-1.5">
+                {!leftCollapsed && (
+                  <TactileMetaChip label="Active" value={LEFT_TOOL_TABS.find((t) => t.id === leftTab)?.short ?? ''} highlight />
+                )}
+                {!leftCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setLeftWide((v) => !v)}
+                    title={leftWide ? 'Thu hẹp panel công cụ' : 'Mở rộng panel công cụ'}
+                    className="px-2 py-0.5 rounded-full bg-[#FAF5EC] text-[#4E4A40] border border-[#CFC4B0] text-[11px] font-bold hover:bg-[#EFE5D0] cursor-pointer"
+                  >
+                    {leftWide ? 'Thu hẹp' : 'Mở rộng'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLeftCollapsed((v) => !v)}
+                  title={leftCollapsed ? 'Mở panel công cụ' : 'Thu gọn panel công cụ'}
+                  aria-expanded={!leftCollapsed}
+                  className="px-2 py-0.5 rounded-full bg-[#FEFDFA] text-[#4E4A40] border border-[#CFC4B0] text-[11px] font-bold hover:bg-[#EFE5D0] cursor-pointer flex items-center gap-1"
+                >
+                  <ChevronDown className={`size-3.5 transition-transform ${leftCollapsed ? '-rotate-90' : ''}`} />
+                  {leftCollapsed ? 'Mở tools' : 'Thu gọn'}
+                </button>
+              </div>
             </div>
+            {!leftCollapsed && (
+            <>
 
             {/* 8 Tool Tabs Selector */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-testid="editor-left-tabs">
@@ -966,12 +1005,16 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
                 </div>
               </div>
             )}
+            </>
+            )}
           </div>
 
+          {!leftCollapsed && (
           <div className="pt-2 border-t border-[#DED6C6] flex items-center justify-between text-[11px] text-[#7C7465]">
             <span>Adapter: <code className="font-mono font-bold">miro/media_intel</code></span>
             <span>Không gọi cv2 trực tiếp</span>
           </div>
+          )}
         </div>
 
         {/* ------------------------------------------------------------------
@@ -1132,27 +1175,50 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
         </div>
 
         {/* ------------------------------------------------------------------
-            ZONE 4: RIGHT OBJECT INSPECTOR (Transform, Timing, Audio, Subtitle, Guard)
+            ZONE 4: RIGHT OBJECT INSPECTOR — gọn mặc định, mở theo selection
+            Audio/Subtitle tách panel riêng; undo/redo + revision guard giữ logic
             ------------------------------------------------------------------ */}
         <div
           data-testid="inspector"
           className="lg:col-span-4 ds-tactile-card p-3.5 bg-[#FEFDFA] flex flex-col justify-between gap-3"
         >
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-[#DED6C6] pb-2">
-              <div>
+            <div className="flex items-center justify-between border-b border-[#DED6C6] pb-2 gap-2">
+              <div className="min-w-0">
                 <span className="text-[11px] font-mono font-extrabold uppercase text-[#6E582C]">
                   RIGHT OBJECT INSPECTOR
                 </span>
-                <h3 className="text-[15px] font-extrabold text-[#1D1C27]">
+                <h3 className="text-[15px] font-extrabold text-[#1D1C27] truncate">
                   Thuộc tính Clip: {selectedClip.id}.
                 </h3>
               </div>
-              <TactileSemanticBadge tone={selectedClipProps.locked ? 'approval' : 'info'}>
-                {selectedClipProps.locked ? 'Locked Clip' : selectedClip.track.toUpperCase()}
-              </TactileSemanticBadge>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <TactileSemanticBadge tone={selectedClipProps.locked ? 'approval' : 'info'}>
+                  {selectedClipProps.locked ? 'Locked Clip' : selectedClip.track.toUpperCase()}
+                </TactileSemanticBadge>
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen((v) => !v)}
+                  aria-expanded={inspectorOpen}
+                  title={inspectorOpen ? 'Thu gọn inspector' : 'Mở chi tiết inspector'}
+                  className="px-2 py-0.5 rounded-full bg-[#FAF5EC] text-[#4E4A40] border border-[#CFC4B0] text-[11px] font-bold hover:bg-[#EFE5D0] cursor-pointer flex items-center gap-1"
+                >
+                  <ChevronDown className={`size-3.5 transition-transform ${inspectorOpen ? 'rotate-180' : ''}`} />
+                  {inspectorOpen ? 'Thu gọn' : 'Chi tiết'}
+                </button>
+              </div>
             </div>
 
+            {/* Tóm tắt gọn luôn hiển thị */}
+            <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-2.5 text-[12px] flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#1D1C27] truncate">{selectedClipProps.label}</span>
+              <span className="font-mono text-[11px] text-[#6E582C]">
+                {selectedClipProps.startSec}s · {selectedClipProps.durationSec}s · {selectedClipProps.speed}x
+              </span>
+            </div>
+
+            {inspectorOpen && (
+            <>
             {/* 1. Clip Label & Timing (Start, Duration, Speed) */}
             <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-3 space-y-2.5">
               <span className="text-[11.5px] font-extrabold uppercase text-[#6E582C] block">
@@ -1194,11 +1260,18 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
               </div>
             </div>
 
-            {/* 2. Transform (Position, Scale, Rotation, Opacity) */}
+            {/* 2. Transform — collapsible nâng cao */}
             <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-3 space-y-2">
-              <span className="text-[11.5px] font-extrabold uppercase text-[#6E582C] block">
-                2. Transform (Position · Scale · Rotation · Opacity)
-              </span>
+              <button
+                type="button"
+                onClick={() => setAdvOpen((v) => !v)}
+                aria-expanded={advOpen}
+                className="w-full flex items-center justify-between text-[11.5px] font-extrabold uppercase text-[#6E582C] cursor-pointer"
+              >
+                <span>2. Transform (Position · Scale · Rotation · Opacity)</span>
+                <ChevronDown className={`size-3.5 transition-transform ${advOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {advOpen && (
               <div className="grid grid-cols-4 gap-2">
                 <TactileFormField label="Scale (%)">
                   <TactileInput
@@ -1229,13 +1302,21 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
                   />
                 </TactileFormField>
               </div>
+              )}
             </div>
 
-            {/* 3. Audio Volume & Fade + Subtitle Text & Style */}
+            {/* 3a. Audio — panel riêng mở khi cần */}
             <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-3 space-y-2">
-              <span className="text-[11.5px] font-extrabold uppercase text-[#6E582C] block">
-                3. Audio Volume & Subtitle Text Overlay
-              </span>
+              <button
+                type="button"
+                onClick={() => setAudioPanelOpen((v) => !v)}
+                aria-expanded={audioPanelOpen}
+                className="w-full flex items-center justify-between text-[11.5px] font-extrabold uppercase text-[#6E582C] cursor-pointer"
+              >
+                <span>3a. Audio · Volume {selectedClipProps.volumeDb} dB</span>
+                <ChevronDown className={`size-3.5 transition-transform ${audioPanelOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {audioPanelOpen && (
               <div className="grid grid-cols-2 gap-2">
                 <TactileFormField label="Volume (LUFS / dB)">
                   <TactileInput
@@ -1253,6 +1334,21 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
                   />
                 </TactileFormField>
               </div>
+              )}
+            </div>
+
+            {/* 3b. Subtitle — panel riêng mở khi cần */}
+            <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-3 space-y-2">
+              <button
+                type="button"
+                onClick={() => setSubtitlePanelOpen((v) => !v)}
+                aria-expanded={subtitlePanelOpen}
+                className="w-full flex items-center justify-between text-[11.5px] font-extrabold uppercase text-[#6E582C] cursor-pointer"
+              >
+                <span>3b. Subtitle overlay</span>
+                <ChevronDown className={`size-3.5 transition-transform ${subtitlePanelOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {subtitlePanelOpen && (
               <TactileFormField label="Nội dung Phụ đề / Chữ Overlay (Hiển thị trên Canvas)">
                 <TactileInput
                   data-testid="sub-text"
@@ -1260,9 +1356,10 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
                   onChange={(e) => updateSelectedClipProp('subtitleText', e.target.value)}
                 />
               </TactileFormField>
+              )}
             </div>
 
-            {/* 4. Expected Revision Guard */}
+            {/* 4. Expected Revision Guard — giữ nguyên logic */}
             <div className="rounded-xl bg-[#EEF7F1] border border-[#8EC9A3] p-2.5 flex items-center justify-between gap-2 text-[11.5px]">
               <div className="flex items-center gap-1.5 text-[#185C37]">
                 <Lock className="size-3.5 shrink-0" />
@@ -1274,6 +1371,8 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
                 {currentProject.fingerprint.slice(0, 16)}…
               </span>
             </div>
+            </>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DED6C6]">
