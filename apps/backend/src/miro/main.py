@@ -34,12 +34,29 @@ async def _lifespan(app: FastAPI):
         app.state.media_sweep = {"swept": [], "kept": [],
                                  "note": "sweep skipped (best-effort)"}
     yield
+    try:
+        _task_store.close()
+    except Exception:
+        pass
 
 
 app = FastAPI(title="Miro API", version="0.1.0",
                 lifespan=_lifespan)
 
-_task_store = TaskStore(Path(r"C:\Miro\var\tasks.db"))
+def _resolve_tasks_db_path() -> Path:
+    """BE-A GREEN: tasks.db honours MIRO_BE_DB_DIR (backward-compatible).
+
+    Default `C:\Miro\var\tasks.db` kept when env unset — same runtime
+    behaviour as before, but a second BE / isolated test can point
+    MIRO_BE_DB_DIR at a scratch dir to avoid DB clash.
+    """
+    import os as _os
+
+    var = Path(_os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    return var / "tasks.db"
+
+
+_task_store = TaskStore(_resolve_tasks_db_path())
 _task_service = TaskService(_task_store, PermissionStore(), FakeRemote())
 
 

@@ -484,8 +484,13 @@ class TaskService:
             if isinstance(lease, dict) and lease.get("resource"):
                 try:
                     from miro.browser.lease_store import LeaseStore
+                    import os as _os_lease
+
+                    _lease_default = os.path.join(
+                        _os_lease.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"),
+                        "lease.db")
                     LeaseStore(self.bridge.get(
-                        "lease_db", r"C:\Miro\var\lease.db")).validate(lease)
+                        "lease_db", _lease_default)).validate(lease)
                 except Exception as exc:
                     return {"ok": False,
                             "error": "LEASE_LOST: " + type(exc).__name__}
