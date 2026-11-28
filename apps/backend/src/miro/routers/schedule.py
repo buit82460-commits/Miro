@@ -75,18 +75,20 @@ def patch_status(body: StatusPatch) -> dict:
         raise HTTPException(status_code=400,
                             detail="status must be active|paused")
     from miro.scheduling.store import load_plan as _load
-    from miro.scheduling.store import save_plan as _save
+    from miro.scheduling.store import set_status as _set_status
 
     try:
         pub = _publisher()
     except Exception:
         pub = None
-    plan = (getattr(pub, "day_plan", None)
-            if pub is not None else None) or _load()
+    # BE-C: locked load/mutate/save (dong cua so read-modify-write khi PATCH
+    # racing ensure/touch). Memory chi dung de xac dinh NO_DAY_PLAN.
+    _mem = getattr(pub, "day_plan", None) if pub is not None else None
+    if not isinstance(_mem, dict) and not isinstance(_load(), dict):
+        raise HTTPException(status_code=404, detail="NO_DAY_PLAN")
+    plan = _set_status(value)
     if not isinstance(plan, dict):
         raise HTTPException(status_code=404, detail="NO_DAY_PLAN")
-    plan["status"] = value
-    _save(plan)
     if pub is not None:
         try:
             pub.day_plan = plan

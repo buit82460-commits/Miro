@@ -18,6 +18,7 @@ from miro.tasks.service import FakeRemote, TaskConflictError, TaskService
 from miro.research import service as research_service
 from miro.research.router import router as research_router
 from miro.connections import router as connections_router
+from miro.routers import library as library_router
 
 
 @asynccontextmanager
@@ -159,6 +160,7 @@ app.include_router(desktop_router.router)
 app.include_router(schedule_router.router)
 app.include_router(research_router)
 app.include_router(connections_router.router)
+app.include_router(library_router.router)
 
 
 def _init_threads_state() -> None:
