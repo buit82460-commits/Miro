@@ -29,6 +29,14 @@ PROVIDER_NATIVE = "rea-video"
 # Executable co dinh + args duoc kiem soat; production KHONG fallback
 # ffmpeg-native (thieu/loi -> PROVIDER_UNAVAILABLE / ANALYSIS_FAILED).
 # LOW-2 portable: uu tien MIRO_REA_VIDEO_PYTHON (env) truoc default cung.
+# BE-A-002: repo dir cho `git rev-parse` cung override duoc qua
+# MIRO_REA_VIDEO_REPO (mac dinh giu C:\Miro\repos\rea-video, tuong thich nguoc).
+def _native_repo() -> Path:
+    import os as _os
+    return Path(_os.environ.get(
+        "MIRO_REA_VIDEO_REPO", r"C:\Miro\repos\rea-video"))
+
+
 def _native_candidates() -> tuple[Path, ...]:
     import os as _os
     env = (_os.environ.get("MIRO_REA_VIDEO_PYTHON") or "").strip()
@@ -37,11 +45,6 @@ def _native_candidates() -> tuple[Path, ...]:
     return (
         Path(r"C:\Miro\repos\rea-video\.venv\Scripts\python.exe"),
     )
-
-
-_NATIVE_CANDIDATES = (
-    Path(r"C:\Miro\repos\rea-video\.venv\Scripts\python.exe"),
-)
 
 # Chi 1 adapter duy nhat duoc phan tich media: file nay. Moi import
 # cv2 / rea_video / onnxruntime / sherpa / demucs o ngoai day de phan
@@ -215,7 +218,7 @@ def native_engine_info() -> dict:
         raise RuntimeError(f"PROVIDER_UNAVAILABLE: {exc}") from exc
     try:
         sha = subprocess.run(
-            ["git", "-C", r"C:\Miro\repos\rea-video", "rev-parse", "HEAD"],
+            ["git", "-C", str(_native_repo()), "rev-parse", "HEAD"],
             capture_output=True, text=True, timeout=30).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         sha = ""

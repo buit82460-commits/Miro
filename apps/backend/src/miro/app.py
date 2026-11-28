@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from .main import app
+from .main import app, _resolve_tasks_db_path
 
 
 def create_app(db_path: Path | None = None, remote=None) -> FastAPI:
@@ -18,7 +18,9 @@ def create_app(db_path: Path | None = None, remote=None) -> FastAPI:
         from .storage.db import TaskStore
         from .tasks.service import FakeRemote, TaskService
 
+        # BE-A-002 (F-RVW-01): honour MIRO_BE_DB_DIR when db_path is None,
+        # same default as main._resolve_tasks_db_path (backward-compatible).
         app.state.task_service = TaskService(
-            TaskStore(db_path or Path(r"C:\Miro\var\tasks.db")),
+            TaskStore(db_path or _resolve_tasks_db_path()),
             PermissionStore(), remote or FakeRemote())
     return app

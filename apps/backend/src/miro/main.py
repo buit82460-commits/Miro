@@ -34,8 +34,32 @@ async def _lifespan(app: FastAPI):
         app.state.media_sweep = {"swept": [], "kept": [],
                                  "note": "sweep skipped (best-effort)"}
     yield
+    # BE-A-002: shutdown day du — close task store + MOI store trong
+    # threads_services (truoc day slice [1:] bo sot LibraryStore) + flush audit.
     try:
         _task_store.close()
+    except Exception:
+        pass
+    for _closable in ("threads_services",):
+        try:
+            _svcs = getattr(app.state, _closable, None)
+            if _svcs:
+                for _s in _svcs:
+                    _close = getattr(_s, "close", None)
+                    if callable(_close):
+                        _close()
+                    else:  # LibraryService giu store ben trong
+                        _inner = getattr(_s, "store", None)
+                        _iclose = getattr(_inner, "close", None)
+                        if callable(_iclose):
+                            _iclose()
+        except Exception:
+            pass
+    try:
+        _audit = getattr(app.state, "threads_audit", None)
+        _flush = getattr(_audit, "flush", None)
+        if callable(_flush):
+            _flush()
     except Exception:
         pass
 
@@ -154,9 +178,24 @@ def _init_threads_state() -> None:
                                     str(var / "threads" / "social-attempts")))
     base.mkdir(parents=True, exist_ok=True)
     attempts.mkdir(parents=True, exist_ok=True)
+    # BE-B-001: migration legacy->canonical CHI khi flag explicit
+    # MIRO_BE_MIGRATE_STORES=1; default startup KHONG dung legacy files.
+    from miro.storage.registry import maybe_migrate_legacy_stores as _migrate
+    try:
+        app.state.threads_migration = _migrate(var)
+    except Exception:
+        app.state.threads_migration = {"renders": 0, "publications": 0, "error": True}
     _library = _LibraryService(_LibraryStore(var / "threads-library.db"))
     _renders = _RenderStore(var / "threads-renders.db")
     _publications = _PublicationStore(var / "threads-publications.db")
+    # BE-B-001: unify 1 nơi init — inject vào routers (bỏ module-global).
+    try:
+        from miro.routers import publisher as _publisher_router
+        from miro.routers import renders as _renders_router
+        _renders_router.set_store(_renders)
+        _publisher_router.set_store(_publications)
+    except Exception:
+        pass
     app.state.threads_services = (_library, _renders, _publications)
     app.state.threads_base = str(base)
     app.state.threads_attempts = str(attempts)

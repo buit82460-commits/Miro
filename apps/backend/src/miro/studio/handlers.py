@@ -42,11 +42,16 @@ def _conflict(message: str) -> ValueError:
 
 
 class StudioHandlers:
-    def __init__(self, root: str | Path = "C:/Miro/var/studio",
+    # BE-A-002: studio root honour MIRO_STUDIO_ROOT (default giu
+    # C:/Miro/var/studio, tuong thich nguoc). 2 BE cach ly duoc khi BE thu 2
+    # dat MIRO_BE_DB_DIR + MIRO_STUDIO_ROOT sang scratch dir rieng.
+    def __init__(self, root: str | Path | None = None,
                  store: IdempotentStore | None = None,
                  engine: LocalEngine | None = None,
                  max_renders: int = _MAX_RENDERS):
-        self.root = Path(root)
+        import os as _os
+        self.root = Path(root) if root is not None else Path(
+            _os.environ.get("MIRO_STUDIO_ROOT", "C:/Miro/var/studio"))
         self.root.mkdir(parents=True, exist_ok=True)
         self.store = store or IdempotentStore(persist_dir=self.root / "store")
         self.pipeline = Pipeline(root=self.root / "work", engine=engine)
