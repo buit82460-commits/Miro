@@ -2,6 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
+import { useBeTasks, useBeStop, useBeWaitStop, useBeResume, useBeRestart, useCreateBeTask } from '@/hooks/data/useRuntime';
+import { RuntimeService } from '@/lib/services/runtime.service';
+import { BeTaskOpsPanel } from '@/features/tasks/BeTaskOpsPanel';
 import {
   Activity,
   AlertOctagon,
@@ -60,14 +63,36 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
     selectedTask,
     selectedTaskId,
     setSelectedTaskId,
-    stopPhase,
-    requestTwoPhaseStop,
-    resetStopPhase,
     reconcilePublicationViaEye,
-    approveRequest,
-    triggerQuickPromptTask,
     setEvidenceInspectorOpen,
   } = useMiroScenario();
+
+  // BE-first task ops: list/submit/stop 2-phase/resume/restart qua BE.
+  // Không flip local giả worker dừng — mọi chuyển trạng thái do BE trả về.
+  const beList = useBeTasks(20, 5000);
+  const beStop = useBeStop();
+  const beWaitStop = useBeWaitStop();
+  const beResume = useBeResume();
+  const beRestart = useBeRestart();
+  const beCreate = useCreateBeTask();
+  const [beMsg, setBeMsg] = useState('');
+  const [beMsgErr, setBeMsgErr] = useState(false);
+  const [bePhase1Sent, setBePhase1Sent] = useState(false);
+  const sayBe = (m: string, isErr = false) => {
+    setBeMsg(m);
+    setBeMsgErr(isErr);
+  };
+  const beFail = (e: unknown, what: string) => {
+    const f = RuntimeService.errMessage(e);
+    sayBe(
+      f.status === undefined
+        ? `${what}: BE unreachable — kiểm tra BE :8770 / NEXT_PUBLIC_API_BASE.`
+        : f.status === 404
+          ? `${what}: BE 404 — id scenario trình diễn, không có task tương ứng trên BE. Dùng panel BE Task Ops với BE task id thật.`
+          : `${what} thất bại (${f.status}${f.code ? `: ${f.code}` : ''}): ${f.message}`,
+      true,
+    );
+  };
 
   const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('all');
   const [projectFilter, setProjectFilter] = useState<string>('all');
@@ -184,17 +209,19 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
   };
 
   const handleResumeCheckpoint = () => {
-    setLifecycleBanner(
-      `[RESUME FROM CHECKPOINT] Đã khôi phục tác vụ ${currentTask.id} từ checkpoint hợp lệ gần nhất (${activeAttempt?.epoch ?? 'epoch-latest'}) mà không chạy lại các bước đã ĐẠT.`
-    );
-    resetStopPhase();
+    sayBe('');
+    beResume.mutate(currentTask.id, {
+      onSuccess: () => sayBe(`Resume BE thành công cho ${currentTask.id} (BE quyết định lease/checkpoint).`),
+      onError: (e) => beFail(e, 'Resume'),
+    });
   };
 
   const handleRestartNewRun = () => {
-    setLifecycleBanner(
-      `[RESTART NEW RUN] Đã khởi tạo Execution Run mới (Run #${currentTask.runs.length + 1}) với epoch mới cho tác vụ ${currentTask.id}.`
-    );
-    resetStopPhase();
+    sayBe('');
+    beRestart.mutate(currentTask.id, {
+      onSuccess: () => sayBe(`Restart BE thành công cho ${currentTask.id} (BE tạo run/epoch mới).`),
+      onError: (e) => beFail(e, 'Restart'),
+    });
   };
 
   const handleReconcileReadOnly = () => {
@@ -417,12 +444,23 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
             icon={<Plus className="size-4" />}
             onClick={() => {
               if (!quickTaskPrompt.trim()) return;
-              const newId = triggerQuickPromptTask(quickTaskPrompt.trim(), 'hybrid');
-              setQuickTaskPrompt('');
-              setLifecycleBanner(`Đã khởi tạo tác vụ mới ${newId} với chiến lược Hybrid Execution.`);
+              sayBe('');
+              beCreate.mutate(
+                { request_id: `fe-${Date.now()}`, message: quickTaskPrompt.trim(), videos: [] },
+                {
+                  onSuccess: (r) => {
+                    setQuickTaskPrompt('');
+                    setLifecycleBanner(`Đã submit BE task ${r.id} (status ${r.status}). Theo dõi ở panel BE Task Ops / /tasks-live.`);
+                  },
+                  onError: (e) => {
+                    const f = RuntimeService.errMessage(e);
+                    setLifecycleBanner(`Submit BE thất bại (${f.status ?? '?'}${f.code ? `: ${f.code}` : ''}): ${f.message}`);
+                  },
+                },
+              );
             }}
           >
-            Tạo Tác vụ (Hybrid)
+            Tạo Tác vụ (BE submit)
           </TactileButton>
         </div>
       </div>
@@ -563,7 +601,35 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
               </TactileButton>
             </div>
 
-            {/* Metadata Strip */}
+            {/* Approval / UNKNOWN safety banners — nổi bật, gắn đúng task đang chọn */}
+            {currentTask.status === 'awaiting_approval' && (
+              <div
+                role="alert"
+                className="rounded-[14px] bg-[#FDF3E0] border-[2px] border-[#C98A1B] px-4 py-3 flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="text-[13px] font-extrabold text-[#7A4B0A]">
+                  ⏳ Task {currentTask.id} đang CHỜ DUYỆT — Write Gate đã khóa lệnh ghi.
+                </span>
+                <TactileButton
+                  variant="warm-bronze"
+                  size="xs"
+                  onClick={() => navigate('/approvals')}
+                >
+                  Mở Cổng Phê duyệt →
+                </TactileButton>
+              </div>
+            )}
+            {currentTask.status === 'unknown_reconcile' && (
+              <div
+                role="alert"
+                className="rounded-[14px] bg-[#FCE6E6] border-[2px] border-[#C0392B] px-4 py-3 text-[13px] font-extrabold text-[#8A1C1C]"
+              >
+                ⚠ Task {currentTask.id} ở trạng thái UNKNOWN sau Post — KHÔNG replay mù quáng.
+                Chỉ Reconcile read-only via REA-MẮT (mục 3 bên dưới).
+              </div>
+            )}
+
+            {/* Metadata Strip — tóm tắt, chi tiết execution nằm ở các tầng gập mở bên dưới */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[12px]">
               <div className="rounded-xl bg-[#FAF5EC] border border-[#CFC4B0] p-2.5">
                 <span className="text-[#7C7465] block">Tài nguyên đích</span>
@@ -583,64 +649,76 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
               </div>
             </div>
 
+            {/* BE Task Ops panel: list/detail/events/submit + stop 2-phase +
+                resume/restart/approve/revoke thật qua BE. Scenario bên dưới
+                giữ nguyên dạng trình diễn — mọi write qua BE panel. */}
+            <BeTaskOpsPanel defaultTaskId="" />
+
             {/* ==============================================================
-               LIFECYCLE CONTROLS: 2-PHASE STOP & 3 DISTINCT RECOVERY MODES
+               LIFECYCLE CONTROLS (BE-first): 2-PHASE STOP & 3 RECOVERY MODES
                ============================================================== */}
             <div className="rounded-[16px] bg-[#FAF5EC] border-[1.5px] border-[#C2AA78] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12px] font-extrabold uppercase tracking-wider text-[#6E582C]">
-                  Điều khiển Vòng đời Thực thi (2-Phase Stop & 3 Cơ chế Phục hồi)
+                  Điều khiển Vòng đời Thực thi (2-Phase Stop BE & 3 Cơ chế Phục hồi)
                 </span>
                 <TactileMetaChip
-                  label="Trạng thái Stop"
-                  value={
-                    stopPhase === 'running'
-                      ? 'RUNNING (Lease Active)'
-                      : stopPhase === 'cancel_requested'
-                      ? 'PHA 1: CANCEL_REQUESTED (Chờ Worker Ack)'
-                      : 'PHA 2: WORKER_STOPPED (Đã thu hồi Lease)'
-                  }
-                  highlight={stopPhase !== 'running'}
+                  label="BE tasks"
+                  value={beList.isError ? 'BE unreachable' : `${beList.data?.length ?? 0} tasks`}
+                  highlight={beList.isError}
                 />
               </div>
 
-              {/* A. 2-Phase Stop Controls */}
+              {beMsg && (
+                <p className={`text-[12.5px] font-semibold ${beMsgErr ? 'text-[#8A1C1C]' : 'text-[#185C37]'}`}>{beMsg}</p>
+              )}
+
+              {/* A. 2-Phase Stop Controls — BE thật */}
               <div className="rounded-xl bg-[#FEFDFA] border border-[#DED6C6] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-[12px] space-y-0.5">
                   <strong className="text-[#1D1C27] block">
-                    Cơ chế Dừng 2 Pha An toàn (Two-Phase Graceful Stop):
+                    Dừng 2 pha qua BE (POST /tasks/{currentTask.id}/stop → /wait-stop):
                   </strong>
                   <span className="text-[#4E4A40]">
-                    Pha 1 gửi tín hiệu <code className="font-mono">CANCEL_REQUESTED</code> để Worker ghi xong Journal; Pha 2 xác nhận <code className="font-mono">Worker Stopped</code> và mở khóa Lease.
+                    Pha 1 BE trả CANCEL_REQUESTED; Pha 2 watchdog 10s xác nhận Worker Stopped. Scenario id là nhãn trình diễn — BE 404 là fail-closed bình thường, dùng BE task id thật trong panel trên.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  {stopPhase === 'running' ? (
+                  {!bePhase1Sent ? (
                     <TactileButton
                       variant="destructive"
                       size="xs"
                       icon={<AlertOctagon className="size-3.5" />}
-                      onClick={() => requestTwoPhaseStop(currentTask.id)}
+                      onClick={() => {
+                        sayBe('');
+                        beStop.mutate(currentTask.id, {
+                          onSuccess: () => {
+                            setBePhase1Sent(true);
+                            sayBe(`Phase 1 đã gửi cho ${currentTask.id} (BE CANCEL_REQUESTED).`);
+                          },
+                          onError: (e) => beFail(e, 'Request Stop P1'),
+                        });
+                      }}
                     >
-                      Request Stop (Pha 1)
-                    </TactileButton>
-                  ) : stopPhase === 'cancel_requested' ? (
-                    <TactileButton
-                      variant="destructive"
-                      size="xs"
-                      icon={<AlertOctagon className="size-3.5" />}
-                      onClick={() => requestTwoPhaseStop(currentTask.id)}
-                    >
-                      CANCEL_REQUESTED → Xác nhận Worker Stopped (Pha 2)
+                      Request Stop (Pha 1 · BE)
                     </TactileButton>
                   ) : (
                     <TactileButton
-                      variant="tactile-pill"
+                      variant="destructive"
                       size="xs"
-                      icon={<RefreshCw className="size-3.5" />}
-                      onClick={resetStopPhase}
+                      icon={<AlertOctagon className="size-3.5" />}
+                      onClick={() => {
+                        sayBe('');
+                        beWaitStop.mutate(
+                          { id: currentTask.id, graceSeconds: 10 },
+                          {
+                            onSuccess: () => sayBe(`Phase 2 xong cho ${currentTask.id} (worker stopped, lease thu hồi).`),
+                            onError: (e) => beFail(e, 'Wait-stop P2'),
+                          },
+                        );
+                      }}
                     >
-                      Worker Stopped · Khôi phục Lease
+                      CANCEL_REQUESTED → Xác nhận Worker Stopped (Pha 2 · BE)
                     </TactileButton>
                   )}
                 </div>
@@ -711,23 +789,26 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
             </div>
           </div>
 
-          {/* LAYER 2: EXECUTION RUNS (Strategy & Trigger) */}
-          <div className="ds-tactile-card p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+          {/* LAYER 2: EXECUTION RUNS — gập mở theo task chọn */}
+          <details
+            className="ds-tactile-card p-5 space-y-3"
+            open={selectedRunIndex === 0}
+          >
+            <summary className="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+              <span className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#3C7FB8] text-[#FEFDFA] text-[11px] font-extrabold uppercase">
                   TẦNG 2 · EXECUTION RUNS ({currentTask.runs.length})
                 </span>
-                <h3 className="text-[15.5px] font-extrabold text-[#1D1C27]">
-                  Danh sách Lần chạy & Chiến lược Thực thi
-                </h3>
-              </div>
+                <span className="text-[15.5px] font-extrabold text-[#1D1C27]">
+                  Lần chạy & Chiến lược
+                </span>
+              </span>
               <TactileMetaChip
                 label="Strategy"
                 value={activeRun?.strategy ?? 'hybrid'}
                 highlight
               />
-            </div>
+            </summary>
 
             <div className="flex flex-wrap items-center gap-2">
               {currentTask.runs.map((run, rIdx) => {
@@ -754,27 +835,27 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                 );
               })}
             </div>
-          </div>
+          </details>
 
-          {/* LAYER 3: ATTEMPTS (Epoch & Worker Lease) */}
+          {/* LAYER 3: ATTEMPTS — gập mở */}
           {activeRun && (
-            <div className="ds-tactile-card p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+            <details className="ds-tactile-card p-5 space-y-3">
+              <summary className="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+                <span className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#6E4CB0] text-[#FEFDFA] text-[11px] font-extrabold uppercase">
                     TẦNG 3 · ATTEMPTS ({activeRun.attempts.length})
                   </span>
-                  <h3 className="text-[15.5px] font-extrabold text-[#1D1C27]">
-                    Phiên Thử & Khóa Tài nguyên (Epoch & Worker Lease)
-                  </h3>
-                </div>
+                  <span className="text-[15.5px] font-extrabold text-[#1D1C27]">
+                    Phiên thử & Worker Lease
+                  </span>
+                </span>
                 {activeAttempt && (
                   <div className="flex items-center gap-1.5">
                     <TactileMetaChip label="Epoch" value={activeAttempt.epoch} highlight />
                     <TactileMetaChip label="Lease" value={activeAttempt.workerLease} />
                   </div>
                 )}
-              </div>
+              </summary>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {activeRun.attempts.map((att, aIdx) => {
@@ -821,21 +902,21 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                   );
                 })}
               </div>
-            </div>
+            </details>
           )}
 
-          {/* LAYER 4: EXECUTION STEPS (Adapter & Evidence Inspector Link) */}
+          {/* LAYER 4: EXECUTION STEPS — gập mở, adapter & evidence theo step */}
           {activeAttempt && (
-            <div className="ds-tactile-card p-5 space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+            <details className="ds-tactile-card p-5 space-y-3.5">
+              <summary className="flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+                <span className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-[#2E7D4F] text-[#FEFDFA] text-[11px] font-extrabold uppercase">
                     TẦNG 4 · EXECUTION STEPS ({activeAttempt.steps.length})
                   </span>
-                  <h3 className="text-[15.5px] font-extrabold text-[#1D1C27]">
-                    Bảng Bước Thực thi Chi tiết, Adapter & Bằng chứng REA
-                  </h3>
-                </div>
+                  <span className="text-[15.5px] font-extrabold text-[#1D1C27]">
+                    Bước thực thi & Bằng chứng REA
+                  </span>
+                </span>
                 <TactileButton
                   variant="tactile-pill"
                   size="xs"
@@ -844,7 +925,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                 >
                   Thanh tra Bằng chứng REA-MẮT
                 </TactileButton>
-              </div>
+              </summary>
 
               <div className="space-y-2.5">
                 {activeAttempt.steps.map((step) => {
@@ -934,7 +1015,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                   );
                 })}
               </div>
-            </div>
+            </details>
           )}
         </div>
       </div>

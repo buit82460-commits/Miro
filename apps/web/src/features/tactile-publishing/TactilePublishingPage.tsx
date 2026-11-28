@@ -194,6 +194,15 @@ function PublishingHub({
                     <TactileMetaChip label="Fingerprint" value={current.fingerprint.slice(0, 22) + '…'} />
                     {current.eyeTag6 && <TactileMetaChip label="Eye tag" value={`#${current.eyeTag6}`} />}
                     {current.postId && <TactileMetaChip label="post_id" value={current.postId} />}
+                    <TactileMetaChip label="Profile" value={current.profileId} />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <TactileButton variant="tactile-pill" size="sm" onClick={() => navigate(`/browser/${current.profileId}`)}>
+                      Xem connection metadata · {current.profileId} (read-only)
+                    </TactileButton>
+                    <TactileButton variant="tactile-pill" size="sm" onClick={() => navigate('/desktop')}>
+                      Xem Desktop runtime (read-only)
+                    </TactileButton>
                   </div>
                   <p className="rounded-[12px] border border-[var(--ds-border-hairline)] px-3 py-2.5 text-[12.5px] font-semibold text-[var(--ds-ink-secondary)]">
                     {current.reconcileNote}
@@ -204,6 +213,30 @@ function PublishingHub({
                         {a.timestamp} · {a.action} → {a.outcome}
                       </p>
                     ))}
+                  </div>
+                  <div className="rounded-[12px] border border-[var(--ds-border-hairline)] px-3 py-2.5 space-y-1">
+                    <p className="text-[12px] font-extrabold text-[var(--ds-ink-primary)]">Biên nhận (receipts · read-only)</p>
+                    {current.postId || current.receiptUrl ? (
+                      <>
+                        {current.postId && (
+                          <p className="font-mono text-[11.5px] text-[var(--ds-ink-secondary)]">post_id: {current.postId}</p>
+                        )}
+                        {current.receiptUrl && (
+                          <a
+                            href={current.receiptUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block truncate font-mono text-[11.5px] underline"
+                          >
+                            {current.receiptUrl}
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-[12px] font-semibold text-[var(--ds-ink-secondary)]">
+                        Chưa có receipt tươi — giữ {current.status}, không nâng VERIFIED bằng local, không đăng lại.
+                      </p>
+                    )}
                   </div>
                   {reconcileError && current.status === 'UNKNOWN' && (
                     <p role="alert" className="rounded-[12px] bg-[#FCE6E6] border border-[#E09494] px-3 py-2.5 text-[12px] font-bold text-[#8A1C1C]">

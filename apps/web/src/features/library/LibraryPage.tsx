@@ -9,6 +9,7 @@ import {
   ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
 import { BeReadinessNote } from '@/features/design-system/components/BeReadinessNote';
+import { useLibraryTrace, useStudioMediaProbe, useStudioProjectProbe } from '@/hooks/data/useMiro';
 import {
   TactileButton,
   TactileInput,
@@ -45,6 +46,9 @@ export function LibraryPage({
   const [notice, setNotice] = useState('');
   const [isLoading] = useState(false);
   const [loadError] = useState<string | null>(null);
+  // FE-INT-D: render_id BE thật do user nhập (GET /threads/history cần cả
+  // publication_id + render_id hợp lệ). Hook đặt sau `current` để phone đúng thứ tự.
+  const [traceRenderId, setTraceRenderId] = useState('');
 
   // Resync when route params change (client-side nav reuses the page component).
   useEffect(() => {
@@ -80,13 +84,42 @@ export function LibraryPage({
   );
   const current = visibleAssets.find((a) => a.id === selectedId) ?? filtered[0];
 
+  // FE-INT-D: trace asset<->render<->post thật qua BE threads store.
+  // GET /threads/history cần publication_id + render_id HỢP LỆ từ BE.
+  // Scenario chỉ có linkedPublicationId, chưa có render_id thật → giữ idle +
+  // hướng dẫn, KHÔNG gọi BE bằng id bịa. Mutations (archive/relink/delete)
+  // giữ guard FE-local: BE chưa có endpoint relink/delete asset (F_MISSING).
+  const tracePublicationId = current?.linkedPublicationId ?? '';
+  const libraryTrace = useLibraryTrace(
+    tracePublicationId || undefined,
+    traceRenderId || undefined,
+  );
+  // FE-INT-D: resolvers read-only GO — probe studio project/media khi asset
+  // có linkedStudioProjectId (video_id thật từ BE, không assume scenario id).
+  const studioProbe = useStudioProjectProbe(current?.linkedStudioProjectId);
+  const studioMedia = useStudioMediaProbe(
+    current?.kind === 'video' || current?.kind === 'render_artifact'
+      ? current?.linkedStudioProjectId
+      : undefined,
+  );
+  const traceState: 'idle' | 'loading' | 'ok' | 'unavailable' =
+    !tracePublicationId || !traceRenderId
+      ? 'idle'
+      : libraryTrace.isPending
+        ? 'loading'
+        : libraryTrace.isSuccess
+          ? 'ok'
+          : 'unavailable';
+
   const toneOf = (s: string): SemanticBadgeTone =>
     s === 'verified' ? 'success' : s === 'partial' ? 'warning' : s === 'missing_file' ? 'error' : 'neutral';
 
   const handleDelete = () => {
     if (!current) return;
+    // FE-INT-D: mutations chưa activate — BE không có endpoint relink/delete
+    // asset (F_MISSING). Giữ guard FE-local + nhãn rõ, không tự tạo CRUD giả.
     if (current.deleteGuardReason) {
-      setNotice(`Delete Guard: không thể xóa vật lý. ${current.deleteGuardReason} Chỉ cho phép Archive hoặc gỡ liên kết. (demo-local, reload giữ nguyên nhờ persist)`);
+      setNotice(`Delete Guard: không thể xóa vật lý. ${current.deleteGuardReason} Chỉ cho phép Archive hoặc gỡ liên kết. (BE chưa có endpoint delete — guard FE-local)`);
       return;
     }
     archiveAsset(current.id);
@@ -204,6 +237,55 @@ export function LibraryPage({
                 </div>
                 <p className="text-[12.5px] font-medium text-[var(--ds-ink-secondary)]">{current.previewSummary}</p>
                 <p className="font-mono text-[11px] text-[var(--ds-ink-muted)] break-all">{current.sha256}</p>
+                {/* FE-INT-D: BE trace thật — asset↔render↔post (không suy đoán) */}
+                <div className="rounded-[12px] bg-[var(--ds-surface-cream)] border border-[var(--ds-border-hairline)] px-3 py-2.5 space-y-1.5">
+                  <p className="text-[11.5px] font-extrabold text-[var(--ds-ink-primary)]">
+                    Trace BE thật (asset↔render↔post)
+                  </p>
+                  {traceState === 'idle' && (
+                    <p className="text-[11.5px] font-medium text-[var(--ds-ink-secondary)]">
+                      {tracePublicationId
+                        ? `publication ${tracePublicationId} chưa có render_id BE thật — nhập render_id để truy trace, hoặc mở Studio Project.`
+                        : 'Asset chưa gắn publication BE — trace chỉ khả dụng cho render_artifact đã xuất bản.'}
+                    </p>
+                  )}
+                  {tracePublicationId && (
+                    <div className="flex flex-col sm:flex-row gap-1.5">
+                      <TactileInput
+                        value={traceRenderId}
+                        onChange={(e) => setTraceRenderId(e.target.value.trim())}
+                        placeholder="render_id BE thật…"
+                        className="font-mono"
+                      />
+                    </div>
+                  )}
+                  {traceState === 'loading' && (
+                    <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-[var(--ds-ink-secondary)]">
+                      <Loader2 className="size-3.5 animate-spin" /> Đang truy trace BE…
+                    </p>
+                  )}
+                  {traceState === 'ok' && (
+                    <pre className="max-h-40 overflow-auto rounded-[8px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-hairline)] p-2 font-mono text-[10.5px] text-[var(--ds-ink-primary)] whitespace-pre-wrap break-all">
+                      {JSON.stringify(libraryTrace.data, null, 2)}
+                    </pre>
+                  )}
+                  {traceState === 'unavailable' && (
+                    <p className="text-[11.5px] font-bold text-[var(--sem-error-fg)]">
+                      BE không có trace cho cặp id này (404/500 trung thực) — không suy đoán posted.
+                    </p>
+                  )}
+                  {(studioProbe.isSuccess || studioMedia.isSuccess) && (
+                    <p className="text-[11.5px] font-bold text-[var(--ds-ink-secondary)]">
+                      Studio probe: project {studioProbe.isSuccess ? 'có thật trên BE' : 'chưa có'} ·
+                      media {studioMedia.isSuccess ? 'có thật trên BE' : 'chưa có'}.
+                    </p>
+                  )}
+                  {(studioProbe.isError || studioMedia.isError) && (
+                    <p className="text-[11.5px] font-medium text-[var(--ds-ink-secondary)]">
+                      Studio probe BE: chưa có project/media thật cho id này (404 trung thực).
+                    </p>
+                  )}
+                </div>
                 {current.deleteGuardReason && (
                   <p className="rounded-[12px] bg-[var(--sem-approval-bg)] border border-[var(--sem-approval-border)] px-3 py-2 text-[12px] font-bold text-[var(--sem-approval-fg)] flex gap-1.5">
                     <ShieldAlert className="size-4 shrink-0" /> {current.deleteGuardReason}

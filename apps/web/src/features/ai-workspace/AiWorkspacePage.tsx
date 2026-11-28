@@ -5,22 +5,9 @@ import { useNavigate } from '@/lib/router-compat';
 import {
   AlertTriangle,
   ArrowRight,
-  Bot,
-  CheckCircle2,
   ChevronDown,
-  ChevronUp,
-  Cpu,
   Eye,
-  FileCheck2,
-  FileCode2,
-  FileText,
   Film,
-  FolderKanban,
-  GitBranch,
-  Layers,
-  ListChecks,
-  Lock,
-  MessageSquare,
   MessageSquarePlus,
   PanelLeftClose,
   PanelLeftOpen,
@@ -31,12 +18,10 @@ import {
   Play,
   Search,
   Send,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Terminal,
   User,
-  Wrench,
 } from 'lucide-react';
 import { AppShell } from '@/components/miro-layout/AppShell';
 import {
@@ -45,9 +30,13 @@ import {
   type ExecutionStrategyId,
 } from '@/lib/scenario/kans377-scenario';
 import {
+  resolveAutoStrategyId,
+  useWorkspaceRuntime,
+} from '@/hooks/data/useWorkspaceRuntime';
+import { RuntimeService } from '@/lib/services/runtime.service';
+import {
   ExecutionStrategyCard,
   FourDimStateBar,
-  ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
 import {
   TactileButton,
@@ -84,6 +73,19 @@ export interface AiWorkspacePageProps {
   initialConversationId?: string;
 }
 
+function DeveloperToolsPanel() {
+  return (
+    <div className="mt-2 space-y-2">
+      <FourDimStateBar
+        screenTitle="AI Workspace (/workspace)"
+        maturity="Verified"
+        track="Track A"
+        compact
+      />
+    </div>
+  );
+}
+
 export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps = {}) {
   const navigate = useNavigate();
   const {
@@ -96,20 +98,30 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
     approvals,
     assets,
     publications,
-    fourDimPreset,
+    setResourcePickerOpen,
+    setArtifactViewerOpen,
+    setEvidenceInspectorOpen,
     triggerQuickPromptTask,
     approveRequest,
     rejectRequest,
     reconcilePublicationViaEye,
-    setResourcePickerOpen,
-    setArtifactViewerOpen,
-    setEvidenceInspectorOpen,
+    ownershipStatus,
+    stopPhase,
   } = useMiroScenario();
 
-  // Left & Right Collapsible Panels
+  // Left & Right Collapsible Panels — Inspector mặc định ĐÓNG (Progressive Disclosure)
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTabId>('strategy');
+
+  // Resizable navigation (240–280px) & inspector (320–380px)
+  const [navWidth, setNavWidth] = useState(264);
+  const [inspectorWidth] = useState(344);
+
+  // Developer Tools / Debug Mode — 4-Dim State + simulation chỉ sống ở đây
+  const [debugMode, setDebugMode] = useState(false);
+  // Project Context compact selector + expandable popover
+  const [contextOpen, setContextOpen] = useState(false);
 
   // Conversation selection & pinning
   const [selectedConvId, setSelectedConvId] = useState<string>(
@@ -127,9 +139,30 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
   >({});
 
   // Execution Strategy Selector State
+  // Auto = heuristic FE (resolveAutoStrategyId) dựa trên availability thật
+  // (BE online + tab Bridge LIVE). Không phải Backend Strategy Engine.
   const [strategyMode, setStrategyMode] = useState<'auto' | 'manual'>('auto');
   const [selectedStrategyId, setSelectedStrategyId] = useState<ExecutionStrategyId>('hybrid');
   const [showStrategyComparison, setShowStrategyComparison] = useState(false);
+
+  // Runtime thật (read-only): GET /health + GET /tasks/runtime/status +
+  // GET /platforms. BE offline -> hiển thị demo local, không fake availability.
+  const workspaceRuntime = useWorkspaceRuntime(8000);
+  const [beSubmitState, setBeSubmitState] = useState<
+    'idle' | 'submitting' | 'submitted' | 'error' | 'unavailable'
+  >('idle');
+  const [beSubmitNote, setBeSubmitNote] = useState<string>('');
+
+  const autoResolution = useMemo(
+    () =>
+      resolveAutoStrategyId({
+        beOnline: workspaceRuntime.beOnline,
+        bridgeTabCount: workspaceRuntime.bridgeTabCount,
+      }),
+    [workspaceRuntime.beOnline, workspaceRuntime.bridgeTabCount]
+  );
+  const effectiveStrategyId: ExecutionStrategyId =
+    strategyMode === 'auto' ? autoResolution.strategyId : selectedStrategyId;
 
   // Composer State
   const [composerText, setComposerText] = useState('');
@@ -163,10 +196,10 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
   const currentStrategy = useMemo(
     () =>
-      executionStrategies.find((s) => s.id === selectedStrategyId) ??
+      executionStrategies.find((s) => s.id === effectiveStrategyId) ??
       executionStrategies.find((s) => s.id === activeConversation?.activeStrategyId) ??
       executionStrategies[3],
-    [executionStrategies, selectedStrategyId, activeConversation]
+    [executionStrategies, effectiveStrategyId, activeConversation]
   );
 
   const attachedAssets = useMemo(
@@ -186,6 +219,26 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
   const pendingTiktokApproval = approvals.find((a) => a.id === 'appr-kans-tiktok-01');
   const unknownThreadsPub = publications.find((p) => p.id === 'pub-kans-threads-01');
+
+  // Ownership banner chỉ hiện khi có execution liên quan (takeover / stop / unknown / pending gate)
+  const pendingApprovalsCount = approvals.filter((a) => a.status === 'pending').length;
+  const unknownPubsCount = publications.filter((p) => p.status === 'UNKNOWN').length;
+  const activeWorkspaceRuns = useMemo(
+    () =>
+      projectTasks.filter((t) =>
+        ['running', 'cancel_requested', 'awaiting_approval', 'unknown_reconcile', 'partial'].includes(t.status)
+      ),
+    [projectTasks]
+  );
+  const showOwnershipBanner =
+    ownershipStatus !== 'agent_owns_execution' ||
+    stopPhase !== 'running' ||
+    pendingApprovalsCount > 0 ||
+    unknownPubsCount > 0 ||
+    activeWorkspaceRuns.length > 0;
+
+  // Quick Suggestions chỉ khi hội thoại trống hoặc có gợi ý phù hợp
+  const showQuickSuggestions = combinedTimeline.length === 0;
 
   const togglePinConversation = (id: string) => {
     setPinnedConvIds((prev) =>
@@ -225,7 +278,35 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
     if (!text) return;
 
     const convId = activeConversation.id;
-    const createdTaskId = triggerQuickPromptTask(text, selectedStrategyId);
+    // Demo local: luôn tạo task scenario để timeline phản hồi tức thì.
+    const createdTaskId = triggerQuickPromptTask(text, effectiveStrategyId);
+
+    // BE thật (đủ điều kiện mới gửi): BE online mới POST /tasks.
+    // Thiếu BE -> giữ demo local, hiển thị rõ "chưa gửi BE".
+    if (workspaceRuntime.beOnline) {
+      setBeSubmitState('submitting');
+      setBeSubmitNote('');
+      RuntimeService.create({
+        request_id: `ws-${Date.now().toString(36)}-${createdTaskId.slice(-4)}`,
+        message: text.slice(0, 4000),
+        videos: [{ title: text.slice(0, 100), project_id: activeProject.id }],
+        description: `AI Workspace · strategy=${effectiveStrategyId} (heuristic FE)`,
+        tags: ['ai-workspace', effectiveStrategyId],
+        language: 'vi',
+      }).then(
+        (rec) => {
+          setBeSubmitState('submitted');
+          setBeSubmitNote(`Đã gửi BE task ${rec.id} (strategy gợi ý: ${effectiveStrategyId}). Theo dõi tại /tasks.`);
+        },
+        (e: unknown) => {
+          setBeSubmitState('error');
+          setBeSubmitNote(`Gửi BE thất bại (${e instanceof Error ? e.message : 'unknown'}) — giữ demo local ${createdTaskId}, không retry tự động.`);
+        }
+      );
+    } else {
+      setBeSubmitState('unavailable');
+      setBeSubmitNote('BE offline — chỉ tạo task demo local, chưa gửi BE. Bật BE để submit thật.');
+    }
 
     // If non-first conversation is selected, also append local interactive messages so user sees immediate chat response
     if (convId !== conversations[0]?.id) {
@@ -246,7 +327,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
           statusTone: 'info',
           linkedEntityId: createdTaskId,
           linkedRoute: '/tasks',
-          strategyId: selectedStrategyId,
+          strategyId: effectiveStrategyId,
         },
       ];
       setLocalTimelineMap((prev) => ({
@@ -289,60 +370,128 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
   return (
     <AppShell>
       <div className="flex flex-col h-full w-full overflow-hidden">
-        {/* Top Compact Context & 4-Dim State Header */}
-        <div className="shrink-0 px-4 pt-3 pb-2 space-y-2 border-b border-[var(--ds-border-standard)] bg-[var(--ds-paper-canvas)]">
+        {/* Calm header: title + compact Project Context selector + Demo/Debug toggle */}
+        <div className="shrink-0 px-4 py-2 border-b border-[var(--ds-border-standard)] bg-[var(--ds-paper-canvas)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <TactileButton
                 variant="tactile-pill"
                 size="xs"
                 icon={leftPanelOpen ? <PanelLeftClose className="size-3.5" /> : <PanelLeftOpen className="size-3.5" />}
                 onClick={() => setLeftPanelOpen((v) => !v)}
               >
-                {leftPanelOpen ? 'Ẩn Hội thoại' : 'Mở Hội thoại'}
+                {leftPanelOpen ? 'Ẩn điều hướng' : 'Hiện điều hướng'}
               </TactileButton>
 
-              <span className="text-[15px] font-extrabold text-[var(--ds-ink-primary)]">
-                Bàn làm việc Điều phối AI (AI Workspace).
+              <span className="text-[14px] font-extrabold text-[var(--ds-ink-primary)] truncate">
+                AI Workspace
               </span>
               <TactileMetaChip label="Quan hệ" value="Conversation ↔ Task (N:M)" highlight />
+
+              {/* Project Context — compact selector + expandable popover */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setContextOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--ds-surface-cream)] border border-[var(--ds-border-standard)] text-[12px] font-bold text-[var(--ds-ink-primary)] cursor-pointer hover:bg-[var(--ds-paper-inset)]"
+                  aria-expanded={contextOpen}
+                >
+                  <span className="font-mono">{activeProject.code}</span>
+                  <span className="max-w-[180px] truncate font-medium">{activeProject.title.split(' — ')[0]}</span>
+                  <ChevronDown className="size-3.5" />
+                </button>
+                {contextOpen && (
+                  <div className="absolute z-20 top-full mt-1.5 left-0 w-[300px] rounded-[14px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] shadow-lg p-2 space-y-1">
+                    {projects.map((proj) => (
+                      <button
+                        key={proj.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveProjectId(proj.id);
+                          setContextOpen(false);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-lg text-[12.5px] cursor-pointer ${
+                          proj.id === activeProject.id
+                            ? 'bg-[var(--ds-paper-inset)] font-extrabold text-[var(--ds-ink-primary)]'
+                            : 'text-[var(--ds-ink-secondary)] hover:bg-[var(--ds-surface-cream)]'
+                        }`}
+                      >
+                        <span className="font-mono font-bold">{proj.code}</span>
+                        {' · '}
+                        {proj.title}
+                      </button>
+                    ))}
+                    <div className="px-2.5 py-1.5 flex flex-wrap gap-1.5 border-t border-[var(--ds-border-hairline)]">
+                      <TactileMetaChip label="Research" value={String(activeProject.stats.researchSessions)} />
+                      <TactileMetaChip label="Assets" value={String(activeProject.stats.mediaAssets)} />
+                      <TactileMetaChip label="Approvals" value={String(activeProject.stats.pendingApprovals)} highlight={activeProject.stats.pendingApprovals > 0} />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <TactileButton
-                variant="tactile-pill"
-                size="xs"
-                icon={<Eye className="size-3.5" />}
-                onClick={() => setEvidenceInspectorOpen(true, 'ana-kans-01')}
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] text-[11px] font-bold text-[var(--ds-ink-secondary)]">
+                Demo
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={debugMode}
+                onClick={() => setDebugMode((v) => !v)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer ${
+                  debugMode
+                    ? 'bg-[var(--ds-ink-primary)] text-[var(--ds-surface-clean)] border-[var(--ds-ink-primary)]'
+                    : 'bg-[var(--ds-surface-clean)] text-[var(--ds-ink-secondary)] border-[var(--ds-border-standard)]'
+                }`}
               >
-                Bằng chứng REA
-              </TactileButton>
-              <TactileButton
-                variant="tactile-pill"
-                size="xs"
-                icon={<Film className="size-3.5" />}
-                onClick={() => setArtifactViewerOpen(true, 'ast-kans-render-v2')}
-              >
-                Artifact Viewer
-              </TactileButton>
+                Developer Tools{debugMode ? ' · Bật' : ' · Tắt'}
+              </button>
               <TactileButton
                 variant="tactile-pill"
                 size="xs"
                 icon={rightPanelOpen ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
                 onClick={() => setRightPanelOpen((v) => !v)}
               >
-                {rightPanelOpen ? 'Ẩn Inspector (6 Tabs)' : 'Mở Inspector (6 Tabs)'}
+                {rightPanelOpen ? 'Đóng Inspector' : 'Mở Inspector'}
               </TactileButton>
             </div>
           </div>
 
-          <ProjectContextBar showJourneyStepper={false} />
-          <FourDimStateBar
-            screenTitle="AI Workspace (/workspace)"
-            maturity="Verified"
-            track="Track A"
-            compact
-          />
+          {/* Developer Tools / Debug Mode: 4-Dim + simulation chỉ sống ở đây */}
+          {debugMode && (
+            <DeveloperToolsPanel />
+          )}
+
+          {/* Ownership banner — chỉ khi có execution liên quan */}
+          {showOwnershipBanner && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] px-3 py-1.5 text-[12px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-extrabold text-[var(--ds-ink-primary)]">Đang thực thi:</span>
+                {activeWorkspaceRuns.length > 0 && (
+                  <TactileMetaChip label="Tasks" value={`${activeWorkspaceRuns.length} đang chạy`} highlight />
+                )}
+                {unknownPubsCount > 0 && (
+                  <span className="font-bold text-[var(--sem-warning-fg)]">{unknownPubsCount} bài UNKNOWN chờ đối soát</span>
+                )}
+                {pendingApprovalsCount > 0 && (
+                  <TactileButton variant="warm-bronze" size="xs" onClick={() => navigate('/approvals')}>
+                    Duyệt Write Gate ({pendingApprovalsCount})
+                  </TactileButton>
+                )}
+                {ownershipStatus !== 'agent_owns_execution' && (
+                  <TactileMetaChip label="Quyền điều khiển" value={ownershipStatus} highlight />
+                )}
+                {stopPhase !== 'running' && (
+                  <TactileMetaChip label="Worker" value={stopPhase} highlight />
+                )}
+              </div>
+              <TactileButton variant="tactile-pill" size="xs" onClick={() => navigate('/tasks')}>
+                Mở Tasks
+              </TactileButton>
+            </div>
+          )}
         </div>
 
         {/* 3-ZONE FLEXIBLE WORKSPACE BODY */}
@@ -351,11 +500,15 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
               ZONE 1 (LEFT): CONVERSATION NAVIGATION & N:M TASK RELATION
               ================================================================= */}
           {leftPanelOpen && (
-            <aside className="w-[295px] shrink-0 h-full bg-[var(--ds-paper-sidebar)] border-r-[1.5px] border-[var(--ds-border-standard)] flex flex-col overflow-hidden">
+            <aside
+              style={{ width: navWidth }}
+              className="min-w-[240px] max-w-[280px] shrink-0 h-full bg-[var(--ds-paper-sidebar)] border-r-[1.5px] border-[var(--ds-border-standard)] flex overflow-hidden"
+            >
+              <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
               <div className="p-3 space-y-2.5 border-b border-[var(--ds-border-hairline)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] font-extrabold text-[var(--ds-ink-primary)]">
-                    Luồng Hội thoại & Điều phối.
+                    Hội thoại
                   </span>
                   <TactileButton
                     variant="warm-bronze"
@@ -363,7 +516,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                     icon={<MessageSquarePlus className="size-3.5" />}
                     onClick={handleCreateNewConversation}
                   >
-                    + Hội thoại mới
+                    Mới
                   </TactileButton>
                 </div>
 
@@ -373,7 +526,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                   clearable
                   onClear={() => setConvSearch('')}
                   icon={<Search className="size-3.5" />}
-                  placeholder="Tìm hội thoại KANS 377..."
+                  placeholder="Tìm hội thoại..."
                   className="h-8 text-[12.5px]"
                 />
               </div>
@@ -399,7 +552,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                         </span>
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         {projConvs.map((conv) => {
                           const isSelected = conv.id === activeConversation?.id;
                           const isPinned = pinnedConvIds.includes(conv.id);
@@ -411,14 +564,14 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                                 setSelectedConvId(conv.id);
                                 setActiveProjectId(conv.projectId);
                               }}
-                              className={`rounded-[14px] p-2.5 border-[1.5px] transition-all cursor-pointer space-y-1.5 ${
+                              className={`group rounded-xl px-2.5 py-2 border transition-all cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[var(--ds-surface-clean)] border-[var(--ds-bronze-dark)] shadow-[0_2.5px_0_var(--ds-bronze-dark)]'
-                                  : 'bg-[var(--ds-surface-cream)] border-[var(--ds-border-hairline)] hover:bg-[var(--ds-surface-clean)]'
+                                  ? 'bg-[var(--ds-surface-clean)] border-[var(--ds-bronze-dark)] shadow-[0_2px_0_var(--ds-bronze-dark)]'
+                                  : 'bg-transparent border-transparent hover:bg-[var(--ds-surface-clean)] hover:border-[var(--ds-border-hairline)]'
                               }`}
                             >
-                              <div className="flex items-start justify-between gap-1.5">
-                                <p className="text-[12.5px] font-extrabold text-[var(--ds-ink-primary)] leading-snug line-clamp-2">
+                              <div className="flex items-center justify-between gap-1.5">
+                                <p className="text-[12.5px] font-bold text-[var(--ds-ink-primary)] leading-snug truncate">
                                   {conv.title}
                                 </p>
                                 <button
@@ -430,8 +583,8 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                                   }}
                                   className={`p-1 rounded-md shrink-0 cursor-pointer ${
                                     isPinned
-                                      ? 'text-[var(--ds-bronze-dark)] bg-[var(--ds-paper-inset)]'
-                                      : 'text-[var(--ds-ink-muted)] hover:text-[var(--ds-ink-primary)]'
+                                      ? 'text-[var(--ds-bronze-dark)]'
+                                      : 'text-[var(--ds-ink-muted)] opacity-0 group-hover:opacity-100 hover:opacity-100 hover:text-[var(--ds-ink-primary)]'
                                   }`}
                                 >
                                   <Pin className="size-3" />
@@ -440,14 +593,9 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
                               <div className="flex items-center justify-between text-[11px] text-[var(--ds-ink-muted)]">
                                 <span>{conv.updatedAt}</span>
-                                <div className="flex items-center gap-1">
-                                  <span className="px-1.5 py-0.2 rounded bg-[var(--ds-paper-inset)] text-[var(--ds-ink-secondary)] font-bold">
-                                    {conv.msgCount} mục
-                                  </span>
-                                  <span className="px-1.5 py-0.2 rounded bg-[var(--ds-paper-inset)] text-[var(--ds-bronze-dark)] font-bold">
-                                    {conv.artifactCount} tệp
-                                  </span>
-                                </div>
+                                <span className="font-medium">
+                                  {conv.msgCount} tin · {conv.artifactCount} tệp
+                                </span>
                               </div>
                             </div>
                           );
@@ -490,6 +638,28 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                   </div>
                 </div>
               </div>
+              </div>
+              {/* Resize handle 240–280px */}
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Đổi rộng điều hướng"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  const startX = e.clientX;
+                  const startW = navWidth;
+                  const onMove = (ev: MouseEvent) => {
+                    setNavWidth(Math.min(280, Math.max(240, startW + ev.clientX - startX)));
+                  };
+                  const onUp = () => {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                  };
+                  window.addEventListener('mousemove', onMove);
+                  window.addEventListener('mouseup', onUp);
+                }}
+                className="w-1.5 shrink-0 cursor-col-resize hover:bg-[var(--ds-bronze-base)]/40"
+              />
             </aside>
           )}
 
@@ -497,50 +667,58 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
               ZONE 2 (CENTER): MAIN CONVERSATION TIMELINE & SMART COMPOSER
               ================================================================= */}
           <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--ds-paper-canvas)]">
-            {/* Execution Strategy Selector Bar (Auto-selected default, collapsible 5-method comparison) */}
-            <div className="shrink-0 px-4 py-2.5 bg-[var(--ds-surface-cream)] border-b border-[var(--ds-border-standard)] space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--ds-ink-primary)] text-[var(--ds-surface-clean)] text-[11px] font-extrabold">
-                    <Sparkles className="size-3" />
-                    <span>Chiến lược Thực thi ({strategyMode === 'auto' ? 'Tự động chọn' : 'Thủ công'}):</span>
+            {/* Execution Strategy — mặc định gọn Auto + popover chi tiết 5 strategies */}
+            <div className="shrink-0 px-4 py-2 bg-[var(--ds-surface-cream)] border-b border-[var(--ds-border-standard)]">
+              <div className="relative flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowStrategyComparison((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--ds-ink-primary)] text-[var(--ds-surface-clean)] text-[11px] font-extrabold cursor-pointer"
+                  aria-expanded={showStrategyComparison}
+                >
+                  <Sparkles className="size-3" />
+                  <span>{strategyMode === 'auto' ? 'Auto' : 'Manual'} · {currentStrategy.viName}</span>
+                  <ChevronDown className="size-3.5" />
+                </button>
+                <TactileSemanticBadge tone={workspaceRuntime.beOnline ? 'success' : 'neutral'}>
+                  {workspaceRuntime.beOnline ? `BE online · ${workspaceRuntime.bridgeTabCount} tab LIVE` : 'BE offline · demo local'}
+                </TactileSemanticBadge>
+                <TactileMetaChip
+                  label="Auto heuristic (FE)"
+                  value={strategyMode === 'auto' ? autoResolution.reason : 'Manual — người dùng chọn tay'}
+                />
+                <TactileMetaChip label="Chi phí" value={currentStrategy.estimatedCost} />
+                {workspaceRuntime.platformCount > 0 && (
+                  <TactileMetaChip
+                    label="Platforms BE"
+                    value={`${workspaceRuntime.platformCount} (${workspaceRuntime.platformIds.slice(0, 4).join(', ')})`}
+                  />
+                )}
+                {workspaceRuntime.error && (
+                  <span className="text-[11px] font-bold text-[var(--ds-ink-muted)]">
+                    {workspaceRuntime.error}
                   </span>
-                  <span className="text-[13px] font-extrabold text-[var(--ds-ink-primary)]">
-                    {currentStrategy.viName}
-                  </span>
-                  <TactileSemanticBadge tone="success">{currentStrategy.badge}</TactileSemanticBadge>
-                  <TactileMetaChip label="Chi phí" value={currentStrategy.estimatedCost} />
-                </div>
+                )}
 
-                <div className="flex items-center gap-1.5">
-                  <TactileButton
-                    variant="tactile-pill"
-                    size="xs"
-                    trailingIcon={
-                      showStrategyComparison ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />
-                    }
-                    onClick={() => setShowStrategyComparison((v) => !v)}
-                  >
-                    {showStrategyComparison ? 'Thu gọn 5 phương pháp' : 'So sánh 5 phương pháp thực thi'}
-                  </TactileButton>
-                </div>
+                {showStrategyComparison && (
+                  <div className="absolute z-20 top-full mt-1.5 left-0 w-[min(720px,90vw)] rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] shadow-lg p-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto">
+                      {executionStrategies.map((st) => (
+                        <ExecutionStrategyCard
+                          key={st.id}
+                          strategy={st}
+                          selected={st.id === currentStrategy.id}
+                          onSelect={(id) => {
+                            setSelectedStrategyId(id);
+                            setStrategyMode('manual');
+                            setShowStrategyComparison(false);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-
-              {showStrategyComparison && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 pt-1 max-h-[280px] overflow-y-auto">
-                  {executionStrategies.map((st) => (
-                    <ExecutionStrategyCard
-                      key={st.id}
-                      strategy={st}
-                      selected={st.id === currentStrategy.id}
-                      onSelect={(id) => {
-                        setSelectedStrategyId(id);
-                        setStrategyMode('manual');
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* Conversation Timeline Stream */}
@@ -843,24 +1021,25 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
               })}
             </div>
 
-            {/* Smart Tactile Composer (Sticky Bottom of Center Zone) */}
+            {/* Smart Tactile Composer — luôn dễ truy cập; gợi ý chỉ khi trống */}
             <div className="shrink-0 p-3.5 bg-[var(--ds-surface-cream)] border-t-[1.5px] border-[var(--ds-border-standard)] space-y-2.5">
-              {/* Quick Suggestion Chips */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-extrabold uppercase text-[var(--ds-bronze-dark)] mr-1">
-                  Gợi ý nhanh:
-                </span>
-                {QUICK_COMPOSER_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => setComposerText(chip)}
-                    className="px-2.5 py-1 rounded-full bg-[var(--ds-surface-clean)] hover:bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] text-[11.5px] font-bold text-[var(--ds-ink-secondary)] hover:text-[var(--ds-ink-primary)] transition-colors cursor-pointer"
-                  >
-                    ✦ {chip}
-                  </button>
-                ))}
-              </div>
+              {showQuickSuggestions && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold uppercase text-[var(--ds-bronze-dark)] mr-1">
+                    Gợi ý nhanh:
+                  </span>
+                  {QUICK_COMPOSER_CHIPS.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setComposerText(chip)}
+                      className="px-2.5 py-1 rounded-full bg-[var(--ds-surface-clean)] hover:bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] text-[11.5px] font-bold text-[var(--ds-ink-secondary)] hover:text-[var(--ds-ink-primary)] transition-colors cursor-pointer"
+                    >
+                      ✦ {chip}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Multi-line Tactile Textarea */}
               <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-3 shadow-[0_2px_0_var(--ds-border-standard)] space-y-2.5">
@@ -908,16 +1087,30 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                       ))}
                     </div>
 
-                    {/* Strategy Auto / Manual Toggle */}
+                    {/* Strategy Auto / Manual Toggle (hiển thị effective id) */}
                     <button
                       type="button"
                       onClick={() =>
                         setStrategyMode((m) => (m === 'auto' ? 'manual' : 'auto'))
                       }
                       className="px-2.5 py-1 rounded-full bg-[var(--ds-surface-cream)] border border-[var(--ds-border-standard)] text-[11px] font-bold text-[var(--ds-bronze-dark)] cursor-pointer"
+                      title={strategyMode === 'auto' ? autoResolution.reason : 'Chế độ chọn tay — heuristic Auto tắt'}
                     >
-                      Strategy: {strategyMode === 'auto' ? 'Auto' : 'Manual'} ({currentStrategy.id})
+                      Strategy: {strategyMode === 'auto' ? 'Auto' : 'Manual'} ({effectiveStrategyId})
                     </button>
+                    {beSubmitState !== 'idle' && beSubmitNote && (
+                      <span
+                        className={`text-[11px] font-bold ${
+                          beSubmitState === 'submitted'
+                            ? 'text-[var(--sem-success-fg)]'
+                            : beSubmitState === 'submitting'
+                            ? 'text-[var(--ds-ink-secondary)]'
+                            : 'text-[var(--sem-warning-fg)]'
+                        }`}
+                      >
+                        {beSubmitState === 'submitting' ? 'Đang gửi BE…' : beSubmitNote}
+                      </span>
+                    )}
                   </div>
 
                   <TactileButton
@@ -934,11 +1127,17 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
             </div>
           </div>
 
-          {/* =================================================================
-              ZONE 3 (RIGHT): CONTEXT & EXECUTION INSPECTOR (6 TABS)
-              ================================================================= */}
+          {/* ZONE 3 (RIGHT): CONTEXT & EXECUTION INSPECTOR — mặc định ĐÓNG, overlay khi hẹp */}
           {rightPanelOpen && (
-            <aside className="w-[370px] shrink-0 h-full bg-[var(--ds-paper-sidebar)] border-l-[1.5px] border-[var(--ds-border-standard)] flex flex-col overflow-hidden">
+            <>
+              <div
+                className="fixed inset-0 z-10 bg-black/20 xl:hidden"
+                onClick={() => setRightPanelOpen(false)}
+              />
+              <aside
+                style={{ width: inspectorWidth }}
+                className="fixed z-20 right-0 top-0 bottom-0 xl:static xl:z-auto min-w-[320px] max-w-[380px] shrink-0 h-full bg-[var(--ds-paper-sidebar)] border-l-[1.5px] border-[var(--ds-border-standard)] flex flex-col overflow-hidden shadow-xl xl:shadow-none"
+              >
               {/* 6-Tab Bar */}
               <div className="p-2.5 border-b border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)]">
                 <div className="grid grid-cols-3 gap-1">
@@ -1049,7 +1248,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                       },
                       {
                         num: '02. Phương pháp được chọn (Selected Method)',
-                        val: `${currentStrategy.viName} (${currentStrategy.name})`,
+                        val: `${currentStrategy.viName} (${currentStrategy.name}) · Chế độ ${strategyMode === 'auto' ? `Auto (heuristic FE: ${autoResolution.reason})` : 'Manual (người dùng chọn tay)'}`,
                       },
                       {
                         num: '03. Context sử dụng (Active Context)',
@@ -1061,15 +1260,17 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                       },
                       {
                         num: '05. Dữ liệu tái sử dụng (Reused Data)',
-                        val: 'Phiên nghiên cứu res-kans-kol (15 nguồn) + Phân tích ana-kans-01 (19 shots Level 2).',
+                        val: 'Dữ liệu demo local của dự án (phiên nghiên cứu + phân tích mẫu KANS 377). ID demo chỉ dùng để điều hướng nội bộ, không phải bằng chứng availability.',
                       },
                       {
                         num: '06. Bước thực thi mới (New Live Steps)',
-                        val: 'Quét đối soát tag #377901 trên Threads @kemkhongta & đệ trình Write Gate TikTok @haodaojrk5.',
+                        val: workspaceRuntime.beOnline
+                          ? `Đối soát live khi có tab Bridge LIVE (hiện có ${workspaceRuntime.bridgeTabCount} tab) + đệ trình Write Gate qua BE.`
+                          : 'BE offline — chưa chạy bước live. Bật BE + Bridge để thực thi thật.',
                       },
                       {
                         num: '07. Preconditions (Điều kiện tiên quyết)',
-                        val: currentStrategy.preflightReadiness,
+                        val: `${currentStrategy.preflightReadiness} · Runtime thật: BE ${workspaceRuntime.beOnline ? `online (health=${workspaceRuntime.healthStatus})` : 'offline'} · Bridge ${workspaceRuntime.bridgeTabCount} tab LIVE · Platforms BE ${workspaceRuntime.platformCount} · BE tasks ${workspaceRuntime.beTaskCount}.`,
                       },
                       {
                         num: '08. Limitations (Giới hạn nhận thức)',
@@ -1296,7 +1497,8 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                   </div>
                 )}
               </div>
-            </aside>
+              </aside>
+            </>
           )}
         </div>
       </div>

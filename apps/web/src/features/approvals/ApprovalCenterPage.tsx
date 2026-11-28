@@ -4,6 +4,9 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
 import { CheckCircle2, Loader2, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
+import { useBeApprove, useBeRevoke } from '@/hooks/data/useRuntime';
+import { RuntimeService } from '@/lib/services/runtime.service';
+import { BeTaskOpsPanel } from '@/features/tasks/BeTaskOpsPanel';
 import {
   FourDimStateBar,
   ProjectContextBar,
@@ -20,6 +23,26 @@ import {
 export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: string }) {
   const navigate = useNavigate();
   const { approvals, publications, approveRequest, rejectRequest, revokeApproval } = useMiroScenario();
+  // BE-first: duyệt/thu hồi qua POST /tasks/{id}/approve|revoke.
+  // Scenario approval là nhãn trình diễn — cần BE task id + scope/revision tươi,
+  // sai scope/revision → BE 409 fail-closed. Không flip local giả BE cấp quyền.
+  const beApprove = useBeApprove();
+  const beRevoke = useBeRevoke();
+  const [beMsg, setBeMsg] = useState('');
+  const [beMsgErr, setBeMsgErr] = useState(false);
+  const sayBe = (m: string, isErr = false) => {
+    setBeMsg(m);
+    setBeMsgErr(isErr);
+  };
+  const beFail = (e: unknown, what: string) => {
+    const f = RuntimeService.errMessage(e);
+    sayBe(
+      f.status === undefined
+        ? `${what}: BE unreachable — kiểm tra BE :8770.`
+        : `${what} thất bại (${f.status}${f.code ? `: ${f.code}` : ''}): ${f.message}`,
+      true,
+    );
+  };
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'revoked'>('all');
   const [selectedId, setSelectedId] = useState<string>(
     initialApprovalId && approvals.some((a) => a.id === initialApprovalId)
@@ -55,6 +78,7 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
         <ProjectContextBar />
         <FourDimStateBar />
         <BeReadinessNote page="approvals" />
+        <BeTaskOpsPanel defaultTaskId="" compact />
 
         {isLoading && (
           <div className="flex items-center gap-2 rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-3 text-[12.5px] font-bold text-[var(--ds-ink-secondary)]">
@@ -152,15 +176,33 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
                   </ul>
                 </div>
 
+                {beMsg && (
+                  <p className={`text-[12.5px] font-semibold ${beMsgErr ? 'text-[var(--sem-error-fg)]' : 'text-[var(--sem-success-fg)]'}`}>{beMsg}</p>
+                )}
                 {current.status === 'pending' && (
                   <div className="flex flex-wrap gap-2">
                     <TactileButton
                       variant="warm-bronze"
                       size="sm"
                       icon={<CheckCircle2 className="size-4" />}
-                      onClick={() => approveRequest(current.id)}
+                      onClick={() => {
+                        // BE-first: duyệt trên BE task liên kết (taskId của approval).
+                        // Scenario approveRequest giữ nguyên nhãn DEMO; BE mới là cấp quyền thật.
+                        sayBe('');
+                        const rev = Number((current.revision.match(/\d+/) ?? ['1'])[0]);
+                        beApprove.mutate(
+                          { id: current.taskId, scope: 'edit', revision: Number.isFinite(rev) ? rev : 1 },
+                          {
+                            onSuccess: (r) => {
+                              approveRequest(current.id);
+                              sayBe(`BE duyệt OK: task ${current.taskId} scope=${r.scope} rev=${r.revision}. (RAM-only — restart BE phải duyệt lại.)`);
+                            },
+                            onError: (e) => beFail(e, `Duyệt BE cho task ${current.taskId}`),
+                          },
+                        );
+                      }}
                     >
-                      Duyệt intent
+                      Duyệt intent (BE)
                     </TactileButton>
                     <TactileButton
                       variant="destructive"
@@ -168,13 +210,30 @@ export function ApprovalCenterPage({ initialApprovalId }: { initialApprovalId?: 
                       icon={<XCircle className="size-4" />}
                       onClick={() => rejectRequest(current.id)}
                     >
-                      Từ chối
+                      Từ chối (scenario)
                     </TactileButton>
                   </div>
                 )}
                 {current.status === 'approved' && (
-                  <TactileButton variant="ghost" size="sm" icon={<RotateCcw className="size-4" />} onClick={() => revokeApproval(current.id)}>
-                    Thu hồi approval
+                  <TactileButton
+                    variant="ghost"
+                    size="sm"
+                    icon={<RotateCcw className="size-4" />}
+                    onClick={() => {
+                      sayBe('');
+                      beRevoke.mutate(
+                        { id: current.taskId, item: 0 },
+                        {
+                          onSuccess: () => {
+                            revokeApproval(current.id);
+                            sayBe(`BE thu hồi OK cho task ${current.taskId} (item 0).`);
+                          },
+                          onError: (e) => beFail(e, `Thu hồi BE cho task ${current.taskId}`),
+                        },
+                      );
+                    }}
+                  >
+                    Thu hồi approval (BE)
                   </TactileButton>
                 )}
                 {current.publicationId && (

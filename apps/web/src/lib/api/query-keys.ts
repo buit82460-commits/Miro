@@ -5,6 +5,11 @@ export const QUERY_KEYS = {
   taskDetail: (id: string) => [...QUERY_KEYS.tasks, "detail", id] as const,
   library: ["library"] as const,
   libraryList: () => [...QUERY_KEYS.library, "list"] as const,
+  libraryTrace: (publicationId: string, renderId: string) =>
+    [...QUERY_KEYS.library, "trace", publicationId, renderId] as const,
+  research: ["research"] as const,
+  mediaIntel: ["media-intel"] as const,
+  mediaIntelAnalysis: (url: string) => [...QUERY_KEYS.mediaIntel, "analysis", url] as const,
   publish: ["publish"] as const,
   receipts: () => [...QUERY_KEYS.publish, "receipts"] as const,
   publishBatches: () => [...QUERY_KEYS.publish, "batches"] as const,
