@@ -211,7 +211,8 @@ def test_handlers_and_routes_new_methods():
     for m in ("timeline_op", "timeline_undo", "timeline_redo",
               "import_captions", "export_captions", "audio_fx_preview",
               "canvas_set", "export_plan", "beat", "separate", "track",
-              "export_ladder", "realtime_preview"):
+              "export_ladder", "realtime_preview",
+              "preview_frame", "open_multitrack", "clear_pipeline_block"):
         assert callable(getattr(StudioHandlers, m)), m
     from miro.routers.studio import router
     paths = {r.path for r in router.routes}
@@ -219,5 +220,7 @@ def test_handlers_and_routes_new_methods():
               "/studio/export/ladder", "/studio/preview/live",
               "/studio/timeline/op", "/studio/captions/import",
               "/studio/audiofx/preview", "/studio/canvas/set",
-              "/studio/export/plan"):
+              "/studio/export/plan",
+              "/studio/preview/frame", "/studio/timeline/open",
+              "/studio/pipeline/unblock"):
         assert p in paths, p

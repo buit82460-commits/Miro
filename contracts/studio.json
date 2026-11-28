@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://miro.local/contracts/studio.json",
-  "title": "Studio — 31 EP pipeline",
+  "title": "Studio — 34 EP pipeline",
   "description": "Source of truth: apps/backend/src/miro/routers/studio.py (prefix /studio) + studio/handlers.py. Moi mutation mang expected_revision (None = khong check); lech revision -> 409 hoac 422 tuy handler. Loi qua _err(): HTTPException {detail:str} + envelope additive {ok:false,error:{code,message}}.",
   "type": "object",
   "definitions": {
@@ -23,7 +23,7 @@
       { "method": "POST", "path": "/studio/translate", "body": "TranslateIn{video_id, request_id, src_lang, tgt_lang='vi', default_voice?, expected_revision?}", "responses": { "200": "translate" } },
       { "method": "POST", "path": "/studio/subtitles/save", "body": "SaveSubsIn{video_id, request_id, rows[], expected_revision?}", "responses": { "200": "save_segments" } },
       { "method": "GET", "path": "/studio/subtitles/{video_id}", "responses": { "200": "{video_id, segments}", "404": "envelope" } },
-      { "method": "POST", "path": "/studio/render", "body": "RenderIn{video_id, request_id, default_voice?, burn_subtitles=false, overlays?, expected_revision?}", "responses": { "200": "tts_mix_render" } },
+      { "method": "POST", "path": "/studio/render", "body": "RenderIn{video_id, request_id, default_voice?, burn_subtitles=false, overlays?, expected_revision?}", "responses": { "200": "tts_mix_render (burn_subtitles/overlays trong body BI LO — chi /render/final honnors)", "note": "burn/overlays ignored here; use /render/final" } },
       { "method": "POST", "path": "/studio/render/final", "body": "RenderIn", "responses": { "200": "do_final_render" } },
       { "method": "POST", "path": "/studio/overlay", "body": "OverlayIn{video_id, request_id, overlay{}, expected_revision?}", "responses": { "200": "add_overlay", "422": "overlay invalid" } },
       { "method": "POST", "path": "/studio/revoice", "body": "RevoiceIn{video_id, request_id, seg_id, voice, expected_revision?}", "responses": { "200": "revoice" } },
@@ -41,6 +41,9 @@
       { "method": "POST", "path": "/studio/captions/import", "body": "CaptionsImportIn{video_id, request_id, srt_text(1+), expected_revision?}", "responses": { "200": "import_captions", "422": "bad srt" } },
       { "method": "GET", "path": "/studio/captions/export/{video_id}", "responses": { "200": "export_captions (srt)", "404": "envelope" } },
       { "method": "POST", "path": "/studio/audiofx/preview", "body": "AudioFxIn{video_id, request_id, effect, params={}, expected_revision?}", "responses": { "200": "audio_fx_preview", "422": "bad effect" } },
+      { "method": "POST", "path": "/studio/preview/frame", "body": "PreviewFrameIn{video_id, request_id, overlay={}, t=5.0, expected_revision?}", "responses": { "200": "preview_frame (ffmpeg 5s 480p, bump=false)", "409": "no render yet / ffmpeg missing (envelope)" } },
+      { "method": "POST", "path": "/studio/timeline/open", "body": "SimpleIn{video_id, request_id, expected_revision?}", "responses": { "200": "open_multitrack -> {timeline_id, url} (bump=false)", "409": "editor_pending / no render.done (envelope)" } },
+      { "method": "POST", "path": "/studio/pipeline/unblock", "body": "ClearBlockIn{video_id} (KHONG co request_id/expected_revision — by design, manual unlock)", "responses": { "200": "clear_pipeline_block {contaminated:false} (khong raise)" } },
       { "method": "POST", "path": "/studio/canvas/set", "body": "CanvasSetIn{video_id, request_id, preset_or_wh='16:9', background='black', expected_revision?}", "responses": { "200": "canvas_set", "422": "bad canvas" } },
       { "method": "POST", "path": "/studio/export/plan", "body": "ExportPlanIn{video_id, request_id, export={}, preview=false, expected_revision?}", "responses": { "200": "export_plan", "422": "bad export cfg" } },
       { "method": "POST", "path": "/studio/beat", "body": "SimpleIn", "responses": { "200": "beat", "422": "no audio" } },
@@ -52,6 +55,6 @@
   },
   "x-error-envelope": "Tat ca loi HTTP: legacy detail (str) + additive {ok:false, error:{code,message}}.",
   "x-permission-errors": "F-RVW-03 (BE-E2, document-only, khong doi status): _err() map status_code cua handler (fallback 409) ve tap {400,404,409,422} (routers/studio.py:24-32) qua HTTPException handler trong main.py:47-56. Lech expected_revision -> 409 hoac 422 tuy handler (vd ProjectsOperation 409 per render.json, TimelineUndo he empty 422). FE moi doc error.code/message, KHONG suy luan semantics tu 409-vs-422. Source: routers/studio.py:_err + main.py:_unified_http_exception_handler + http_errors.envelope().",
-  "x-readiness": "31/31 EP mounted. Auth: none (localhost-only). Media gate: media_intel sole adapter; VLM/generation tra phi can approval.",
-  "x-idempotency-rule": "Khong co khoa luy dang server-side ngoai pipeline cache/idempotency.json (BE so huu). FE truyen request_id duy nhat moi lan bam; retry sau loi mang nen doi GET project truoc khi POST lai."
+  "x-readiness": "34/34 EP mounted. Auth: none (localhost-only). Media gate: media_intel sole adapter; VLM/generation tra phi can approval. ClearBlockIn (/pipeline/unblock) by design KHONG co request_id/expected_revision (manual unlock, khong luy dang).",
+  "x-idempotency-rule": "Khong co khoa luy dang server-side ngoai pipeline cache/idempotency.json (BE so huu). FE truyen request_id duy nhat moi lan bam; retry sau loi mang nen doi GET project truoc khi POST lai. Ngoai le: /pipeline/unblock (ClearBlockIn chi {video_id}, manual unlock) va /cancel (request_id co mat nhung khong dung) — khong luy dang."
 }
