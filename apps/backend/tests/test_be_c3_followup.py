@@ -123,17 +123,80 @@ def test_core_journal_no_raw_text_sha256_only(tmp_path):
 
 
 # ---- Day-plan lock phoi hop BE-B: ensure/patch/reconcile_queue concurrent ----
-# Windows: tmp.replace concurrent co the PermissionError (file dang mo) —
-# day-plan store chua co file lock lien tien trinh (HOLD BE-B). Test nay chi
-# verify sequential ensure + load (single-writer contract hien tai).
+# BE-C: store serialize in-process (module _STORE_LOCK) + tmp rieng moi writer
+# + retry os.replace khi PermissionError. 2 test duoi la characterization:
+# phai pass tren Windows (fail = race/fe regression).
 def test_day_plan_concurrent_ensure_no_crash(tmp_path):
+    """RCA repro: 16-thread ensure -> zero exception + plan parse duoc.
+
+    Truoc fix: ~8/16 PermissionError (WinError 32, tmp-name co dinh chung).
+    Sau fix: 0 exception, file la last-writer-wins hop le.
+    """
+    import json
+
     from miro.scheduling.store import ensure_day_plan, load_plan
-    for i in range(8):
-        ensure_day_plan({"status": "active", "slots": []},
-                        [{"task_id": f"t{i}"}],
-                        var_dir=tmp_path, date_str="2026-11-28")
+    errors: list[str] = []
+
+    def _worker(i: int) -> None:
+        try:
+            ensure_day_plan({"status": "active", "slots": []},
+                            [{"task_id": f"t{i}"}],
+                            var_dir=tmp_path, date_str="2026-11-28",
+                            was_clean_shutdown=False)
+        except Exception as exc:  # noqa: BLE001 — thu thap de assert tap trung
+            errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [threading.Thread(target=_worker, args=(i,)) for i in range(16)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == [], f"{len(errors)} writer loi: {errors[:3]}"
     plan = load_plan(tmp_path)
     assert isinstance(plan, dict) and plan.get("date") == "2026-11-28"
+    json.dumps(plan)  # parse/serialize tron vong, khong torn
+    assert plan["slots"], "phai co it nhat 1 slot (last-writer-wins)"
+
+
+def test_day_plan_concurrent_touch_no_lost_queue(tmp_path):
+    """N-thread touch_unknown tren CUNG plan in-memory (nhu Publisher.day_plan
+    shared giua run_batch/reconcile) -> du N id trong reconcile_queue, zero
+    exception.
+
+    Truoc fix: PermissionError hang loat (tmp-name co dinh chung nhau).
+    LWW tren snapshot rieng biet (moi thread load file rieng) van la
+    behavior duoc chap nhan (deterministic, khong exception) — test nay khong
+    doi hoi merge cross-snapshot (ngoai pham vi).
+    """
+    import threading as _th
+
+    from miro.scheduling.store import ensure_day_plan, load_plan, touch_unknown
+    policy = {"status": "active", "daily_cap": 16}
+    items = [{"task_id": f"k{i}", "eligible": True} for i in range(16)]
+    plan, _ = ensure_day_plan(policy, items, var_dir=tmp_path,
+                              date_str="2026-11-28")
+    errors: list[str] = []
+    _barrier = _th.Barrier(16)
+
+    def _worker(task_id: str) -> None:
+        try:
+            _barrier.wait(timeout=30)
+            touch_unknown(plan, task_id, tmp_path)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [_th.Thread(target=_worker, args=(f"k{i}",))
+               for i in range(16)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == [], f"{len(errors)} writer loi: {errors[:3]}"
+    assert sorted(plan.get("reconcile_queue") or []) == sorted(
+        f"k{i}" for i in range(16)), "mat queue entry tren shared plan"
+    final = load_plan(tmp_path)
+    assert sorted(final.get("reconcile_queue") or []) == sorted(
+        f"k{i}" for i in range(16)), "file persist thieu queue entry"
 
 
 def test_reconcile_queue_roundtrip_cancel_recovery(tmp_path):
