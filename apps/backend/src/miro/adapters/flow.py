@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-import subprocess
 from pathlib import Path
 
 from miro.adapters.core import SPECS, LiveChromeError, PlatformWorker
@@ -42,24 +41,24 @@ def sha256_of(path: str) -> str:
 
 
 def download_one(arg: str, dest_dir=None) -> dict:
-    """Tai 1 Flow video (yt-dlp) + SHA-256."""
+    """Tai 1 Flow video (yt-dlp) + SHA-256.
+
+    BE-D1: gate acquisition (allowlist flow + redirect + SSRF + caps +
+    timeout kill + .part cleanup). Loi -> LiveChromeError before_submit.
+    """
     url = resolve_video_url(arg)
+    from miro.research import acquisition as _acq
     dest = Path(dest_dir) if dest_dir else Path.cwd()
     dest.mkdir(parents=True, exist_ok=True)
-    out = str(dest / "flow-%(id)s.%(ext)s")
     try:
-        proc = subprocess.run(["yt-dlp", "--no-playlist", "-o", out, url],
-                              capture_output=True, text=True, timeout=600)
-    except FileNotFoundError:
-        raise LiveChromeError("yt-dlp chua cai.", before_submit=True)
-    if proc.returncode != 0:
-        raise LiveChromeError(f"yt-dlp loi: {(proc.stderr or '')[:200]}",
+        local = _acq.download_capped(
+            url, dest, "flow-%(id)s.%(ext)s", timeout=600,
+            allow_extra=_acq.ALLOWLIST_FLOW)
+    except _acq.AcquisitionError as exc:
+        raise LiveChromeError(f"yt-dlp loi: {exc}"[:200],
                               before_submit=True)
-    files = sorted(dest.glob("flow-*.*"))
-    if not files:
-        raise LiveChromeError("Tai xong khong thay file.", before_submit=True)
-    return {"url": url, "local_path": str(files[0]),
-            "sha256": sha256_of(str(files[0])), "receipt": "DOWNLOADED"}
+    return {"url": url, "local_path": str(local),
+            "sha256": sha256_of(str(local)), "receipt": "DOWNLOADED"}
 
 
 def reconcile_one(arg: str, readback_url: str = "") -> dict:

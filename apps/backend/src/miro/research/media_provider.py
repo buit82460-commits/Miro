@@ -14,13 +14,12 @@ Khong fallback ffmpeg-native: moi video content analysis qua media_intel.
 """
 from __future__ import annotations
 
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from miro import media_intel as mi
+from miro.research import acquisition as acq
 
 DEFAULT_MAX_FILESIZE_MB = 200
 DEFAULT_MAX_DURATION_S = 1800  # 30 phut: qua thi tu choi, khong tai
@@ -28,67 +27,61 @@ DEFAULT_MAX_BATCH = 40
 
 
 def _yt_dlp() -> str:
-    path = shutil.which("yt-dlp")
-    if not path:
-        raise RuntimeError("YTDLP_MISSING: can yt-dlp de lay media.")
-    return path
+    try:
+        return acq.yt_dlp_path()
+    except acq.AcquisitionError as exc:
+        raise RuntimeError(str(exc)) from exc
+
+
+def validate_url(url: str, **kwargs: Any) -> str:
+    """Gate tien-exec (BE-D1): https + allowlist + SSRF. Loi -> RuntimeError."""
+    try:
+        return acq.validate_url(url, **kwargs)
+    except acq.AcquisitionError as exc:
+        raise RuntimeError(str(exc)) from exc
 
 
 def fetch_metadata(url: str, timeout: int = 60) -> dict[str, Any]:
-    """Lay metadata nhe (khong tai file). Loi -> RuntimeError ro rang."""
-    # FB-9 safe follow-up (F-RVW spirit): dung \x1f lam separator thay vi TAB
-    # (title/uploader co the chua TAB lam lech field). yt-dlp --print ho tro
-    # escape ki tu thuong, \x1f khong xuat hien trong metadata that.
-    proc = subprocess.run(
-        [_yt_dlp(), "--skip-download", "--no-playlist",
-         "--print",
-         "%(title)s\x1f%(duration)s\x1f%(uploader)s\x1f%(webpage_url)s",
-         url],
-        capture_output=True, text=True, timeout=timeout)
-    if proc.returncode:
-        raise RuntimeError(
-            f"FETCH_FAILED: khong lay duoc metadata: "
-            f"{proc.stderr.strip()[-200:]}")
-    line = (proc.stdout or "").strip().splitlines()
-    line = line[-1] if line else ""
-    parts = line.split("\x1f")
-    while len(parts) < 4:
-        parts.append("")
-    title, dur_raw, uploader, page_url = parts[0], parts[1], parts[2], parts[3]
+    """Lay metadata nhe (khong tai file). Loi -> RuntimeError ro rang.
+
+    BE-D1: gate validate_url + redirect + SSRF truoc spawn; cap duration
+    TOO_LONG o resolve_metadata.
+    """
     try:
-        duration = float(dur_raw) if dur_raw not in ("", "NA") else None
-    except ValueError:
-        duration = None
-    return {"title": title.strip(),
-            "duration": duration,
-            "uploader": uploader.strip(),
-            "url": page_url.strip() or url}
+        return acq.resolve_metadata(url, timeout=timeout)
+    except acq.AcquisitionError as exc:
+        code = str(exc).split(":", 1)[0]
+        if code in ("TOO_LONG", "REFUSED_EMPTY", "REFUSED_SCHEME",
+                    "REFUSED_HOST", "REFUSED_DOMAIN", "REFUSED_SSRF",
+                    "REFUSED_DNS", "REFUSED_REDIRECT"):
+            raise ValueError(str(exc)) from exc
+        raise RuntimeError(str(exc)) from exc
 
 
 def download_to_temp(url: str, work_dir: str | Path,
-                     max_filesize_mb: int = DEFAULT_MAX_FILESIZE_MB,
-                     max_duration_s: float = DEFAULT_MAX_DURATION_S,
-                     timeout: int = 900) -> Path:
-    """Tai video ve work_dir (tam). Qua gioi han -> tu choi truoc khi tai."""
-    meta = fetch_metadata(url)
-    dur = meta.get("duration")
-    if dur is not None and dur > max_duration_s:
-        raise ValueError(
-            f"TOO_LONG: video {dur:.0f}s vuot gioi han {max_duration_s:.0f}s.")
-    dest = Path(work_dir) / "src.%(ext)s"
-    proc = subprocess.run(
-        [_yt_dlp(), "-f", "bv*[height<=360]+ba/b[height<=360]/b",
-         "--no-playlist", "--max-filesize", f"{max_filesize_mb}M",
-         "-o", str(dest), url],
-        capture_output=True, text=True, timeout=timeout)
-    if proc.returncode:
-        raise RuntimeError(
-            f"DOWNLOAD_FAILED: {proc.stderr.strip()[-300:]}")
-    files = [p for p in Path(work_dir).glob("src.*")
-             if p.is_file() and p.suffix.lower() != ".part"]
-    if not files:
-        raise RuntimeError("DOWNLOAD_FAILED: khong thay file video sau tai.")
-    return sorted(files, key=lambda p: p.stat().st_size, reverse=True)[0]
+                      max_filesize_mb: int = DEFAULT_MAX_FILESIZE_MB,
+                      max_duration_s: float = DEFAULT_MAX_DURATION_S,
+                      timeout: int = 900) -> Path:
+    """Tai video ve work_dir (tam). Qua gioi han -> tu choi truoc khi tai.
+
+    BE-D1: single choke point acq.download_capped (validate + redirect +
+    SSRF + quota + duration precheck + --max-filesize + timeout kill +
+    .part cleanup). Tran cap thuc thi la acq.MAX_FILESIZE_MB (200M).
+    """
+    cap_dur = min(float(max_duration_s or 0) or acq.MAX_DURATION_S,
+                  acq.MAX_DURATION_S)
+    _ = cap_dur
+    try:
+        return acq.download_capped(url, work_dir, "src.%(ext)s",
+                                   timeout=min(int(timeout or 900),
+                                               acq.DOWNLOAD_TIMEOUT_S))
+    except acq.AcquisitionError as exc:
+        code = str(exc).split(":", 1)[0]
+        if code in ("TOO_LONG", "REFUSED_EMPTY", "REFUSED_SCHEME",
+                    "REFUSED_HOST", "REFUSED_DOMAIN", "REFUSED_SSRF",
+                    "REFUSED_DNS", "REFUSED_REDIRECT", "REFUSED_QUOTA"):
+            raise ValueError(str(exc)) from exc
+        raise RuntimeError(str(exc)) from exc
 
 
 def analyze_ephemeral(url: str,

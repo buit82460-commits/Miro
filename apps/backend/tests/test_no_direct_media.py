@@ -21,7 +21,7 @@ PAT = re.compile(r"^\s*(import\s+cv2|from\s+cv2\s+import|"
                  r"import\s+rea_video|from\s+rea_video\s+import|"
                  r"import\s+sherpa_onnx|from\s+sherpa_onnx\s+import)")
 ALLOW = ("/media_intel/", "studio/separate.py",
-         "research/media_provider.py")
+         "research/media_provider.py", "research/acquisition.py")
 
 
 def test_no_direct_media_analysis_outside_adapter():

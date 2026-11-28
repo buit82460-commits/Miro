@@ -38,16 +38,26 @@ def extract_facebook_id(url: str) -> str | None:
 
 
 def resolve_media_url(source: str, timeout: int = 60) -> dict:
-    """Tra direct media URL (khong tai file). Loi -> PipelineError-style dict."""
+    """Tra direct media URL (khong tai file). Loi -> PipelineError-style dict.
+
+    BE-D1: gate acquisition (allowlist + redirect + SSRF + duration) truoc
+    khi goi yt-dlp; guess_platform chi la label hien thi, KHONG phai gate.
+    """
+    from miro.research import acquisition as _acq
+    try:
+        meta = _acq.resolve_metadata(source, timeout=min(int(timeout or 60),
+                                                         _acq.RESOLVE_TIMEOUT_S))
+    except _acq.AcquisitionError as exc:
+        return {"ok": False, "error": str(exc)}
     try:
         import yt_dlp  # type: ignore
     except ImportError:
         return {"ok": False, "error": "YTDLP_MISSING: pip install yt-dlp."}
     opts = {"quiet": True, "no_warnings": True, "noplaylist": True,
-            "socket_timeout": timeout}
+            "socket_timeout": min(int(timeout or 60), _acq.RESOLVE_TIMEOUT_S)}
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(source, download=False)
+            info = ydl.extract_info(meta["url"], download=False)
     except Exception as exc:
         return {"ok": False, "error": f"RESOLVE_FAILED: {exc}"}
     if not info:
@@ -58,9 +68,14 @@ def resolve_media_url(source: str, timeout: int = 60) -> dict:
             if f.get("url") and f.get("vcodec") != "none":
                 url = f["url"]
                 break
+    page = info.get("webpage_url") or source
+    try:
+        page = _acq.check_webpage_url(page)
+    except _acq.AcquisitionError as exc:
+        return {"ok": False, "error": str(exc)}
     return {"ok": True, "platform": guess_platform(source),
             "facebook_id": extract_facebook_id(source),
             "title": info.get("title") or "",
             "duration": info.get("duration") or 0,
             "media_url": url or "",
-            "webpage_url": info.get("webpage_url") or source}
+            "webpage_url": page}

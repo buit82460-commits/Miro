@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 from miro.adapters.core import SPECS, LiveChromeError, PlatformWorker
@@ -45,29 +44,26 @@ def sha256_of(path: str) -> str:
 
 
 def download_one(arg: str, dest_dir=None) -> dict:
-    """Read-only download 1 public Threads post qua yt-dlp. Port download_one."""
+    """Read-only download 1 public Threads post qua yt-dlp. Port download_one.
+
+    BE-D1: gate acquisition (allowlist threads + redirect + SSRF + caps +
+    timeout kill + .part cleanup). Loi -> LiveChromeError before_submit.
+    """
     url = resolve_post_url(arg)
+    from miro.research import acquisition as _acq
     dest = Path(dest_dir) if dest_dir else Path.cwd()
     dest.mkdir(parents=True, exist_ok=True)
     match = re.search(r"/t/([A-Za-z0-9_-]+)", url)
     code = match.group(1) if match else "post"
-    out = str(dest / f"threads-{code}.%(ext)s")
     try:
-        proc = subprocess.run(
-            ["yt-dlp", "--no-playlist", "-o", out, url],
-            capture_output=True, text=True, timeout=300)
-    except FileNotFoundError:
-        raise LiveChromeError("yt-dlp chua cai; khong tai duoc.",
+        local = _acq.download_capped(
+            url, dest, f"threads-{code}.%(ext)s", timeout=300,
+            allow_extra=_acq.ALLOWLIST_THREADS)
+    except _acq.AcquisitionError as exc:
+        raise LiveChromeError(f"yt-dlp loi: {exc}"[:200],
                               before_submit=True)
-    if proc.returncode != 0:
-        raise LiveChromeError(f"yt-dlp loi: {(proc.stderr or '')[:200]}",
-                              before_submit=True)
-    files = sorted(dest.glob(f"threads-{code}.*"))
-    if not files:
-        raise LiveChromeError("Tai xong khong thay file.", before_submit=True)
-    first = files[0]
-    return {"url": url, "local_path": str(first),
-            "sha256": sha256_of(str(first)), "receipt": "DOWNLOADED"}
+    return {"url": url, "local_path": str(local),
+            "sha256": sha256_of(str(local)), "receipt": "DOWNLOADED"}
 
 
 def run_reconcile(shortcode: str, account: str, readback: list[dict]) -> dict:

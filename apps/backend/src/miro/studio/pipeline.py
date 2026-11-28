@@ -165,25 +165,26 @@ class LocalEngine:
                     "title": local.stem, "duration": self.probe_duration(dest)}
         if re.match(r"^https?://", source.strip(), re.IGNORECASE):
             try:
-                import yt_dlp  # type: ignore
-            except ImportError:
+                from miro.research import acquisition as _acq
+            except ImportError as exc:
                 raise PipelineError(
-                    "DOWNLOAD_UNAVAILABLE: URL can yt-dlp nhung chua cai dat "
-                    "(pip install yt-dlp). Dung file video local.")
-            out = work_dir / "%(id)s.%(ext)s"
-            cmd = ["yt-dlp", "--no-playlist", "-f", "bv*+ba/b",
-                   "-o", str(out), source.strip()]
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-            if result.returncode:
-                raise PipelineError(f"DOWNLOAD_FAILED: {result.stderr[-500:]}")
-            files = sorted(work_dir.glob("*.*"))
-            videos = [f for f in files if f.suffix.lower() in
-                      (".mp4", ".mkv", ".webm", ".mov", ".m4v")]
-            if not videos:
-                raise PipelineError("DOWNLOAD_FAILED: khong tim thay file video sau tai.")
-            video = max(videos, key=lambda f: f.stat().st_size)
-            return {"video_id": "url-" + hash_text(source.strip()), "path": str(video),
-                    "title": video.stem, "duration": self.probe_duration(video)}
+                    f"DOWNLOAD_UNAVAILABLE: thieu acquisition gate: {exc}.")
+            try:
+                video = _acq.download_capped(source.strip(), work_dir,
+                                             "%(id)s.%(ext)s")
+            except _acq.AcquisitionError as exc:
+                code = str(exc).split(":", 1)[0]
+                if code in ("YTDLP_MISSING",):
+                    raise PipelineError(
+                        f"DOWNLOAD_UNAVAILABLE: URL can yt-dlp nhung chua cai dat "
+                        f"(pip install yt-dlp). Dung file video local.") from exc
+                if code == "TOO_LONG":
+                    raise PipelineError(str(exc)) from exc
+                raise PipelineError(f"DOWNLOAD_FAILED: {exc}") from exc
+            return {"video_id": "url-" + hash_text(source.strip()),
+                    "path": str(video),
+                    "title": video.stem,
+                    "duration": self.probe_duration(video)}
         raise PipelineError(f"SOURCE_NOT_FOUND: khong tim thay file '{source}'.")
 
     def probe_duration(self, path) -> float:

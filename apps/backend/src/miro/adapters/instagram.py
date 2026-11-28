@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from pathlib import Path
 
 from miro.adapters.core import SPECS, LiveChromeError, PlatformWorker
@@ -73,24 +72,24 @@ def resolve_reel_url(arg: str) -> str:
 
 
 def download_one(arg: str, dest_dir=None) -> dict:
-    """Tai 1 reel qua yt-dlp + verify SHA-256 + manifest."""
+    """Tai 1 reel qua yt-dlp + verify SHA-256 + manifest.
+
+    BE-D1: gate acquisition (allowlist social opt-in + redirect + SSRF +
+    caps + timeout kill + .part cleanup). Loi -> LiveChromeError.
+    """
     url = resolve_reel_url(arg)
+    from miro.research import acquisition as _acq
     dest = Path(dest_dir) if dest_dir else Path.cwd()
     dest.mkdir(parents=True, exist_ok=True)
     code = re.search(r"/reel/([A-Za-z0-9_-]+)", url).group(1)
-    out = str(dest / f"instagram-{code}.%(ext)s")
     try:
-        proc = subprocess.run(["yt-dlp", "--no-playlist", "-o", out, url],
-                              capture_output=True, text=True, timeout=300)
-    except FileNotFoundError:
-        raise LiveChromeError("yt-dlp chua cai.", before_submit=True)
-    if proc.returncode != 0:
-        raise LiveChromeError(f"yt-dlp loi: {(proc.stderr or '')[:200]}",
+        local = _acq.download_capped(
+            url, dest, f"instagram-{code}.%(ext)s", timeout=300,
+            allow_social=True)
+    except _acq.AcquisitionError as exc:
+        raise LiveChromeError(f"yt-dlp loi: {exc}"[:200],
                               before_submit=True)
-    files = sorted(dest.glob(f"instagram-{code}.*"))
-    if not files:
-        raise LiveChromeError("Tai xong khong thay file.", before_submit=True)
-    return {"url": url, "local_path": str(files[0]), "receipt": "DOWNLOADED"}
+    return {"url": url, "local_path": str(local), "receipt": "DOWNLOADED"}
 
 
 def delete_post(post_url: str, expected_text: str, account: str,
