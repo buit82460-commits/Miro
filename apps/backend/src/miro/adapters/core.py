@@ -6,6 +6,8 @@ cho tat ca; chi selector/builder/ack dac thu theo platform.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -114,7 +116,16 @@ def unique_tag(item: dict) -> str:
 
 
 def text_for(spec: AdapterSpec, item: dict) -> str:
-    """caption_for / prompt_for / product_for — port 8 adapter dubtool."""
+    """caption_for / prompt_for / product_for — port 8 adapter dubtool.
+
+    F-RVW-06c (BE-C-3): text_for(spec, item) cho kind="caption" la VERBATIM
+    song sinh voi publisher.caption_for (cung MAX_TEXT=500, cung self-heal
+    append unique_tag). unique_tag o day cung tuong duong publisher.unique_tag
+    (tail 6 so cuoi digits). Tag lax chi ton tai o DAU VAO (shortcode it so
+    -> #dub001); caption cuoi LUON du 6 so nho self-heal append + Intent.tag
+    strict (TAG_RE #dub\\d{6}(?!\\d)) nen mat van miss ro (UNKNOWN) thay vi
+    miss cam. Khong doi code, chi khoa parity bang test.
+    """
     if spec.kind == "product":
         name = _norm(item.get("name") or item.get("title"))
         price = item.get("price", 0)
@@ -245,7 +256,8 @@ class PlatformWorker:
                 journal = attempts / f"{jid}.json"
                 dup = claim_attempt(journal, {"status": "submit", "shortcode": sc,
                                              "platform": self.spec.id,
-                                             "account": account, "text": text[:200]})
+                                             "account": account, "text_sha256": hashlib.sha256(
+                    text.encode("utf-8")).hexdigest()})
                 if dup:
                     results.append({**dup, "shortcode": sc})
                     continue
@@ -270,8 +282,16 @@ class PlatformWorker:
                                     "hint": "UNCONFIRMED_NO_REPLAY"})
                     continue
                 submitted.append(sc)
-                atomic_save(journal, {"status": "submitted", "shortcode": sc,
-                                      "platform": self.spec.id, "ack": ack})
+                # F-RVW-06 (BE-C3): merge giu text_sha256 tu claim thay vi
+                # overwrite — journal verified van giu fingerprint.
+                try:
+                    _prior = json.loads(journal.read_text(encoding="utf-8-sig"))
+                except Exception:
+                    _prior = {}
+                _merged = dict(_prior) if isinstance(_prior, dict) else {}
+                _merged.update({"status": "submitted", "shortcode": sc,
+                                "platform": self.spec.id, "ack": ack})
+                atomic_save(journal, _merged)
                 results.append({"shortcode": sc, "posted": True,
                                 "receipt": (ack or {}).get("receipt", "SUBMITTED"),
                                 "url": (ack or {}).get("url", "")})

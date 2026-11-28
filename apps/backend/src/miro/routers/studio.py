@@ -144,6 +144,18 @@ class CanvasSetIn(BaseModel):
     expected_revision: int | None = None
 
 
+class PreviewFrameIn(BaseModel):
+    video_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+    overlay: dict = Field(default_factory=dict)
+    t: float = 5.0
+    expected_revision: int | None = None
+
+
+class ClearBlockIn(BaseModel):
+    video_id: str
+
+
 class ExportPlanIn(BaseModel):
     video_id: str
     request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
@@ -398,6 +410,32 @@ def audiofx_preview(body: AudioFxIn):
                                           expected_revision=body.expected_revision)
     except Exception as exc:
         raise _err(exc, 422)
+
+
+@router.post("/preview/frame")
+def preview_frame(body: PreviewFrameIn):
+    try:
+        return _handlers.preview_frame(body.video_id, request_id=body.request_id,
+                                       overlay=body.overlay or {},
+                                       expected_revision=body.expected_revision,
+                                       t=body.t)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@router.post("/timeline/open")
+def timeline_open(body: SimpleIn):
+    try:
+        return _handlers.open_multitrack(body.video_id,
+                                         request_id=body.request_id,
+                                         expected_revision=body.expected_revision)
+    except Exception as exc:
+        raise _err(exc)
+
+
+@router.post("/pipeline/unblock")
+def pipeline_unblock(body: ClearBlockIn):
+    return _handlers.clear_pipeline_block(body.video_id)
 
 
 @router.post("/canvas/set")

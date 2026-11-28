@@ -155,6 +155,98 @@ class PublicationStore:
             pass
 
 
+RENDER_COLUMNS = ("request_id", "render_id", "project_id", "expected_revision",
+                    "content_hash", "spec_json", "status", "created_at")
+PUB_COLUMNS = ("publication_id", "attempt_id", "render_id", "channel",
+               "status", "created_at")
+
+
+def detect_legacy_conflicts(var_dir=None) -> list[dict]:
+    """So legacy vs canonical truoc migrate (read-only, khong ghi).
+
+    Tra list conflict {table, id, legacy_row, canonical_row, differing_fields}.
+    - renders: cung request_id nhung khac noi dung (render_id/project_id/
+      revision/content_hash/status).
+    - publications: cung (publication_id, attempt_id) nhung khac
+      (render_id/channel/status).
+    Migration chi chay khi list nay rong (hoac caller ghi log force).
+    """
+    import os as _os
+
+    root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    conflicts: list[dict] = []
+    legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
+    if legacy_r.exists() and canon_r.exists() \
+            and legacy_r.resolve() != canon_r.resolve():
+        src = sqlite3.connect(str(legacy_r), timeout=5.0)
+        try:
+            legacy_rows = src.execute(
+                "SELECT request_id, render_id, project_id, expected_revision,"
+                " content_hash, status FROM renders").fetchall()
+        finally:
+            src.close()
+        dst = sqlite3.connect(str(canon_r), timeout=5.0)
+        try:
+            for lr in legacy_rows:
+                crow = dst.execute(
+                    "SELECT request_id, render_id, project_id,"
+                    " expected_revision, content_hash, status FROM renders"
+                    " WHERE request_id=?", (lr[0],)).fetchone()
+                if crow and tuple(crow) != tuple(lr):
+                    fields = [c for c, a, b in zip(
+                        ("request_id", "render_id", "project_id",
+                         "expected_revision", "content_hash", "status"),
+                        lr, crow) if a != b]
+                    conflicts.append({
+                        "table": "renders", "id": lr[0],
+                        "legacy_row": dict(zip(
+                            ("request_id", "render_id", "project_id",
+                             "expected_revision", "content_hash", "status"), lr)),
+                        "canonical_row": dict(zip(
+                            ("request_id", "render_id", "project_id",
+                             "expected_revision", "content_hash", "status"), crow)),
+                        "differing_fields": fields,
+                    })
+        finally:
+            dst.close()
+    legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
+    if legacy_p.exists() and canon_p.exists() \
+            and legacy_p.resolve() != canon_p.resolve():
+        src = sqlite3.connect(str(legacy_p), timeout=5.0)
+        try:
+            legacy_rows = src.execute(
+                "SELECT publication_id, attempt_id, render_id, channel,"
+                " status FROM publications").fetchall()
+        finally:
+            src.close()
+        dst = sqlite3.connect(str(canon_p), timeout=5.0)
+        try:
+            for lr in legacy_rows:
+                crow = dst.execute(
+                    "SELECT publication_id, attempt_id, render_id, channel,"
+                    " status FROM publications"
+                    " WHERE publication_id=? AND attempt_id=?",
+                    (lr[0], lr[1])).fetchone()
+                if crow and tuple(crow) != tuple(lr):
+                    fields = [c for c, a, b in zip(
+                        ("publication_id", "attempt_id", "render_id",
+                         "channel", "status"), lr, crow) if a != b]
+                    conflicts.append({
+                        "table": "publications",
+                        "id": f"{lr[0]}#{lr[1]}",
+                        "legacy_row": dict(zip(
+                            ("publication_id", "attempt_id", "render_id",
+                             "channel", "status"), lr)),
+                        "canonical_row": dict(zip(
+                            ("publication_id", "attempt_id", "render_id",
+                             "channel", "status"), crow)),
+                        "differing_fields": fields,
+                    })
+        finally:
+            dst.close()
+    return conflicts
+
+
 def maybe_migrate_legacy_stores(var_dir=None) -> dict:
     """Migrate legacy->canonical bang INSERT OR IGNORE (khong DELETE legacy).
 
@@ -165,8 +257,13 @@ def maybe_migrate_legacy_stores(var_dir=None) -> dict:
 
     if _os.environ.get(MIGRATE_ENV_FLAG) != "1":
         return {"renders": 0, "publications": 0, "skipped": True}
+    conflicts = detect_legacy_conflicts(var_dir)
+    if conflicts and _os.environ.get("MIRO_BE_MIGRATE_FORCE") != "1":
+        return {"renders": 0, "publications": 0, "skipped": True,
+                "reason": "conflicts", "conflicts": len(conflicts)}
     root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
-    out = {"renders": 0, "publications": 0, "skipped": False}
+    out = {"renders": 0, "publications": 0, "skipped": False,
+           "conflicts": len(conflicts)}
     legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
     if legacy_r.exists() and legacy_r.resolve() != canon_r.resolve():
         dst = RenderStore(canon_r)

@@ -67,6 +67,6 @@
   },
   "x-error-envelope": "to-project thieu task_service: {detail:{code,message}} + additive {ok:false, error:{code,message}} (BE-E/01B). 5 EP con lai tra SourcedResult truc tiep, khong raise HTTP.",
   "x-permission-errors": "F-RVW-03 (BE-E2): router nay KHONG co PermissionError path. FE KHONG suy luan permission tu response o day.",
-  "x-readiness": "6/6 EP live. Auth: none (localhost-only). Provider: NullProvider default honest-empty.",
+  "x-readiness": "6/6 EP live. Auth: none (localhost-only). Provider: MediaIntelProvider live tai production (yt-dlp + media_intel ephemeral, temp tu xoa); NullProvider la fallback khi import that bai.",
   "x-idempotency-rule": "to-project: request_id fingerprint nhu tasks submit. 5 EP doc: khong luy dang."
 }

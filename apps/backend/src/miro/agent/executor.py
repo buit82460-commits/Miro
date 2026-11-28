@@ -78,9 +78,11 @@ class AgentExecutor:
         if tool == "editor.preview":
             return self.remote.preview(str(args.get("video_id", "")))
         if tool == "web.search":
-            return {"items": []}
+            # BE-D3: honest-empty stub — chua co backend search that.
+            return {"items": [], "note": "no provider configured"}
         if tool == "web.read":
-            return {"content": ""}
+            # BE-D3: honest-empty stub — chua co backend read that.
+            return {"content": "", "note": "no provider configured"}
         if tool == "report.synthesize":
             collected = args.get("collected", [])
             return {"final_answer": f"Tong hop {len(collected)} buoc.", "sources": []}

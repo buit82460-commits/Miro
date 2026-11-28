@@ -38,24 +38,27 @@ def fetch_metadata(url: str, timeout: int = 60) -> dict[str, Any]:
     """Lay metadata nhe (khong tai file). Loi -> RuntimeError ro rang."""
     proc = subprocess.run(
         [_yt_dlp(), "--skip-download", "--no-playlist",
-         "--print", "%(title)s", "--print", "%(duration)s",
-         "--print", "%(uploader)s", "--print", "%(webpage_url)s",
+         "--print", "%(title)s\t%(duration)s\t%(uploader)s\t%(webpage_url)s",
          url],
         capture_output=True, text=True, timeout=timeout)
     if proc.returncode:
         raise RuntimeError(
             f"FETCH_FAILED: khong lay duoc metadata: "
             f"{proc.stderr.strip()[-200:]}")
-    lines = (proc.stdout or "").splitlines()
-    title = lines[0] if len(lines) > 0 else ""
+    line = (proc.stdout or "").strip().splitlines()
+    line = line[-1] if line else ""
+    parts = line.split("\t")
+    while len(parts) < 4:
+        parts.append("")
+    title, dur_raw, uploader, page_url = parts[0], parts[1], parts[2], parts[3]
     try:
-        duration = float(lines[1]) if len(lines) > 1 and lines[1] not in ("", "NA") else None
+        duration = float(dur_raw) if dur_raw not in ("", "NA") else None
     except ValueError:
         duration = None
     return {"title": title.strip(),
             "duration": duration,
-            "uploader": lines[2].strip() if len(lines) > 2 else "",
-            "url": (lines[3].strip() if len(lines) > 3 else "") or url}
+            "uploader": uploader.strip(),
+            "url": page_url.strip() or url}
 
 
 def download_to_temp(url: str, work_dir: str | Path,
@@ -183,10 +186,12 @@ class MediaIntelProvider:
                 return {"url": url, "metadata": {},
                         "frames_analyzed": False,
                         "error": str(exc)[:200]}
-            return {"url": url, "metadata": meta, "frames_analyzed": False}
+            return {"url": url, "metadata": meta, "frames_analyzed": False,
+                    "evidence": "metadata_only"}
         try:
             return analyze_ephemeral(url)
         except Exception as exc:  # noqa: BLE001
             return {"url": url, "metadata": {},
                     "frames_analyzed": False,
+                    "evidence": "metadata_only",
                     "error": f"{type(exc).__name__}: {exc}"[:300]}

@@ -59,18 +59,36 @@ def test_fingerprint_is_text_sha256(tmp_path):
     assert "text" not in journal  # journal khong giu raw text
 
 
-def test_core_journal_keeps_raw_text_prefix_drift(tmp_path):
-    """DRIFT khoa lai: core.claim_attempt ghi text[:200] raw, publisher ghi sha256."""
+def test_core_journal_unified_text_sha256_no_raw_text(tmp_path):
+    """POST-FIX F-RVW-06a (BE-C-3): core run_batch journal unify ve text_sha256
+    nhu publisher — journal KHONG giu raw text (privacy + 1 fingerprint)."""
+    from miro.adapters.core import PlatformWorker, SPECS
+    import hashlib as _hl
     base = tmp_path / "b"
     attempts = tmp_path / "a"
     attempts.mkdir(parents=True, exist_ok=True)
-    journal = attempts / "threads-x.json"
-    dup = claim_attempt(journal, {"status": "submit", "shortcode": "x",
-                                  "platform": "threads", "account": "a",
-                                  "text": "raw-text-here"})
-    assert dup is None
-    data = json.loads(journal.read_text(encoding="utf-8-sig"))
-    assert data["text"] == "raw-text-here"  # drift: raw text trong journal core
+    worker = PlatformWorker(SPECS["threads"])
+
+    class SpyPage:
+        def submit_once(self, req):
+            return {"receipt": "SUBMITTED", "url": "https://u/1"}
+
+        def reconcile(self, req):
+            return {}
+
+        def release(self):
+            pass
+
+    item = {"shortcode": "jx1", "title": "t", "description": "d"}
+    worker.run_batch([item], base, "alice", lambda: SpyPage(),
+                     attempts_dir=attempts)
+    journals = list(attempts.glob("*.json"))
+    assert len(journals) == 1
+    data = json.loads(journals[0].read_text(encoding="utf-8-sig"))
+    assert "text" not in data  # khong raw text trong journal
+    from miro.adapters.core import text_for
+    expect = _hl.sha256(text_for(SPECS["threads"], item).encode("utf-8")).hexdigest()
+    assert data.get("text_sha256") == expect
 
 
 # ---- tag strict-vs-lax ----

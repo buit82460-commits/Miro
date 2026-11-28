@@ -693,6 +693,68 @@ class StudioHandlers:
             self._histories = histories = {}
         return histories
 
+    def _timeline_file(self, video_id: str) -> Path:
+        path = self.pipeline._work_dir(video_id) / "timeline.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _timeline_load(self, video_id: str, proj: dict) -> dict:
+        """Timeline restart-safe: RAM truoc, file sau (GREEN, khong doi semantics)."""
+        current = proj.get("timeline")
+        if isinstance(current, dict) and current.get("tracks") is not None:
+            return current
+        path = self._timeline_file(video_id)
+        if path.is_file():
+            try:
+                current = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                current = {"tracks": []}
+            if not isinstance(current, dict):
+                current = {"tracks": []}
+            proj["timeline"] = current
+            return current
+        current = {"tracks": []}
+        proj["timeline"] = current
+        return current
+
+    def _timeline_save(self, video_id: str, hist) -> None:
+        """Persist full undo/redo stacks (restart-safe). GREEN, khong doi semantics live."""
+        from .pipeline import atomic_write_json
+        try:
+            atomic_write_json(self._timeline_file(video_id), {
+                "present": hist.current(),
+                "undo": list(getattr(hist, "_undo", []))[-50:],
+                "redo": list(getattr(hist, "_redo", []))[-50:],
+            })
+        except OSError:
+            pass
+
+    def _timeline_restore_hist(self, video_id: str):
+        """Dung lai History tu file (ca undo/redo). None neu chua co file."""
+        from .timeline_ops import History
+        path = self._timeline_file(video_id)
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if isinstance(data, dict) and "present" in data:
+            present = data.get("present") or {"tracks": []}
+            undo = data.get("undo") or []
+            redo = data.get("redo") or []
+        elif isinstance(data, dict):
+            present, undo, redo = data, [], []
+        else:
+            return None
+        hist = History(present)
+        try:
+            hist._undo = [s for s in undo if isinstance(s, dict)][-50:]
+            hist._redo = [s for s in redo if isinstance(s, dict)][-50:]
+        except (TypeError, AttributeError):
+            pass
+        return hist
+
     def timeline_op(self, video_id: str, op: dict, request_id: str,
                     expected_revision=None) -> dict:
         if not isinstance(op, dict) or not op.get("type"):
@@ -701,14 +763,18 @@ class StudioHandlers:
         def work():
             from .timeline_ops import History, apply_operation
             proj = self._project(video_id)
-            current = proj.get("timeline") or {"tracks": []}
             histories = self._histories_map()
             hist = histories.get(video_id)
             if hist is None:
-                hist = histories[video_id] = History(current)
+                hist = self._timeline_restore_hist(video_id)
+                if hist is None:
+                    hist = History(self._timeline_load(video_id, proj))
+                histories[video_id] = hist
+            current = hist.current() or {"tracks": []}
             updated = apply_operation(current, op)
             hist.push(updated)
             proj["timeline"] = updated
+            self._timeline_save(video_id, hist)
             return {"video_id": video_id,
                     "message": f"Da ap dung timeline op '{op['type']}'.",
                     "timeline": updated}
@@ -723,9 +789,14 @@ class StudioHandlers:
             proj = self._project(video_id)
             hist = self._histories_map().get(video_id)
             if hist is None:
+                hist = self._timeline_restore_hist(video_id)
+                if hist is not None:
+                    self._histories_map()[video_id] = hist
+            if hist is None:
                 raise ValueError("Khong con gi de undo.")
             state = hist.undo()
             proj["timeline"] = state
+            self._timeline_save(video_id, hist)
             return {"video_id": video_id, "message": "Da undo 1 buoc timeline.",
                     "timeline": state}
 
@@ -739,9 +810,14 @@ class StudioHandlers:
             proj = self._project(video_id)
             hist = self._histories_map().get(video_id)
             if hist is None:
+                hist = self._timeline_restore_hist(video_id)
+                if hist is not None:
+                    self._histories_map()[video_id] = hist
+            if hist is None:
                 raise ValueError("Khong con gi de redo.")
             state = hist.redo()
             proj["timeline"] = state
+            self._timeline_save(video_id, hist)
             return {"video_id": video_id, "message": "Da redo 1 buoc timeline.",
                     "timeline": state}
 
@@ -799,6 +875,12 @@ class StudioHandlers:
             canvas = resolve_canvas(preset_or_wh, background)
             proj = self._project(video_id)
             proj["canvas"] = canvas
+            from .pipeline import atomic_write_json
+            try:
+                atomic_write_json(self.pipeline._work_dir(video_id) / "canvas.json",
+                                  {"canvas": canvas, "background": background})
+            except OSError:
+                pass
             return {"video_id": video_id, "canvas": canvas,
                     "message": f"Da dat canvas {canvas['w']}x{canvas['h']}."}
 
@@ -812,7 +894,15 @@ class StudioHandlers:
         def work():
             from .canvas import export_args, resolve_canvas, validate_export
             proj = self._project(video_id)
-            canvas = proj.get("canvas") or resolve_canvas("16:9")
+            canvas = proj.get("canvas")
+            if not isinstance(canvas, dict):
+                try:
+                    data = json.loads((self.pipeline._work_dir(video_id)
+                                       / "canvas.json").read_text(encoding="utf-8"))
+                    canvas = data.get("canvas") if isinstance(data, dict) else None
+                except (OSError, ValueError):
+                    canvas = None
+            canvas = canvas or resolve_canvas("16:9")
             cfg = validate_export(export or {})
             args = export_args(canvas, cfg, bool(preview))
             return {"video_id": video_id, "canvas": canvas, "export": cfg,
@@ -887,7 +977,15 @@ class StudioHandlers:
         def work():
             from .canvas import export_ladder, resolve_canvas, validate_export
             proj = self._project(video_id)
-            canvas = proj.get("canvas") or resolve_canvas("16:9")
+            canvas = proj.get("canvas")
+            if not isinstance(canvas, dict):
+                try:
+                    data = json.loads((self.pipeline._work_dir(video_id)
+                                       / "canvas.json").read_text(encoding="utf-8"))
+                    canvas = data.get("canvas") if isinstance(data, dict) else None
+                except (OSError, ValueError):
+                    canvas = None
+            canvas = canvas or resolve_canvas("16:9")
             cfg = validate_export((proj.get("export") or {}))
             plans = export_ladder(canvas, cfg, rungs or ("480p", "720p", "1080p"))
             return {"video_id": video_id, "canvas": canvas, "ladder": plans,

@@ -71,9 +71,15 @@ def download_one(arg: str, dest_dir=None) -> dict:
 
 
 def run_reconcile(shortcode: str, account: str, readback: list[dict]) -> dict:
-    """Doi soat 1 shortcode voi readback eye (owner+text match). Khong post."""
-    from miro.publishing.publisher import match_eye_records
-    hit = match_eye_records(readback, account, "", shortcode, [])
+    """Doi soat 1 shortcode voi readback eye (owner+post_id match). Khong post.
+
+    F-RVW-06b (BE-C-3): sua sai vi tri arg — shortcode la post_id candidate
+    (known_ids), khong phai want_text (param nay CO Y KHONG DUNG theo S5;
+    truyen vao la dead write). want_tag de trong: match chi qua post_id
+    trong CUNG record + author khop.
+    """
+    from miro.eye.threads import match_eye_records
+    hit = match_eye_records(readback, account, "", "", [shortcode] if shortcode else [])
     if not hit:
         return {"shortcode": shortcode, "receipt": "UNKNOWN",
                 "hint": "khong khop readback; never replay"}

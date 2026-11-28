@@ -23,8 +23,10 @@ if str(_DUBTOOL_ROOT) not in sys.path:
 
 try:  # noqa: E402
     from core.rea_eye import normalize_tag as _dub_eye_norm  # type: ignore
+    from core.rea_eye import match_eye_records as _dub_eye_match  # type: ignore
 except Exception:  # noqa: E402
     _dub_eye_norm = None  # type: ignore[assignment]
+    _dub_eye_match = None  # type: ignore[assignment]
 
 
 def _norm_tag_exact(text) -> str:
@@ -136,3 +138,52 @@ def _author_of_href(href: str) -> str:
     """B8: trich @username tu href quan sat duoc (/...@user/post/...)."""
     hit = re.search(r"/@([A-Za-z0-9._-]+)/", str(href or ""))
     return f"@{hit.group(1)}" if hit else ""
+
+
+def match_eye_records(records: list[dict], owner: str, want_tag: str,
+                      want_text: str = "", known_ids: list[str] | None = None
+                      ) -> dict | None:
+    """Nha that (BE-C-3 F-RVW-05): chuyen verbatim tu publishing/publisher.py.
+
+    Semantics giu nguyen (same-record exact, S1/S5):
+    - S1: record-major: voi moi record: post_id truoc roi tag, trong CUNG
+      record. Loc author truoc.
+    - known post_id (tu journal ack_post_codes) truoc, trong CUNG record.
+    - roi exact tag equality sau normalize, trong CUNG record.
+    - S5: KHONG substring/prefix, KHONG text fallback (rea_eye khong co).
+      `want_text` giu cho de khong vo caller (4 cho truyen intent.text),
+      CO Y KHONG DUNG — khong fallback text du co truyen.
+    Uy thac cho eye goc khi import duoc (pending {sc:{tag,post_ids}}).
+    """
+    known_ids = [str(x).strip() for x in (known_ids or []) if str(x).strip()]
+    want_tag_n = _norm_tag_exact(want_tag)
+    owner_l = str(owner or "").lower().lstrip("@")
+    if _dub_eye_match is not None:
+        try:
+            pending = {"_want": {"tag": want_tag or "",
+                                 "post_ids": list(known_ids)}}
+            norm_recs = [r for r in records or []
+                         if str(r.get("author") or "").lower().lstrip("@") == owner_l]
+            receipts, _ = _dub_eye_match(pending, norm_recs)
+            rec = receipts.get("_want")
+            if rec and rec.get("url"):
+                via = "post_id" if (known_ids and str(rec.get("post_id") or "").strip() in set(known_ids)) else "tag"
+                return {"url": rec["url"], "post_id": str(rec.get("post_id") or ""),
+                        "has_video": bool(rec.get("has_video")), "match": f"eye-{via}"}
+        except Exception:
+            pass
+    # S1 fallback record-major (giong A: record -> post_id truoc roi tag).
+    for r in records or []:
+        if str(r.get("author") or "").lower().lstrip("@") != owner_l:
+            continue
+        if not r.get("url"):
+            continue
+        pid = str(r.get("post_id") or "").strip()
+        if pid and pid in (known_ids or []):
+            return {"url": r["url"], "post_id": pid,
+                    "has_video": bool(r.get("has_video")), "match": "eye-post_id"}
+        rtag = _norm_tag_exact(r.get("tag") or "")
+        if want_tag_n and rtag == want_tag_n:
+            return {"url": r["url"], "post_id": str(r.get("post_id") or ""),
+                    "has_video": bool(r.get("has_video")), "match": "eye-tag"}
+    return None

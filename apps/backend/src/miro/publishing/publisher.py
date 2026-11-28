@@ -482,7 +482,7 @@ def _norm_tag_exact(text):
     return _eye_norm(text)
 
 
-# P0 mat: home that = miro.eye.threads (BE-C AMBER-1). Shim giu compat.
+# P0 mat: home that = miro.eye.threads (BE-C-3 F-RVW-05). Shim giu compat.
 from miro.eye.threads import (  # noqa: E402,F401
     _EYE_LINK_SELECTOR,
     TAG_RE,
@@ -490,57 +490,8 @@ from miro.eye.threads import (  # noqa: E402,F401
     _strip_post_id,
     collect_post_records,
     extract_eye_tag,
+    match_eye_records,
 )
-
-
-def match_eye_records(records: list[dict], owner: str, want_tag: str,
-                      want_text: str = "", known_ids: list[str] | None = None
-                      ) -> dict | None:
-    """Same-record exact semantics cua core/rea_eye.match_eye_records.
-
-    - S1: record-major nhu A (voi moi record: post_id truoc roi tag, skip sc
-      da receipts). Loc author truoc la that chat co loi (thong nhat o day
-      cho ca 2 path). Path delegate goi ham goc; path fallback duoi day cung
-      record-major de da pending cung ket qua.
-    - known post_id (tu journal ack_post_codes) truoc, trong CUNG record.
-    - roi exact tag equality sau normalize, trong CUNG record.
-    - S5: KHONG substring/prefix, KHONG text fallback (rea_eye khong co).
-      `want_text` giu cho de khong vo caller (4 cho truyen intent.text),
-      CO Y KHONG DUNG — khong fallback text du co truyen.
-    Uy thac cho eye goc khi import duoc (pending {sc:{tag,post_ids}}).
-    """
-    known_ids = [str(x).strip() for x in (known_ids or []) if str(x).strip()]
-    want_tag_n = _norm_tag_exact(want_tag)
-    owner_l = owner.lower().lstrip("@")
-    if _legacy["eye_match"] is not None:
-        try:
-            pending = {"_want": {"tag": want_tag or "",
-                                 "post_ids": list(known_ids)}}
-            norm_recs = [r for r in records or []
-                         if str(r.get("author") or "").lower().lstrip("@") == owner_l]
-            receipts, _ = _legacy["eye_match"](pending, norm_recs)
-            rec = receipts.get("_want")
-            if rec and rec.get("url"):
-                via = "post_id" if (known_ids and str(rec.get("post_id") or "").strip() in set(known_ids)) else "tag"
-                return {"url": rec["url"], "post_id": str(rec.get("post_id") or ""),
-                        "has_video": bool(rec.get("has_video")), "match": f"eye-{via}"}
-        except Exception:
-            pass
-    # S1 fallback record-major (giong A: record -> post_id truoc roi tag).
-    for r in records or []:
-        if str(r.get("author") or "").lower().lstrip("@") != owner_l:
-            continue
-        if not r.get("url"):
-            continue
-        pid = str(r.get("post_id") or "").strip()
-        if pid and pid in (known_ids or []):
-            return {"url": r["url"], "post_id": pid,
-                    "has_video": bool(r.get("has_video")), "match": "eye-post_id"}
-        rtag = _norm_tag_exact(r.get("tag") or "")
-        if want_tag_n and rtag == want_tag_n:
-            return {"url": r["url"], "post_id": str(r.get("post_id") or ""),
-                    "has_video": bool(r.get("has_video")), "match": "eye-tag"}
-    return None
 
 
 def verify_receipt(receipt: dict | None, intent: Intent,

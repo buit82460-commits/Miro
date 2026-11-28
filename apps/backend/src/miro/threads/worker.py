@@ -255,7 +255,7 @@ class _ReadOnlyBrowser:
         """Phase B 1-collect (luat A rea_eye :59-61): eye quet 1 lan, nao
         match offline tren data. Page co collect_records(owner) -> 1 call;
         page cu chi co read_eye -> fallback loop cu (van dung semantics)."""
-        from miro.publishing.publisher import match_eye_records
+        from miro.eye.threads import match_eye_records
         collect = getattr(self._page, "collect_records", None)
         if callable(collect):
             try:
