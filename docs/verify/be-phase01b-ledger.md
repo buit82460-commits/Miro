@@ -35,6 +35,14 @@ Patch ID chi tiết do Main Lead cấp khi subagent bàn giao handoff (BE-A-xxx,
   (`publisher.py`) khớp `_media_gate` thật + label keyword-prototype/NullProvider.
   Để BE-D tự verify + handoff rồi Lead integrate.
 
+## Integrated (sau 783d916)
+
+- `62bc0cf` BE-D-01/02/03 GREEN (INTEGRATED): docstring publisher khớp gate +
+  label keyword-prototype/NullProvider + request_id pattern 18 studio schema.
+  Verify: 52 passed 2 skipped (~106s, DB cách ly). Gate trung thực:
+  STT BLOCKED/MODEL_MISSING, VLM DENIED mặc định, 6 HOLD (H1–H6) trong handoff.
+  Chưa push (chờ Checker).
+
 ## Runtime allocation
 
 | Phiên | MIRO_BE_DB_DIR | Ghi chú |
