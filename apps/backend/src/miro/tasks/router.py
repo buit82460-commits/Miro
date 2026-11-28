@@ -17,8 +17,11 @@ def get_service(request: Request) -> TaskService:
 
 def _err(exc: TaskConflictError | PermissionError):
     status = 404 if getattr(exc, "code", "") == "TASK_NOT_FOUND" else 409
-    return JSONResponse(status_code=status,
-                        content={"detail": {"code": exc.code, "message": exc.message}})
+    legacy = {"code": exc.code, "message": exc.message}
+    # BE-E/01B additive envelope: legacy ``detail`` untouched, ADD ok/error.
+    body = {"detail": legacy, "ok": False,
+            "error": {"code": legacy["code"], "message": legacy["message"]}}
+    return JSONResponse(status_code=status, content=body)
 
 
 @router.post("", status_code=202)
@@ -97,12 +100,20 @@ async def get_task(task_id: str, request: Request):
 
 
 @router.get("/{task_id}/events")
-async def get_events(task_id: str, request: Request):
+async def get_events(task_id: str, request: Request,
+                     limit: int = 200, after: int = 0):
+    """BE-E/01B C10 additive pagination: ?limit= (default 200, clamp 1..1000)
+    + ?after= (sequence, exclusive). Khong limit/after -> full list nhu cu
+    (backward-compatible).
+    """
     service = get_service(request)
     try:
         service.get(task_id)
-        return service.store.events(task_id)
-    except TaskConflictError as exc:
+        evts = service.store.events(task_id)
+        seq = [e for e in evts
+               if int(e.get("sequence", 0)) > int(after or 0)]
+        return seq[: max(1, min(int(limit or 200), 1000))]
+    except (TaskConflictError, PermissionError) as exc:
         return _err(exc)
 
 

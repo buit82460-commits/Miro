@@ -4,7 +4,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from miro.permissions.store import PermissionStore
 from miro.routers import health, platforms, publisher, renders, threads
@@ -14,7 +14,7 @@ from miro.routers import desktop as desktop_router
 from miro.routers import schedule as schedule_router
 from miro.storage.db import TaskStore
 from miro.tasks.router import router as tasks_router
-from miro.tasks.service import FakeRemote, TaskService
+from miro.tasks.service import FakeRemote, TaskConflictError, TaskService
 from miro.research import service as research_service
 from miro.research.router import router as research_router
 from miro.connections import router as connections_router
@@ -42,6 +42,31 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="Miro API", version="0.1.0",
                 lifespan=_lifespan)
+
+
+@app.exception_handler(HTTPException)
+async def _unified_http_exception_handler(request, exc):
+    """BE-E/01B additive unified error envelope: keep legacy ``detail``
+    byte-identical, ADD ``{"ok": False, "error": {code, message}}``."""
+    from fastapi.responses import JSONResponse
+
+    from miro.http_errors import envelope
+
+    return JSONResponse(status_code=exc.status_code,
+                        content=envelope(exc.status_code, exc.detail))
+
+
+@app.exception_handler(TaskConflictError)
+async def _unified_conflict_handler(request, exc):
+    """BE-E/01B: uncaught TaskConflictError -> same envelope (shape A)."""
+    from fastapi.responses import JSONResponse
+
+    from miro.http_errors import envelope
+
+    status = 404 if getattr(exc, "code", "") == "TASK_NOT_FOUND" else 409
+    legacy = {"code": exc.code, "message": exc.message}
+    return JSONResponse(status_code=status, content=envelope(status, legacy))
+
 
 def _resolve_tasks_db_path() -> Path:
     """BE-A GREEN: tasks.db honours MIRO_BE_DB_DIR (backward-compatible).

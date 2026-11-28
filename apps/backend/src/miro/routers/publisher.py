@@ -24,6 +24,9 @@ class PublishResponse(BaseModel):
     attempt_id: str
     status: str
     replayed: bool = False
+    # BE-E/01B C2 additive: remote_id khoi tao None (chua co content that de
+    # reconcile). FE moi doc remote_id; FE cu ignore field thua.
+    remote_id: str | None = None
 
 
 _store = PublicationStore()

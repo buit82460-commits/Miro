@@ -52,9 +52,12 @@ def research_compare(body: CompareRequest, request: Request):
 def research_to_project(body: ToProjectRequest, request: Request):
     task_service = getattr(request.app.state, "task_service", None)
     if task_service is None:
-        return JSONResponse(status_code=503, content={"detail": {
-            "code": "TASK_SERVICE_UNAVAILABLE",
-            "message": "Backend chưa cấu hình task_service; không thể chuyển sang project."}})
+        # BE-E/01B additive envelope (legacy ``detail`` kept, ok/error added).
+        legacy = {"code": "TASK_SERVICE_UNAVAILABLE",
+                  "message": "Backend chưa cấu hình task_service; không thể chuyển sang project."}
+        return JSONResponse(status_code=503, content={
+            "detail": legacy, "ok": False,
+            "error": {"code": legacy["code"], "message": legacy["message"]}})
     record = task_service.submit(TaskSubmitRequest(
         request_id=body.request_id,
         message=f"Dựng từ nguồn: {body.source_url}",

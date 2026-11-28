@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/threads.json",
+  "title": "Threads — prepare/approve/publish/reconcile/history",
+  "description": "Source of truth: apps/backend/src/miro/routers/threads.py (prefix /threads, 5 EP). Dry-run first: POST /publish chi dang that khi allow_post=true KEM approval con hieu luc; UNKNOWN reconcile read-only, khong replay.",
+  "type": "object",
+  "definitions": {
+    "PrepareRequest": {
+      "type": "object",
+      "required": ["asset_path", "project_id", "request_id", "expected_revision", "content_hash"],
+      "properties": {
+        "asset_path": { "type": "string", "minLength": 1 },
+        "project_id": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "minLength": 1, "description": "Khoa luy dang RenderStore (cung request_id + cung noi dung -> replay; khac noi dung -> 409)." },
+        "expected_revision": { "type": "integer", "minimum": 0 },
+        "content_hash": { "type": "string", "minLength": 1 },
+        "spec": { "type": "object", "default": {} },
+        "tags": { "type": "array", "items": { "type": "string" }, "default": [] }
+      },
+      "additionalProperties": false
+    },
+    "ApproveRequest": {
+      "type": "object",
+      "required": ["text", "owner", "shortcode", "revision"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 },
+        "shortcode": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 0 },
+        "tag": { "type": "string", "default": "" },
+        "media_sha256": { "type": "string", "default": "" },
+        "media_path": { "type": "string", "default": "" },
+        "approved_by": { "type": "string", "default": "user" }
+      },
+      "additionalProperties": false
+    },
+    "PublishRequest": {
+      "type": "object",
+      "required": ["publication_id", "attempt_id", "render_id"],
+      "properties": {
+        "publication_id": { "type": "string", "minLength": 1 },
+        "attempt_id": { "type": "string", "minLength": 1, "description": "Khoa luy dang = (publication_id, attempt_id); retry cung cap -> replay." },
+        "render_id": { "type": "string", "minLength": 1 },
+        "channel": { "type": "string", "default": "threads", "description": "Kenh dich; FE gui 'threads'. Khong co enum Pydantic phia BE (C3 mo: BE chap nhan string tu do)." },
+        "approval": { "type": "object", "default": {}, "description": "Bound fingerprint + revision tu /approve; bat buoc khi allow_post=true." },
+        "revision": { "type": "integer", "default": 0 },
+        "allow_post": { "type": "boolean", "default": false },
+        "text": { "type": "string", "default": "" },
+        "owner": { "type": "string", "default": "" },
+        "shortcode": { "type": "string", "default": "" },
+        "tag": { "type": "string", "default": "" },
+        "media_sha256": { "type": "string", "default": "" },
+        "media_path": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "ReconcileRequest": {
+      "type": "object",
+      "required": ["text", "owner", "shortcode"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 },
+        "shortcode": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "required": ["detail", "ok", "error"],
+      "properties": {
+        "detail": { "description": "Legacy body, byte-identical (str hoac {code,message})." },
+        "ok": { "type": "boolean", "const": false },
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "string" },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/threads/prepare", "body": { "$ref": "#/definitions/PrepareRequest" }, "responses": { "200": "prepare_publish dict (library+render link)", "409": "lech revision/content" } },
+      { "method": "POST", "path": "/threads/approve", "body": { "$ref": "#/definitions/ApproveRequest" }, "responses": { "200": "approval dict (bound fingerprint + revision)", "422": "secret text" } },
+      { "method": "POST", "path": "/threads/publish", "status": 201, "body": { "$ref": "#/definitions/PublishRequest" }, "responses": { "201": "queued + replayed + worker + posted_fake (dry-run khi allow_post=false)", "403": "thieu approval", "409": "publication conflict" } },
+      { "method": "POST", "path": "/threads/reconcile", "body": { "$ref": "#/definitions/ReconcileRequest" }, "responses": { "200": "publisher.reconcile (UNKNOWN giu, khong replay)" } },
+      { "method": "GET", "path": "/threads/history?publication_id=&render_id=", "responses": { "200": "history_for dict (library trace + journal + publication queue)" } }
+    ]
+  },
+  "x-error-envelope": "Moi loi HTTP tra them {ok:false, error:{code,message}} canh legacy detail (BE-E/01B, backward-compatible).",
+  "x-idempotency-rule": "Render: request_id. Publication: (publication_id, attempt_id). Approval: bound fingerprint + revision."
+}

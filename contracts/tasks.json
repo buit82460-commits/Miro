@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/tasks.json",
+  "title": "Tasks — lifecycle + run-message",
+  "description": "Source of truth: apps/backend/src/miro/tasks/router.py (prefix /tasks, 14 EP) + tasks/models.py + tasks/service.py. Body run-message la dict (khong Pydantic) theo dung source; tab_id bat buoc int.",
+  "type": "object",
+  "definitions": {
+    "TaskSubmitRequest": {
+      "type": "object",
+      "required": ["request_id", "message", "videos"],
+      "properties": {
+        "request_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "videos": {
+          "type": "array", "minItems": 1, "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["title"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "project_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,160}$" },
+              "source": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "clip_id": { "type": "string" },
+              "transcript": { "type": "string", "maxLength": 50000 }
+            }
+          }
+        },
+        "use_ai": { "type": "boolean", "default": false },
+        "handoff": { "type": "boolean", "default": false },
+        "description": { "type": "string", "maxLength": 5000, "default": "" },
+        "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 30, "default": [] },
+        "language": { "type": "string", "enum": ["vi", "en", "zh"], "default": "vi" }
+      },
+      "additionalProperties": false
+    },
+    "RunMessageBody": {
+      "type": "object",
+      "required": ["message", "tab_id"],
+      "properties": {
+        "message": { "type": "string", "description": "Lenh tu nhien; router regex 6 keyword (browser_actor_check | browser_search | browser_video)." },
+        "tab_id": { "type": "integer", "description": "BAT BUOC int; thieu/sai -> 400 TAB_INVALID. tab_id<=0 + search -> autonomous; + video URL cu the -> research/video truc tiep." },
+        "live_origin": { "type": "string", "description": "Chi goi y; BE resolve URL day du tu Bridge /tabs, khong tin caller." },
+        "limit": { "type": "integer" }
+      },
+      "additionalProperties": true
+    },
+    "ErrorEnvelope": {
+      "type": "object",
+      "required": ["detail", "ok", "error"],
+      "properties": {
+        "detail": { "type": "object", "required": ["code", "message"], "properties": { "code": { "type": "string" }, "message": { "type": "string" } } },
+        "ok": { "type": "boolean", "const": false },
+        "error": { "type": "object", "required": ["code", "message"], "properties": { "code": { "type": "string" }, "message": { "type": "string" } } }
+      }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/tasks", "status": 202, "body": { "$ref": "#/definitions/TaskSubmitRequest" }, "responses": { "202": "TaskRecord dict (auto-run neu queued)", "409/404": "envelope shape A" } },
+      { "method": "GET", "path": "/tasks", "responses": { "200": "alias read-only cua /tasks/recent (compat FE TasksService.list)" } },
+      { "method": "GET", "path": "/tasks/recent?limit=20", "responses": { "200": "list task moi nhat" } },
+      { "method": "GET", "path": "/tasks/runtime/status", "responses": { "200": "{be, wiring(redacted), bridge:{tabs,count,error}, tasks:{count}}" } },
+      { "method": "GET", "path": "/tasks/{task_id}", "responses": { "200": "TaskRecord", "404": "envelope TASK_NOT_FOUND (additive ok/error)" } },
+      { "method": "GET", "path": "/tasks/{task_id}/events", "responses": { "200": "array events (KHONG paginate — C10 mo; limit query bi ignore). Poll full list.", "404": "envelope TASK_NOT_FOUND" } },
+      { "method": "POST", "path": "/tasks/{task_id}/stop", "responses": { "200": "stop_requested" } },
+      { "method": "POST", "path": "/tasks/{task_id}/worker-stopped", "responses": { "200": "acknowledge_worker_stopped" } },
+      { "method": "POST", "path": "/tasks/{task_id}/wait-stop?grace_seconds=", "responses": { "200": "watchdog stop (doi worker, het grace buoc STOPPED)" } },
+      { "method": "POST", "path": "/tasks/{task_id}/restart", "responses": { "200": "restart" } },
+      { "method": "POST", "path": "/tasks/{task_id}/resume", "responses": { "200": "resume" } },
+      { "method": "POST", "path": "/tasks/run-message", "status": 200, "body": { "$ref": "#/definitions/RunMessageBody" }, "responses": { "200": "{ok:true?, route, task_id, evidence} hoac {ok:false, error:TAB_UNKNOWN|NO_ROUTE_MATCH|NO_MANAGED_TAB..., task_id (luon co task_id)}", "400": "{ok:false, error:TAB_INVALID|BAD_MESSAGE}" } },
+      { "method": "POST", "path": "/tasks/{task_id}/approve?item=&scope=&revision=", "responses": { "200": "approval grant (bound revision)" } },
+      { "method": "POST", "path": "/tasks/{task_id}/revoke?item=", "responses": { "200": "{revoked:true}" } }
+    ]
+  },
+  "x-error-envelope": "Shape A {detail:{code,message}} + additive {ok:false, error:{code,message}} (BE-E/01B). Run-message fail giu nguyen {ok:false, error:CODE-string} (khong ep object de khong vo FE cu).",
+  "x-readiness": "14/14 EP live. Auth: none (localhost-only, P0 van hanh). Permission: grant/revoke RAM-only, mat sau restart.",
+  "x-idempotency-rule": "Submit: request_id (fingerprint). run-message: moi call tao task msg-<uuid> moi (khong luy dang) — FE chong double-submit phia client."
+}

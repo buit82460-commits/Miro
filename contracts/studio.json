@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/studio.json",
+  "title": "Studio — 31 EP pipeline",
+  "description": "Source of truth: apps/backend/src/miro/routers/studio.py (prefix /studio) + studio/handlers.py. Moi mutation mang expected_revision (None = khong check); lech revision -> 409 hoac 422 tuy handler. Loi qua _err(): HTTPException {detail:str} + envelope additive {ok:false,error:{code,message}}.",
+  "type": "object",
+  "definitions": {
+    "Revisioned": {
+      "type": "object",
+      "required": ["video_id", "request_id"],
+      "properties": {
+        "video_id": { "type": "string", "minLength": 1, "description": "== project id phia /projects compat." },
+        "request_id": { "type": "string", "minLength": 1 },
+        "expected_revision": { "type": ["integer", "null"], "description": "None = skip check; so = phai khop revision hien tai." }
+      }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "GET", "path": "/studio/resolve?source=", "responses": { "200": "resolve_media_url {ok:true,...}", "422": "unresolvable source" } },
+      { "method": "GET", "path": "/studio/platform?source=", "responses": { "200": "{platform, facebook_id}" } },
+      { "method": "POST", "path": "/studio/download", "body": "DownloadIn{source, request_id, src_lang='auto', expected_revision?}", "responses": { "200": "do_download", "4xx": "envelope" } },
+      { "method": "POST", "path": "/studio/translate", "body": "TranslateIn{video_id, request_id, src_lang, tgt_lang='vi', default_voice?, expected_revision?}", "responses": { "200": "translate" } },
+      { "method": "POST", "path": "/studio/subtitles/save", "body": "SaveSubsIn{video_id, request_id, rows[], expected_revision?}", "responses": { "200": "save_segments" } },
+      { "method": "GET", "path": "/studio/subtitles/{video_id}", "responses": { "200": "{video_id, segments}", "404": "envelope" } },
+      { "method": "POST", "path": "/studio/render", "body": "RenderIn{video_id, request_id, default_voice?, burn_subtitles=false, overlays?, expected_revision?}", "responses": { "200": "tts_mix_render" } },
+      { "method": "POST", "path": "/studio/render/final", "body": "RenderIn", "responses": { "200": "do_final_render" } },
+      { "method": "POST", "path": "/studio/overlay", "body": "OverlayIn{video_id, request_id, overlay{}, expected_revision?}", "responses": { "200": "add_overlay", "422": "overlay invalid" } },
+      { "method": "POST", "path": "/studio/revoice", "body": "RevoiceIn{video_id, request_id, seg_id, voice, expected_revision?}", "responses": { "200": "revoice" } },
+      { "method": "POST", "path": "/studio/plan", "body": "PlanIn{video_id, request_id, instruction(1..4000), expected_revision?}", "responses": { "200": "editor_plan", "422": "bad instruction" } },
+      { "method": "POST", "path": "/studio/editor/render", "body": "EditorRenderIn{video_id, request_id, plan{}, preview=true, expected_revision?}", "responses": { "200": "editor_render" } },
+      { "method": "POST", "path": "/studio/editor/restore", "body": "SimpleIn{video_id, request_id, expected_revision?}", "responses": { "200": "editor_restore" } },
+      { "method": "POST", "path": "/studio/cancel", "body": "SimpleIn", "responses": { "200": "cancel_pipeline (khong raise)" } },
+      { "method": "POST", "path": "/studio/submit", "body": "SubmitIn{video_id, request_id, title='', description='', tags='', expected_revision?}", "responses": { "200": "submit_studio (queue duyet)" } },
+      { "method": "POST", "path": "/studio/handoff", "body": "HandoffIn = SubmitIn + {transcript='', language='vi'}", "responses": { "200": "handoff", "422": "bad payload" } },
+      { "method": "GET", "path": "/studio/project/{video_id}", "responses": { "200": "project view + segments + revision", "404": "khong thay project + envelope" } },
+      { "method": "GET", "path": "/studio/media/{video_id}", "responses": { "200": "{video_id, output}", "404": "chua co media + envelope" } },
+      { "method": "POST", "path": "/studio/timeline/op", "body": "TimelineOpIn{video_id, request_id, op{}, expected_revision?}", "responses": { "200": "timeline_op", "422": "bad op" } },
+      { "method": "POST", "path": "/studio/timeline/undo", "body": "SimpleIn", "responses": { "200": "timeline_undo", "422": "nothing to undo" } },
+      { "method": "POST", "path": "/studio/timeline/redo", "body": "SimpleIn", "responses": { "200": "timeline_redo", "422": "nothing to redo" } },
+      { "method": "POST", "path": "/studio/captions/import", "body": "CaptionsImportIn{video_id, request_id, srt_text(1+), expected_revision?}", "responses": { "200": "import_captions", "422": "bad srt" } },
+      { "method": "GET", "path": "/studio/captions/export/{video_id}", "responses": { "200": "export_captions (srt)", "404": "envelope" } },
+      { "method": "POST", "path": "/studio/audiofx/preview", "body": "AudioFxIn{video_id, request_id, effect, params={}, expected_revision?}", "responses": { "200": "audio_fx_preview", "422": "bad effect" } },
+      { "method": "POST", "path": "/studio/canvas/set", "body": "CanvasSetIn{video_id, request_id, preset_or_wh='16:9', background='black', expected_revision?}", "responses": { "200": "canvas_set", "422": "bad canvas" } },
+      { "method": "POST", "path": "/studio/export/plan", "body": "ExportPlanIn{video_id, request_id, export={}, preview=false, expected_revision?}", "responses": { "200": "export_plan", "422": "bad export cfg" } },
+      { "method": "POST", "path": "/studio/beat", "body": "SimpleIn", "responses": { "200": "beat", "422": "no audio" } },
+      { "method": "POST", "path": "/studio/separate", "body": "SimpleIn", "responses": { "200": "separate (stems, local-only)" } },
+      { "method": "POST", "path": "/studio/track", "body": "TrackIn{video_id, request_id, roi={}, expected_revision?}", "responses": { "200": "track", "422": "bad roi" } },
+      { "method": "POST", "path": "/studio/export/ladder", "body": "LadderIn{video_id, request_id, rungs=['480p','720p','1080p'], expected_revision?}", "responses": { "200": "export_ladder", "422": "bad rungs" } },
+      { "method": "POST", "path": "/studio/preview/live", "body": "SimpleIn", "responses": { "200": "realtime_preview" } }
+    ]
+  },
+  "x-error-envelope": "Tat ca loi HTTP: legacy detail (str) + additive {ok:false, error:{code,message}}.",
+  "x-readiness": "31/31 EP mounted. Auth: none (localhost-only). Media gate: media_intel sole adapter; VLM/generation tra phi can approval.",
+  "x-idempotency-rule": "Khong co khoa luy dang server-side ngoai pipeline cache/idempotency.json (BE so huu). FE truyen request_id duy nhat moi lan bam; retry sau loi mang nen doi GET project truoc khi POST lai."
+}
