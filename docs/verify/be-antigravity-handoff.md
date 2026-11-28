@@ -91,9 +91,124 @@ Luật: BE additive-only, giữ nguyên status; FE đọc `error.code`, không s
 | Studio/projects | pipeline `idempotency.json` (BE sở hữu) + FE `request_id` duy nhất mỗi lần bấm | mọi mutation `expected_revision` (None = skip) | replay/cache | 409 hoặc 422 tùy handler — đọc `error.code` |
 | Schedule day-plan | single-writer `scheduling/store.py` | boot-load + ensure/PUT dual-writer (P1, chưa lock) | — | last-writer-wins (ghi nhận, không che) |
 
-## 9. Backend readiness (Antigravity đọc 1 bảng)
+## 9. Action mapping — FE action → BE operation (Wave 03, BE-E3)
 
-- 88/88 EP mounted (92 routes gồm docs/redoc/openapi/oauth2-redirect). Contract tests 11/11.
+Quy ước chung mọi dòng: base `http://127.0.0.1:8770` (server-side), browser qua
+`/api/*` (C9); zero-auth localhost-only (C3-trên); lỗi đọc `error.code`, không suy
+từ status (F-RVW-03); `request_id` studio/tasks pattern `^[A-Za-z0-9_-]{1,80}$`
+(F-RVW-02 — id lạ → 422 sớm, fail-closed).
+
+### 10.1 Tasks-NL (prefix `/tasks`, 14 EP)
+
+| FE action | Method + path | Request / Response | Permission · Approval · Revision · Idempotency | Readiness |
+|---|---|---|---|---|
+| Tạo task NL | `POST /tasks` | `{request_id, message, videos[1..20], use_ai?, handoff?, tags?, language?}` → task `{id, status}` | approval theo scope khi duyệt; `request_id` fingerprint → trùng 409 | GO |
+| Liệt kê / task mới nhất | `GET /tasks?limit=20`, `GET /tasks/recent?limit=20` | query `limit` → list | read-only, không approval | GO |
+| Trạng thái runtime | `GET /tasks/runtime/status` | → `{workers, dry_run}` | read-only; `dry_run=true` → UI badge DRAFT (WRITE-disabled) | GO |
+| Chi tiết task | `GET /tasks/{task_id}` | → task + progress | read-only | GO |
+| Gửi lệnh NL vào task | `POST /tasks/run-message` `{message, tab_id:int!}` | fail = HTTP 200 `{ok:false, error:STRING, task_id}` (LUÔN có task_id để poll); chỉ thiếu/sai `tab_id` → 400 `{ok:false, error:TAB_INVALID\|BAD_MESSAGE}` không task_id | KHÔNG lũy đẳng (mỗi call 1 task `msg-<uuid>`); FE chống double-submit client-side | GO (branch theo `error` string — §7) |
+| Duyệt step | `POST /tasks/{task_id}/approve?item=&scope=edit&revision=1` | → 409 envelope khi sai scope/revision | bind `(scope, revision)`; sai → 409 `APPROVAL_*` | GO |
+| Thu hồi duyệt | `POST /tasks/{task_id}/revoke?item=` | → ok/409 `APPROVAL_NOT_FOUND` (F-RVW-03 giữ 409) | approval nội bộ | GO |
+| Events/poll | `GET /tasks/{task_id}/events?limit=200&after=0` | `limit` clamp 1..1000, `after` = seq exclusive; không param → full list | read-only | GO (poll mới `?limit=50&after=<last_seq>` — §6) |
+| Stop / chờ stop / resume / restart / worker-stopped | `POST /tasks/{task_id}/{stop\|wait-stop\|resume\|restart\|worker-stopped}` | `wait-stop` nhận `grace_seconds?` → ok/timeout | worker lifecycle, không approval ngoài | GO |
+
+### 10.2 Threads (prefix `/threads`, 5 EP)
+
+| FE action | Method + path | Request / Response | Permission · Approval · Revision · Idempotency | Readiness |
+|---|---|---|---|---|
+| Chuẩn bị bài | `POST /threads/prepare` `{…}` | → `{render_id, …}` | `request_id` lũy đẳng → 201 replay | GO |
+| Duyệt bài | `POST /threads/approve` `{publication_id, revision, …}` | → approval bound | approval bind `(publication_id, revision)`; lệch → 409 | GO |
+| Đăng (dry-run mặc định) | `POST /threads/publish` `{channel:string free-form, …, allow_post=false}` | → `{posted_fake,…}` khi dry-run; Post thật chỉ khi `allow_post=true` + WRITE wired | key `(publication_id, attempt_id)` → trùng 201 replayed; `revision` bound | **BLOCKED production** (WRITE-disabled — §4); GO cho dry-run/DRAFT UI |
+| Đối soát remote | `POST /threads/reconcile` `{publication_id, remote_id?, …}` | → `remote_id` non-null = bằng chứng đăng thật duy nhất | reconcile-only, không tạo bài | GO (claim "đã đăng" ⇔ `remote_id` non-null) |
+| Lịch sử | `GET /threads/history?publication_id=&render_id=` | → attempts journal (truth threads — §5 SPLIT) | read-only | GO |
+
+### 10.3 Studio (prefix `/studio`, 31 EP — đủ điều kiện từ BE-D2)
+
+F-RVW-02 còn hiệu lực: mọi mutation mang `request_id` pattern
+`^[A-Za-z0-9_-]{1,80}$`; id legacy (space/unicode/dot) → 422 sớm thay vì 409 muộn.
+Antigravity sanitize `request_id` ở BFF trước khi forward.
+
+| FE action | Method + path | Ghi chú req/resp | Readiness |
+|---|---|---|---|
+| Pipeline submit | `POST /studio/submit` `SubmitIn{request_id,…}` | entry chính; `expected_revision` (None = skip) | CONDITIONAL (F-RVW-02 sanitize) |
+| Render / render final | `POST /studio/render`, `POST /studio/render/final` `RenderIn{request_id,…}` | replay/cache theo `request_id` | CONDITIONAL |
+| Editor render / restore | `POST /studio/editor/render`, `POST /studio/editor/restore` | như trên | CONDITIONAL |
+| Plan / export plan / export ladder | `POST /studio/plan`, `POST /studio/export/plan`, `POST /studio/export/ladder` | read-ish builders, vẫn mang `request_id` | CONDITIONAL |
+| Timeline op / undo / redo | `POST /studio/timeline/op`, `…/undo`, `…/redo` `SimpleIn{request_id}` | undo/redo theo `video_id` | CONDITIONAL |
+| Track / overlay / canvas set | `POST /studio/track`, `POST /studio/overlay`, `POST /studio/canvas/set` | mutation canvas | CONDITIONAL |
+| Captions import / export / save / get | `POST /studio/captions/import`, `GET /studio/captions/export/{video_id}`, `POST /studio/subtitles/save`, `GET /studio/subtitles/{video_id}` | export/get read-only → GO; import/save CONDITIONAL | GO / CONDITIONAL |
+| Translate / revoice / beat / separate / audiofx preview | `POST /studio/translate`, `/revoice`, `/beat`, `/separate`, `/audiofx/preview` | media-heavy; STT/VLM/generation cần approval PART L(2) — giữ BLOCKED/DENIED tới khi user duyệt | **BLOCKED** (chờ user H1/H2/H4) hoặc GO nếu handler local-only đã wire — đối chiếu `media_intel` adapter |
+| Download | `POST /studio/download` `DownloadIn` | egress policy H4 — cần user duyệt | **BLOCKED** (H4) |
+| Handoff | `POST /studio/handoff` `HandoffIn` | chuyển pipeline → task | CONDITIONAL |
+| Preview live / cancel | `POST /studio/preview/live`, `POST /studio/cancel` | preview read-ish; cancel lifecycle | GO (preview) / GO (cancel) |
+| Media / project / platform / resolve | `GET /studio/media/{video_id}`, `GET /studio/project/{video_id}`, `GET /studio/platform?source=`, `GET /studio/resolve?source=` | read-only resolvers | GO |
+
+### 10.4 Renders / Publications (compat + singleton)
+
+| FE action | Method + path | Ghi chú | Readiness |
+|---|---|---|---|
+| Tạo render | `POST /renders` `{request_id,…}` → 201 replay / 409 + `existing_render_id` | key `request_id`, rule `expected_revision` vs project | GO |
+| Đọc render | `GET /renders/{render_id}` | singleton truth (§5) | GO |
+| Đăng đa kênh | `POST /publications` `{channel non-empty,…}` | channel free-form, BFF enum gate (C3) | **BLOCKED production** (như threads publish); GO dry-run |
+| Lịch sử publication | `GET /publications/{publication_id}` → attempts | singleton view | GO |
+
+### 10.5 Connections (prefix `/connections`, 10 EP)
+
+| FE action | Method + path | Ghi chú | Readiness |
+|---|---|---|---|
+| CRUD accounts | `POST /connections/accounts`, `GET /connections/accounts?platform=&status=`, `GET /connections/accounts/{id}` | guard 404/400 | GO |
+| Verify / reconnect / pause / revoke / default | `POST /connections/accounts/{id}/{verify\|reconnect\|pause\|revoke\|default}` | `verify` cần `VerifyEvidence`; `reconnect` cần body | GO (verify thật) |
+| Default theo platform | `GET /connections/defaults/{platform}` | read-only | GO |
+| Mock verify-tab | `POST /connections/mock/verify-tab` | **test-only, không production** | **BLOCKED production** |
+
+### 10.6 Platforms / Research / Schedule / Projects / Desktop / Health
+
+| FE action | Method + path | Ghi chú | Readiness |
+|---|---|---|---|
+| Platforms list/upsert/history | `GET/POST /platforms`, `GET /platforms/history` | `_persist` nuốt OSError (P1) — UI không assume persist chắc chắn | GO |
+| Rollback / clone / capability patch | `POST /platforms/rollback`, `POST /platforms/{id}/clone`, `PATCH /platforms/{id}/capabilities/{cap}` | versioned | GO |
+| Research 6 ops | `POST /research/{search\|read\|video\|channel\|compare\|to-project}` | contract `contracts/research.json` (BE-E2) | GO |
+| Day-plan đọc/cập nhật/ensure | `GET /schedule/day-plan`, `PATCH /schedule/day-plan/status`, `POST /schedule/ensure` | single-writer P1 — last-writer-wins, hiển thị không che | GO |
+| Projects compat (5 EP) | `GET /projects/{id}`, `POST /projects/{id}/{approve\|operations\|renders}`, `PUT /projects/{id}/subtitles/{clip}` | `project id == studio video_id`; revision như studio | CONDITIONAL (F-RVW-02) |
+| Desktop Notepad pilot (3 EP) | `POST /desktop/{init\|act\|transfer}` | fail-closed 503 `CLI_UNAVAILABLE` / 409 `STALE_EPOCH`; chỉ Notepad pilot | CONDITIONAL (pilot-only) |
+| Health probe | `GET /health` → `{status}` | readiness probe, không contract riêng | GO |
+
+## 10. Capability readiness matrix (Wave 03 — đếm live routes 2026-11-28)
+
+Live: **92 routes = 88 EP + 4 docs** (`/docs`, `/docs/oauth2-redirect`,
+`/openapi.json`, `/redoc`). OpenAPI `/openapi.json` phản ánh đủ 85 API paths
+(lệch duy nhất do normalize `{account_id}` vs `{account_id:path}` + 4 docs routes
+không nằm trong `paths` — **không snapshot chết**, verify BE-E3).
+
+`agent` router rỗng, không mount — không gọi. Mọi EP: mounted ✓, schema ✓ (Pydantic
+hoặc dict-documented), validation tại boundary ✓, error envelope
+`{ok:false, error:{code,message}}` + legacy `detail` byte-identical ✓, permission
+zero-auth localhost-only ✓ (WRITE fail-closed).
+
+| Domain | EP | mounted | schema | validation | error | permission | readiness | blockers |
+|---|---|---|---|---|---|---|---|---|
+| tasks | 14 | ✅ | ✅ | ✅ boundary | ✅ F-RVW-03 doc | localhost | GO | run-message 200-fail: FE branch theo `error` string |
+| threads | 5 | ✅ | ✅ | ✅ | ✅ | approval-bound | GO dry-run / **BLOCKED prod-post** | WRITE-disabled; SPLIT history truth ở threads |
+| studio | 31 | ✅ | ✅ | ✅ `request_id` pattern | ✅ | localhost | CONDITIONAL (F-RVW-02) / **BLOCKED** media-egress | sanitize `request_id` ở BFF; H1/H2/H4 chờ user (PART L.2) |
+| renders/publications | 4 | ✅ | ✅ | ✅ | ✅ | localhost | GO / **BLOCKED prod-post** | SPLIT unify chờ BE-B-001 AMBER-2 |
+| connections | 10 | ✅ | ✅ | ✅ 404/400 guard | ✅ | localhost | GO / **BLOCKED** mock-tab prod | mock verify-tab test-only |
+| platforms | 6 | ✅ | ✅ | ✅ | ✅ | localhost | GO | `_persist` nuốt OSError (P1) |
+| projects compat | 5 | ✅ | ✅ | ✅ | ✅ | localhost | CONDITIONAL (F-RVW-02) | `id == studio video_id` |
+| research | 6 | ✅ | ✅ | ✅ | ✅ | localhost | GO | — |
+| schedule | 3 | ✅ | ✅ | ✅ | ✅ | localhost | GO | single-writer P1 last-writer-wins |
+| desktop | 3 | ✅ | ✅ | ✅ fail-closed | ✅ | localhost | CONDITIONAL pilot-only | chỉ Notepad; 503/409 fail-closed |
+| health | 1 | ✅ | ✅ | n/a | n/a | none | GO | — |
+| **Tổng** | **88** | **88/88** | ✅ | ✅ | ✅ | — | **GO-read 49 · CONDITIONAL-write 39 · BLOCKED-prod 5** | xem §8 + §9 |
+
+\* Phân loại action-level (1 EP có thể vừa GO read vừa CONDITIONAL/BLOCKED write):
+GO-read 49 (tasks 14 + threads 4 + renders/pub read 2 + connections 9 + platforms 6 +
+research 6 + schedule 3 + studio read 4 + desktop 0 + health 1);
+CONDITIONAL-write 39 (studio mutations 27 + projects 5 + desktop 3 + threads publish dry-run +
+publications dry-run + tasks submit/approve/revoke);
+BLOCKED-production 5 (threads publish prod, publications prod, studio download egress,
+studio translate/revoice/beat/separate/audiofx khi cần model/egress, connections mock-tab).
+
+## 11. Backend readiness — bản tóm tắt 1 bảng (giữ từ BE-E2, vẫn đúng Wave 03)
 - Blockers mở (không quảng cáo Post production): WRITE-disabled (P0), SPLIT chưa unify runtime (P0),
   zero-auth (P0 vận hành), C3 enum + C9 base-url (quyết ở BFF — file này).
 - Error contract: `detail` legacy byte-identical + additive `{ok:false, error:{code,message}}`;
