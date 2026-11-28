@@ -723,6 +723,15 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
             {/* Conversation Timeline Stream */}
             <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+              {/* Demo Mode banner: timeline KANS-377 là kịch bản mẫu, chưa phải execution thật */}
+              <div
+                role="note"
+                className="px-3 py-2 rounded-xl bg-[var(--sem-warning-bg)] border border-[var(--sem-warning-border)] text-[12px] text-[var(--sem-warning-fg)]"
+              >
+                Chế độ Demo — hội thoại KANS 377 là kịch bản mẫu (fixture local). Backend chưa có
+                Conversation API nên timeline chưa phản ánh execution thật. Runtime thật (BE
+                online/offline, platforms, tasks) hiển thị ở banner phía trên.
+              </div>
               {/* Epistemic & No Private Chain-of-Thought Notice */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] text-[11.5px] text-[var(--ds-ink-secondary)]">
                 <div className="flex items-center gap-2">
