@@ -1,5 +1,6 @@
 """Capability router: chon tool theo nang luc, khong phai theo ten cung.
 
+keyword-prototype: chi regex keyword tieng Viet (khong phai planner/LLM).
 Port gon tu JARVIS app/router/decision.py: enum dong + fail-closed.
 Khong goi LLM o day — router map message -> capability -> tool cu the.
 """

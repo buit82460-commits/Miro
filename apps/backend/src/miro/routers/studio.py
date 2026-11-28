@@ -34,14 +34,14 @@ def _err(exc: Exception, fallback: int = 409):
 
 class DownloadIn(BaseModel):
     source: str = Field(min_length=1)
-    request_id: str = Field(min_length=1, max_length=80)
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$", min_length=1, max_length=80)
     src_lang: str = "auto"
     expected_revision: int | None = None
 
 
 class TranslateIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     src_lang: str = "auto"
     tgt_lang: str = "vi"
     default_voice: str | None = None
@@ -50,14 +50,14 @@ class TranslateIn(BaseModel):
 
 class SaveSubsIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     rows: list = Field(default_factory=list)
     expected_revision: int | None = None
 
 
 class RenderIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     default_voice: str | None = None
     burn_subtitles: bool = False
     overlays: list | None = None
@@ -66,21 +66,21 @@ class RenderIn(BaseModel):
 
 class OverlayIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     overlay: dict
     expected_revision: int | None = None
 
 
 class PlanIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     instruction: str = Field(min_length=1, max_length=4000)
     expected_revision: int | None = None
 
 
 class EditorRenderIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     plan: dict
     preview: bool = True
     expected_revision: int | None = None
@@ -88,13 +88,13 @@ class EditorRenderIn(BaseModel):
 
 class SimpleIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     expected_revision: int | None = None
 
 
 class SubmitIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     title: str = ""
     description: str = ""
     tags: str = ""
@@ -108,7 +108,7 @@ class HandoffIn(SubmitIn):
 
 class RevoiceIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     seg_id: int
     voice: str
     expected_revision: int | None = None
@@ -116,21 +116,21 @@ class RevoiceIn(BaseModel):
 
 class TimelineOpIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     op: dict
     expected_revision: int | None = None
 
 
 class CaptionsImportIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     srt_text: str = Field(min_length=1)
     expected_revision: int | None = None
 
 
 class AudioFxIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     effect: str = Field(min_length=1)
     params: dict = Field(default_factory=dict)
     expected_revision: int | None = None
@@ -138,7 +138,7 @@ class AudioFxIn(BaseModel):
 
 class CanvasSetIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     preset_or_wh: Any = "16:9"
     background: str = "black"
     expected_revision: int | None = None
@@ -146,7 +146,7 @@ class CanvasSetIn(BaseModel):
 
 class ExportPlanIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     export: dict = Field(default_factory=dict)
     preview: bool = False
     expected_revision: int | None = None
@@ -423,7 +423,7 @@ def export_plan(body: ExportPlanIn):
 
 class TrackIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     roi: dict = Field(default_factory=dict)
     expected_revision: int | None = None
 
@@ -458,7 +458,7 @@ def track(body: TrackIn):
 
 class LadderIn(BaseModel):
     video_id: str
-    request_id: str
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     rungs: list = Field(default_factory=lambda: ["480p", "720p", "1080p"])
     expected_revision: int | None = None
 

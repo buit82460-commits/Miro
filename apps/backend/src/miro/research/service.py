@@ -24,7 +24,7 @@ from .providers import ResearchProvider
 
 
 class NullProvider:
-    """Default provider: no network, honest empty results."""
+    """NullProvider (default backend): no network, honest empty results."""
 
     def search(self, query: str, limit: int) -> list[dict[str, Any]]:
         return []

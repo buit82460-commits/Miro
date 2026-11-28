@@ -26,10 +26,12 @@ Legacy source & mapping (vong 1, Checker verify-publisher.md):
 - Cai tien co chu y duy nhat: claim_attempt dung O_CREAT|O_EXCL dong TOCTOU
   cua legacy check-then-act (da khai bao, co test 2-thread).
 
-Scope cam (ghi ro theo Checker muc 7):
-- Media attach bytes: OUT-OF-SCOPE — Intent co media_sha256/media_path thi
-  publish() tu choi FAILED_BEFORE_POST (ma MEDIA_NOT_PORTED), khong bao gio
-  post "chay" khi chua gate video.
+Scope cam (ghi ro theo Checker muc 7 + _media_gate hien tai):
+- Media attach bytes: OUT-OF-SCOPE — Intent co media_sha256/media_path NHUNG
+  khong co file that resolve duoc thi publish() tu choi FAILED_BEFORE_POST
+  (ma MEDIA_UNVERIFIED), khong bao gio post "chay" khi chua gate video.
+  Neu media_path tro toi file that (media_for + check_video pass) thi gate mo
+  duong media that (browser attach bytes luc submit).
 - Browser that (CDP/Profile 20/tab lease): OUT-OF-SCOPE — browser inject
   phai tuan thu contract verify actor; khong co browser that trong Miro.
 """
