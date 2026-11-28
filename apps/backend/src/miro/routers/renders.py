@@ -8,17 +8,31 @@ khac noi dung -> 409.
 from fastapi import APIRouter, HTTPException, status
 
 from miro.models import ConflictDetail, RenderRequest, RenderResponse
-from miro.storage.registry import RenderStore
+from miro.storage.registry import RenderStore, canonical_render_path
 
 router = APIRouter(prefix="/renders", tags=["renders"])
 
-_store = RenderStore()
+_store: RenderStore | None = None
+
+
+def _get_store() -> RenderStore:
+    """Fallback lazy-init canonical cho test cũ (inject qua main thay thế)."""
+    global _store
+    if _store is None:
+        _store = RenderStore(canonical_render_path())
+    return _store
+
+
+def set_store(store: RenderStore) -> None:
+    """Inject từ main._init_threads_state (1 nơi init)."""
+    global _store
+    _store = store
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=RenderResponse)
 def create_render(body: RenderRequest) -> RenderResponse:
     try:
-        res, _ = _store.create(body.request_id, body.project_id,
+        res, _ = _get_store().create(body.request_id, body.project_id,
                                body.expected_revision, body.content_hash,
                                dict(body.spec or {}))
     except KeyError as exc:
@@ -34,7 +48,7 @@ def create_render(body: RenderRequest) -> RenderResponse:
 
 @router.get("/{render_id}", response_model=RenderResponse)
 def get_render(render_id: str) -> RenderResponse:
-    found = _store.get(render_id)
+    found = _get_store().get(render_id)
     if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     return RenderResponse(**found)

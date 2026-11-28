@@ -7,7 +7,7 @@ Khoa luy dang = cap (publication_id, attempt_id), store SQLite persistent
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from miro.storage.registry import PublicationStore
+from miro.storage.registry import PublicationStore, canonical_pub_path
 
 router = APIRouter(prefix="/publications", tags=["publisher"])
 
@@ -29,19 +29,33 @@ class PublishResponse(BaseModel):
     remote_id: str | None = None
 
 
-_store = PublicationStore()
+_store: PublicationStore | None = None
+
+
+def _get_store() -> PublicationStore:
+    """Fallback lazy-init canonical cho test cũ (inject qua main thay thế)."""
+    global _store
+    if _store is None:
+        _store = PublicationStore(canonical_pub_path())
+    return _store
+
+
+def set_store(store: PublicationStore) -> None:
+    """Inject từ main._init_threads_state (1 nơi init)."""
+    global _store
+    _store = store
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=PublishResponse)
 def publish(body: PublishRequest) -> PublishResponse:
-    res, _ = _store.publish(body.publication_id, body.attempt_id,
+    res, _ = _get_store().publish(body.publication_id, body.attempt_id,
                             body.render_id, body.channel)
     return PublishResponse(**res)
 
 
 @router.get("/{publication_id}", response_model=list[PublishResponse])
 def get_publication(publication_id: str) -> list[PublishResponse]:
-    items = _store.list_by_publication(publication_id)
+    items = _get_store().list_by_publication(publication_id)
     if not items:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not found")
     return [PublishResponse(**i) for i in items]

@@ -39,14 +39,33 @@ def _state_path() -> Path:
     return root / "platforms-registry.json"
 
 
+_PERSIST_FAILURES: int = 0
+
+
+def _note_persist_failure(where: str, exc: BaseException) -> None:
+    """BE-B-001 GREEN: log warning + dem metric thay vi pass am tham."""
+    global _PERSIST_FAILURES
+    _PERSIST_FAILURES += 1
+    try:
+        import logging as _logging
+        _logging.getLogger("miro.platforms.store").warning(
+            "persist failed (%s): %s (failures=%d)", where, exc, _PERSIST_FAILURES)
+    except Exception:
+        pass
+
+
+def persist_failures() -> int:
+    return _PERSIST_FAILURES
+
+
 def _persist() -> None:
     try:
         _state_path().write_text(
             json.dumps({"live": _LIVE, "history": _HISTORY}, ensure_ascii=False),
             encoding="utf-8",
         )
-    except OSError:
-        pass
+    except OSError as exc:
+        _note_persist_failure("platforms", exc)
 
 
 def _load() -> None:

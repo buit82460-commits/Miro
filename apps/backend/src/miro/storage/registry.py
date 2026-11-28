@@ -18,6 +18,36 @@ def _db_path(name: str) -> Path:
     return root / name
 
 
+# BE-B-001: canonical unified files (threads flow giữ truth lớn nhất).
+CANONICAL_RENDER_DB = "threads-renders.db"
+CANONICAL_PUB_DB = "threads-publications.db"
+LEGACY_RENDER_DB = "renders.db"
+LEGACY_PUB_DB = "publications.db"
+# Migration chi chay khi flag explicit MIRO_BE_MIGRATE_STORES=1
+# hoac goi ham explicit; default startup KHONG dung legacy files.
+MIGRATE_ENV_FLAG = "MIRO_BE_MIGRATE_STORES"
+
+
+def _open_db(path: Path, schema: str) -> sqlite3.Connection:
+    """Mở SQLite với timeout + WAL (mẫu browser/lease_store.py:43-59)."""
+    db = sqlite3.connect(str(path), timeout=5.0, check_same_thread=False)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA busy_timeout=5000")
+    db.executescript(schema)
+    db.commit()
+    return db
+
+
+def canonical_render_path(var_dir: str | Path | None = None) -> Path:
+    root = Path(var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    return root / CANONICAL_RENDER_DB
+
+
+def canonical_pub_path(var_dir: str | Path | None = None) -> Path:
+    root = Path(var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    return root / CANONICAL_PUB_DB
+
+
 class RenderStore:
     """request_id PK, render_id deterministic rnd_<request_id>."""
 
@@ -35,12 +65,9 @@ class RenderStore:
     """
 
     def __init__(self, path: Path | None = None):
-        self.path = Path(path) if path else _db_path("renders.db")
+        self.path = Path(path) if path else canonical_render_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(str(self.path), check_same_thread=False)
-        db.executescript(self.SCHEMA)
-        db.commit()
-        self._db = db
+        self._db = _open_db(self.path, self.SCHEMA)
 
     def create(self, request_id: str, project_id: str, expected_revision: int,
                content_hash: str, spec: dict) -> tuple[dict, bool]:
@@ -69,6 +96,12 @@ class RenderStore:
             return None
         return {"render_id": row[0], "status": row[1], "replayed": False}
 
+    def close(self) -> None:
+        try:
+            self._db.close()
+        except Exception:
+            pass
+
 
 class PublicationStore:
     """Khoa luy dang = cap (publication_id, attempt_id)."""
@@ -86,12 +119,9 @@ class PublicationStore:
     """
 
     def __init__(self, path: Path | None = None):
-        self.path = Path(path) if path else _db_path("publications.db")
+        self.path = Path(path) if path else canonical_pub_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        db = sqlite3.connect(str(self.path), check_same_thread=False)
-        db.executescript(self.SCHEMA)
-        db.commit()
-        self._db = db
+        self._db = _open_db(self.path, self.SCHEMA)
 
     def publish(self, publication_id: str, attempt_id: str,
                 render_id: str, channel: str) -> tuple[dict, bool]:
@@ -117,3 +147,66 @@ class PublicationStore:
             (publication_id,)).fetchall()
         return [{"publication_id": r[0], "attempt_id": r[1],
                  "status": r[2], "replayed": False} for r in rows]
+
+    def close(self) -> None:
+        try:
+            self._db.close()
+        except Exception:
+            pass
+
+
+def maybe_migrate_legacy_stores(var_dir=None) -> dict:
+    """Migrate legacy->canonical bang INSERT OR IGNORE (khong DELETE legacy).
+
+    Chi chay khi env MIRO_BE_MIGRATE_STORES=1 (explicit). Tra dict
+    {"renders": n, "publications": n} so rows copy duoc.
+    """
+    import os as _os
+
+    if _os.environ.get(MIGRATE_ENV_FLAG) != "1":
+        return {"renders": 0, "publications": 0, "skipped": True}
+    root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    out = {"renders": 0, "publications": 0, "skipped": False}
+    legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
+    if legacy_r.exists() and legacy_r.resolve() != canon_r.resolve():
+        dst = RenderStore(canon_r)
+        try:
+            src = sqlite3.connect(str(legacy_r), timeout=5.0)
+            try:
+                rows = src.execute(
+                    "SELECT request_id, render_id, project_id, expected_revision,"
+                    " content_hash, spec_json, status, created_at FROM renders"
+                ).fetchall()
+            finally:
+                src.close()
+            for r in rows:
+                dst._db.execute(
+                    "INSERT OR IGNORE INTO renders(request_id, render_id,"
+                    " project_id, expected_revision, content_hash, spec_json,"
+                    " status, created_at) VALUES(?,?,?,?,?,?,?,?)", tuple(r))
+            dst._db.commit()
+            out["renders"] = len(rows)
+        finally:
+            dst.close()
+    legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
+    if legacy_p.exists() and legacy_p.resolve() != canon_p.resolve():
+        dst = PublicationStore(canon_p)
+        try:
+            src = sqlite3.connect(str(legacy_p), timeout=5.0)
+            try:
+                rows = src.execute(
+                    "SELECT publication_id, attempt_id, render_id, channel,"
+                    " status, created_at FROM publications"
+                ).fetchall()
+            finally:
+                src.close()
+            for r in rows:
+                dst._db.execute(
+                    "INSERT OR IGNORE INTO publications(publication_id,"
+                    " attempt_id, render_id, channel, status, created_at)"
+                    " VALUES(?,?,?,?,?,?)", tuple(r))
+            dst._db.commit()
+            out["publications"] = len(rows)
+        finally:
+            dst.close()
+    return out
