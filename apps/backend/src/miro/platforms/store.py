@@ -78,10 +78,15 @@ def _atomic_write_json(path: Path, payload: dict) -> None:
 
 def _persist() -> bool:
     """BE-B-002: atomic write + verify; True = da persist, False = that bai
-    (da log + dem metric; giu backward-compat no-raise cho caller cu)."""
+    (da log + dem metric; giu backward-compat no-raise cho caller cu).
+
+    MC-05: bat them TypeError/ValueError (json serialize) thanh metric +
+    warning, khong raise. Caller KHONG co success signal ngoai return False
+    -> phai poll persist_failures() de phat hien mat persist.
+    """
     try:
         _atomic_write_json(_state_path(), {"live": _LIVE, "history": _HISTORY})
-    except OSError as exc:
+    except (OSError, ValueError, TypeError) as exc:
         _note_persist_failure("platforms", exc)
         return False
     if not _verify():
@@ -118,10 +123,13 @@ _load()
 
 
 def reset() -> None:
-    """Ve seed ban dau (cho test). Xoa ca file persist."""
-    global _LIVE, _HISTORY
+    """Ve seed ban dau (cho test). Xoa ca file persist.
+
+    MC-05: reset zero ca metric persist-failures (khong chi xoa data)."""
+    global _LIVE, _HISTORY, _PERSIST_FAILURES
     _HISTORY = []
     _LIVE = {"version": REGISTRY_VERSION, "platforms": copy.deepcopy(PLATFORM_REGISTRY)}
+    _PERSIST_FAILURES = 0
     _persist()
 
 

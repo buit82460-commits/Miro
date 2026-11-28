@@ -193,7 +193,9 @@ class StudioHandlers:
             video_id, expected_revision, work)
 
     def tts_mix_render(self, video_id: str, request_id: str,
-                       expected_revision=None, default_voice: str | None = None) -> dict:
+                       expected_revision=None, default_voice: str | None = None,
+                       burn_subtitles: bool = False,
+                       overlays: list | None = None) -> dict:
         def work():
             source = self._source_of(video_id)
             proj = self.pipeline.load_project(video_id)
@@ -202,9 +204,14 @@ class StudioHandlers:
                 tgt_lang=proj.get("tgt_lang", "vi"),
                 default_voice=default_voice or proj.get("default_voice"),
                 steps=["tts", "sync", "mix", "render"])
-            return {"video_id": res["video_id"], "output": res.get("output"),
-                    "message": f"Hoan tat! File: {res.get('output')}",
-                    "steps_run": res["steps_run"]}
+            out = {"video_id": res["video_id"], "output": res.get("output"),
+                   "message": f"Hoan tat! File: {res.get('output')}",
+                   "steps_run": res["steps_run"]}
+            if burn_subtitles or overlays:
+                out["warning"] = (
+                    "burn_subtitles/overlays bi bo qua o /render; "
+                    "dung /render/final de burn/overlay.")
+            return out
 
         return self._run_idempotent(
             request_id, {"op": "tts_mix_render", "video_id": video_id,

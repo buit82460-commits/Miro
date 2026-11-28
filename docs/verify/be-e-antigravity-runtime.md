@@ -42,8 +42,10 @@ KHÔNG tồn tại: `MIRO_STT_MODEL_DIR` (proposal chưa implement; cache thật
   `GET /readyz` (checks: tasks_db, threads_base/attempts, optional_deps
   ffmpeg/ffprobe/yt-dlp non-fatal, bridge_wiring, media_sweep + `migration`
   additive non-fatal khi canonical trống + legacy còn records).
-- OpenAPI: `/openapi.json`, docs `/docs`, `/redoc` (FastAPI default, ~94 routes
-  fresh import incl. library 7).
+- OpenAPI: `/openapi.json`, docs `/docs`, `/redoc` (FastAPI default; MC-13 live-boot
+  2026-11-28 isolated TEMP: **104 route entries = 100 EP + 4 docs**
+  (`/openapi.json`, `/docs`, `/docs/oauth2-redirect`, `/redoc`) — verify = registry
+  test doc live routes moi lan chay, khong snapshot chet).
 - Không `/api` versioning — routers mount ở root (`main.py:150-162` + library).
 
 ## 4. FE config bắt buộc (BFF)

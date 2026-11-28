@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/desktop.json",
+  "title": "Desktop — Notepad pilot (epoch-gated)",
+  "description": "Source of truth: apps/backend/src/miro/routers/desktop.py (prefix /desktop, 3 EP) over miro/desktop/{gate,act,backend}. INTERNAL_ONLY pilot: chi Notepad; CLI loi -> fail-closed 503 CLI_UNAVAILABLE; STALE_EPOCH -> 409. ORPHAN (no FE consumer). Body bat buoc job_id (+ worker/worker_epoch cho act).",
+  "type": "object",
+  "definitions": {
+    "InitRequest": {
+      "type": "object",
+      "required": ["job_id"],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "holder": { "type": "string", "default": "A" },
+        "base_dir": { "type": ["string", "null"], "description": "override scratch; default var/desktop-jobs (honour MIRO_BE_DB_DIR)" }
+      },
+      "additionalProperties": false
+    },
+    "ActRequest": {
+      "type": "object",
+      "required": ["job_id", "worker", "doc"],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "worker": { "type": "string", "minLength": 1 },
+        "worker_epoch": { "type": "integer", "default": 0 },
+        "base_dir": { "type": ["string", "null"] },
+        "app": { "type": ["string", "null"], "default": "notepad" },
+        "window": { "type": ["string", "null"], "default": "Notepad" },
+        "doc": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "default": "read", "description": "read|write|append (UNKNOWN_ACTION -> 422)" },
+        "text": { "type": ["string", "null"] },
+        "control": { "type": "string", "default": "textfield" }
+      },
+      "additionalProperties": false
+    },
+    "TransferRequest": {
+      "type": "object",
+      "required": ["job_id", "new_holder"],
+      "properties": {
+        "job_id": { "type": "string", "minLength": 1 },
+        "new_holder": { "type": "string", "minLength": 1 },
+        "base_dir": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/desktop/init", "body": { "$ref": "#/definitions/InitRequest" }, "responses": { "200": "{job_id, epoch, holder, current_epoch}" } },
+      { "method": "POST", "path": "/desktop/act", "body": { "$ref": "#/definitions/ActRequest" }, "responses": { "200": "{ok, result}", "404": "job/doc khong ton tai + envelope", "409": "STALE_EPOCH_DENIED + envelope", "422": "WINDOW_NOT_FOUND|DOC_NOT_UNIQUE_STOP|FIND_DOC_FAILED|LIST_WINDOWS_FAILED|DOC_REQUIRED|TEXT_REQUIRED|UNKNOWN_ACTION + envelope", "503": "CLI_UNAVAILABLE fail-closed + envelope" } },
+      { "method": "POST", "path": "/desktop/transfer", "body": { "$ref": "#/definitions/TransferRequest" }, "responses": { "200": "{job_id, epoch, holder}", "404": "job khong ton tai + envelope" } }
+    ]
+  },
+  "x-error-envelope": "Loi HTTP: {detail: legacy} + additive {ok:false, error:{code,message}} qua handler main.py.",
+  "x-permission-errors": "F-RVW-03: 409 o day la STALE_EPOCH (holder cu) — KHONG phai permission denied. FE refetch current_epoch + retry voi epoch moi.",
+  "x-readiness": "3/3 EP live. Auth: none (localhost-only). CONDITIONAL pilot-only: chi Notepad; NOT_READY_FOR_FE (ORPHAN). test_desktop_m3 3 passed.",
+  "x-idempotency-rule": "init/transfer: bump epoch moi lan goi — KHONG luy dang. act: read idempotent; write/append tao receipt moi lan goi (khong replay-guard)."
+}

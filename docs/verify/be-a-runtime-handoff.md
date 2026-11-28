@@ -107,9 +107,23 @@ standalone gate could assert: import-clean `miro.main` →
   `GET /health /livez /readyz` → `POST /tasks` → restart → row persists
 (which is exactly what those three tests do).
 
-## 7. Open questions (for Main / BE owner)
+## 7. MC-16 memory-vs-file contract + crash-loss bound
 
-1. Is `/library` intentionally unmounted from `miro/main.py` (router exists,
+- Single-instance assumption: `RenderStore`/`PublicationStore` hold one
+  `sqlite3` connection each (`check_same_thread=False`, WAL,
+  `busy_timeout=5000`); `connections`/`platforms` stores keep the live
+  dict in memory + JSON file mirror. No cross-process lock — 2 BE
+  processes on one `MIRO_BE_DB_DIR` = last-writer-wins (documented
+  hazard; multi-instance enforcement is MD-06, not this batch).
+- fsync evidence (BE-B-002, predates this batch): `connections/store.py`
+  + `platforms/store.py` `_atomic_write_json` = tmp-unique + `flush` +
+  `os.fsync` + `os.replace` + unlink-on-fail; SQLite commits durable at
+  `commit()` return under WAL.
+- Crash-loss bound: at most the single in-flight batch (audit tail ≤1
+  batch); restart replays from the persisted file/DB (`reload()` keeps
+  in-memory on corrupt file rather than wiping state).
+
+## 8. Open questions (for Main / BE owner)1. Is `/library` intentionally unmounted from `miro/main.py` (router exists,
    no `include_router` line)?
 2. Should launcher `PORTS` (module-level `_env_int` at import time,
    `windows/miro.py:82-89`) re-read env per `start`, or is

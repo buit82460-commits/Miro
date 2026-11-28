@@ -223,7 +223,9 @@ def render(body: RenderIn):
     try:
         return _handlers.tts_mix_render(body.video_id, request_id=body.request_id,
                                         expected_revision=body.expected_revision,
-                                        default_voice=body.default_voice)
+                                        default_voice=body.default_voice,
+                                        burn_subtitles=body.burn_subtitles,
+                                        overlays=body.overlays)
     except Exception as exc:
         raise _err(exc)
 

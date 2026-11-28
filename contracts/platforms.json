@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/platforms.json",
+  "title": "Platforms registry — versioned metadata",
+  "description": "Source of truth: apps/backend/src/miro/routers/platforms.py (prefix /platforms, 6 EP) over miro/platforms/store.py. Moi mutation versioned (bump + history <=20); rollback khoi phuc LIVE snapshot. _persist nuot OSError (P1) — FE khong assume persist chac chan.",
+  "type": "object",
+  "definitions": {
+    "PlatformUpsert": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "default": "" },
+        "runtime": { "type": "string", "default": "" },
+        "accounts": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "entry_urls": { "type": "object", "default": {} },
+        "capabilities": { "type": "object", "default": {} }
+      },
+      "additionalProperties": false
+    },
+    "CloneRequest": {
+      "type": "object",
+      "properties": { "new_id": { "type": "string", "default": "" } }
+    },
+    "RollbackRequest": {
+      "type": "object",
+      "required": ["version"],
+      "properties": { "version": { "type": "integer", "minimum": 1 } }
+    },
+    "CapabilityPatch": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "runtime": { "type": "string" },
+        "input": { "type": "string" },
+        "output": { "type": "string" },
+        "evidence": { "type": "string" }
+      }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "GET", "path": "/platforms", "responses": { "200": "{platforms[], version}" } },
+      { "method": "GET", "path": "/platforms/history", "responses": { "200": "{history[{version}]} (<=20 entries)" } },
+      { "method": "POST", "path": "/platforms", "status": 201, "body": { "$ref": "#/definitions/PlatformUpsert" }, "responses": { "201": "platform snapshot (version bumped)", "400": "ValueError detail + envelope" } },
+      { "method": "POST", "path": "/platforms/{platform_id}/clone", "status": 201, "body": { "$ref": "#/definitions/CloneRequest" }, "responses": { "201": "cloned snapshot", "404": "platform not found + envelope" } },
+      { "method": "PATCH", "path": "/platforms/{platform_id}/capabilities/{capability}", "body": { "$ref": "#/definitions/CapabilityPatch" }, "responses": { "200": "patched snapshot", "400": "ValueError + envelope", "404": "platform not found + envelope" } },
+      { "method": "POST", "path": "/platforms/rollback", "body": { "$ref": "#/definitions/RollbackRequest" }, "responses": { "200": "restored LIVE snapshot", "404": "version not found + envelope" } }
+    ]
+  },
+  "x-error-envelope": "Loi HTTP: {detail: legacy} + additive {ok:false, error:{code,message}} qua handler main.py.",
+  "x-permission-errors": "F-RVW-03: router nay KHONG co PermissionError path (metadata-only). FE KHONG suy luan permission tu status o day.",
+  "x-readiness": "6/6 EP live. Auth: none (localhost-only). P1: _persist nuot OSError — UI khong assume persist chac chan.",
+  "x-idempotency-rule": "Upsert/clone/rollback khong luy dang theo request_id; clone trung new_id -> store tu choi (400/409 tuy store); rollback theo version number."
+}

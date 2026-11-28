@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/connections.json",
+  "title": "Connections — account registry + verify",
+  "description": "Source of truth: apps/backend/src/miro/connections/router.py (prefix /connections, 10 EP) + connections/{models,service}.py over miro/browser/errors.RegistryError. Credential CHI luu tham chieu (vault:/ref:/env:/keychain:/oauth:), khong plaintext. Verify that: dung account + dung tab (observed identity khop). /mock/verify-tab test-only, KHONG production.",
+  "type": "object",
+  "definitions": {
+    "AccountCreate": {
+      "type": "object",
+      "required": ["platform", "account_id", "credential_ref"],
+      "properties": {
+        "platform": { "type": "string", "minLength": 1 },
+        "account_id": { "type": "string", "minLength": 1 },
+        "display_name": { "type": "string", "default": "" },
+        "credential_ref": { "type": "string", "minLength": 1, "description": "tham chieu vault/ref/env/keychain/oauth — KHONG plaintext" },
+        "profile_binding_id": { "type": "string", "default": "" },
+        "browser_instance_id": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "VerifyEvidence": {
+      "type": "object",
+      "required": ["tab_id", "platform_id", "observed_account_id"],
+      "properties": {
+        "tab_id": { "type": "string", "minLength": 1 },
+        "platform_id": { "type": "string", "minLength": 1 },
+        "profile_binding_id": { "type": "string", "default": "" },
+        "observed_account_id": { "type": "string", "minLength": 1 },
+        "target_id": { "type": "string", "default": "" },
+        "browser_instance_id": { "type": "string", "default": "" },
+        "window_id": { "type": "string", "default": "" },
+        "observed_account_id_after": { "type": "string", "default": "" },
+        "profile_path": { "type": "string", "default": "" },
+        "profile_path_after": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "ReconnectRequest": {
+      "type": "object",
+      "required": ["evidence"],
+      "properties": {
+        "evidence": { "$ref": "#/definitions/VerifyEvidence" },
+        "credential_ref": { "type": "string", "default": "" }
+      }
+    },
+    "AccountOut": {
+      "type": "object",
+      "required": ["id", "platform", "account_id", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "platform": { "type": "string" },
+        "account_id": { "type": "string" },
+        "display_name": { "type": "string", "default": "" },
+        "credential_ref": { "type": ["string", "null"] },
+        "profile_binding_id": { "type": "string", "default": "" },
+        "browser_instance_id": { "type": "string", "default": "" },
+        "is_default": { "type": "boolean", "default": false },
+        "status": { "type": "string" },
+        "verified_at": { "type": ["number", "null"] },
+        "verified_target_id": { "type": "string", "default": "" },
+        "evidence_sha": { "type": "string", "default": "" }
+      }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "POST", "path": "/connections/accounts", "status": 201, "body": { "$ref": "#/definitions/AccountCreate" }, "responses": { "201": "AccountOut", "400": "RegistryError + envelope" } },
+      { "method": "GET", "path": "/connections/accounts?platform=&status=", "responses": { "200": "AccountOut[] (filter optional)" } },
+      { "method": "GET", "path": "/connections/accounts/{account_id}", "responses": { "200": "AccountOut", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "POST", "path": "/connections/accounts/{account_id}/verify", "body": { "$ref": "#/definitions/VerifyEvidence" }, "responses": { "200": "AccountOut (connected)", "400": "PROFILE_MISMATCH|ACCOUNT_MISMATCH + envelope", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "POST", "path": "/connections/accounts/{account_id}/pause", "responses": { "200": "AccountOut (paused)", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "POST", "path": "/connections/accounts/{account_id}/reconnect", "body": { "$ref": "#/definitions/ReconnectRequest" }, "responses": { "200": "AccountOut", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "POST", "path": "/connections/accounts/{account_id}/revoke", "responses": { "200": "AccountOut (revoked)", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "POST", "path": "/connections/accounts/{account_id}/default", "responses": { "200": "AccountOut (is_default=true)", "404": "ACCOUNT_NOT_FOUND + envelope" } },
+      { "method": "GET", "path": "/connections/defaults/{platform}", "responses": { "200": "{account|none}" } },
+      { "method": "POST", "path": "/connections/mock/verify-tab", "body": { "tab_id": "string!", "platform_id": "string!", "observed_account_id": "string!" }, "test_only": true, "responses": { "200": "AccountOut (test-only)", "404": "ACCOUNT_NOT_FOUND + envelope" } }
+    ]
+  },
+  "x-error-envelope": "Guard _guard(): RegistryError ACCOUNT_NOT_FOUND -> 404, con lai -> 400. Tat ca + additive {ok:false, error:{code,message}} qua handler main.py.",
+  "x-permission-errors": "F-RVW-03: 400/404 o day la REGISTRY guard — KHONG phai permission denied. FE phan biet qua error.code/detail (ACCOUNT_NOT_FOUND vs PROFILE_MISMATCH/ACCOUNT_MISMATCH).",
+  "x-readiness": "10/10 EP live. Auth: none (localhost-only). GO ngoai tru mock/verify-tab = BLOCKED production (test-only). HOLD P1: _persist nuot OSError.",
+  "x-idempotency-rule": "add_account trung (platform, account_id) -> store tu choi (400 tuy service); verify/reconnect/pause/revoke/default: idempotent theo trang thai (goi lap an toan, khong tao account trung)."
+}

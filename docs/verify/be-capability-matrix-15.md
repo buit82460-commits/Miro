@@ -1,8 +1,12 @@
 # Capability Development Matrix — 15 Groups (Wave 03 closeout)
 
-> Baseline audit: 45 caps (36 Implemented · 3 Partial · 1 Placeholder · 1 Legacy ·
-> 1 Missing), 88 EP, 20 modules, 8 providers, 11 stores. Pass counts trích handoff
-> (không re-run ở đây). Nhóm 15 = 14 audit domains + Projects-compat.
+> MC-13 recount (live-boot isolated TEMP 2026-11-28, fresh import `miro.main:app`):
+> **104 route entries = 100 EP + 4 docs** (`/openapi.json`, `/docs`,
+> `/docs/oauth2-redirect`, `/redoc`) — thay the moi con so cu (88/93 EP, studio
+> 31/34, health 1/3) o bat cu doc nao con giu.
+> Phuong phap: dem `app.routes` truc tiep (method,path), loai HEAD/OPTIONS +
+> 4 docs; registry test `test_bee_01b_contracts.py` verify moi contract op
+> co tren live routes (khong snapshot chet).
 
 ## Deep dive (5 nhóm chỉ định)
 
@@ -17,8 +21,8 @@
 - Tests: threads/library suites trong batch 58-pass (`be-b2`) + 104-pass (`fullbatch`).
 
 ### Studio (STU-01..04) — COMPLETED WITH CONDITIONS
-- `routers/studio.py:167-521`: **34 routes** (31 + 3 mới Wave 03:
-  `preview/frame`, `timeline/open`, `pipeline/unblock` — contract đã补 ở Item 2).
+- `routers/studio.py:167-521`: **34 routes** (MC-13 live-boot; goi du `preview/frame`,
+  `timeline/open`, `pipeline/unblock` + `preview/live`).
   `handlers.py` `_run_idempotent`; `pipeline.py` 8-step ffmpeg; timeline/captions/
   audiofx/separate/tracking/canvas/translate_mt.
 - PARTIAL: separate/STT/translate degrade khi thiếu model (`MODEL_MISSING`);

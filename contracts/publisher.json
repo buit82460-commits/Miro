@@ -12,7 +12,7 @@
         "publication_id": { "type": "string", "minLength": 1, "description": "Mã đợt xuất bản (1 render có thể có nhiều publication)." },
         "attempt_id": { "type": "string", "minLength": 1, "description": "Mã lần thử trong đợt. Mỗi retry dùng attempt_id mới, trừ khi muốn replay an toàn." },
         "render_id": { "type": "string", "minLength": 1 },
-        "channel": { "type": "string", "minLength": 1, "description": "Kênh đích: youtube | tiktok | facebook | instagram." }
+        "channel": { "type": "string", "minLength": 1, "description": "C3: BE nhan string tu do (khong enum) de tranh break FE cu gui 'threads'. BFF gate enum duy nhat: threads|youtube|tiktok|facebook|instagram (validate 422 som truoc khi forward xuong BE)." }
       },
       "additionalProperties": false
     },

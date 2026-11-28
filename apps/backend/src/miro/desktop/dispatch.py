@@ -24,11 +24,19 @@ from miro.desktop.gate import gate as _epoch_gate
 
 
 class DispatchLock:
-    """Exclusive inter-process lock on the first byte (Windows/msvcrt)."""
+    """Exclusive inter-process lock on the first byte.
 
-    def __init__(self, path):
+    - Windows (nt): msvcrt byte-range lock (nhu cu).
+    - POSIX: fcntl.flock (LOCK_EX|LOCK_NB + retry) — truoc day la no-op
+      (F-C2-6: caller tuong da giu lock nhung that ra khong).
+    - Bounded wait: mac dinh timeout 60s nhu cu (DISPATCH_LOCK_BUSY);
+      truyen timeout=... de rut ngan (khong bao gio block vo han).
+    """
+
+    def __init__(self, path, timeout: float = 60.0):
         self.path = Path(path)
         self.handle = None
+        self.timeout = timeout
 
     def __enter__(self):
         import os
@@ -41,7 +49,7 @@ class DispatchLock:
         if _os.name == "nt":
             import msvcrt
 
-            deadline = time.time() + 60
+            deadline = time.time() + self.timeout
             while True:
                 try:
                     msvcrt.locking(self.handle.fileno(), msvcrt.LK_NBLCK, 1)
@@ -49,6 +57,22 @@ class DispatchLock:
                 except OSError:
                     if time.time() > deadline:
                         self.handle.close()
+                        self.handle = None
+                        raise TimeoutError("DISPATCH_LOCK_BUSY")
+                    time.sleep(0.05)
+        else:
+            import fcntl
+
+            deadline = time.time() + self.timeout
+            while True:
+                try:
+                    fcntl.flock(self.handle.fileno(),
+                                fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.time() > deadline:
+                        self.handle.close()
+                        self.handle = None
                         raise TimeoutError("DISPATCH_LOCK_BUSY")
                     time.sleep(0.05)
         self.handle.seek(0)
@@ -63,13 +87,20 @@ class DispatchLock:
         import os as _os
 
         try:
-            if _os.name == "nt":
-                import msvcrt
+            if self.handle is not None:
+                if _os.name == "nt":
+                    import msvcrt
 
-                self.handle.seek(0)
-                msvcrt.locking(self.handle.fileno(), msvcrt.LK_UNLCK, 1)
+                    self.handle.seek(0)
+                    msvcrt.locking(self.handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(self.handle.fileno(), fcntl.LOCK_UN)
         finally:
-            self.handle.close()
+            if self.handle is not None:
+                self.handle.close()
+                self.handle = None
 
 
 def _save_receipt(base: Path, name: str, payload: dict) -> None:

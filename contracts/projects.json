@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miro.local/contracts/projects.json",
+  "title": "Projects compat — thin view on Studio pipeline",
+  "description": "Source of truth: apps/backend/src/miro/routers/projects.py (prefix /projects, 5 EP) over StudioHandlers/StudioPipeline. project id == studio video_id; clips map tu segments seg-{id}. Chi update_subtitle/move_clip duoc ho tro (con lai 422). Revision guard 409.",
+  "type": "object",
+  "definitions": {
+    "OperationIn": {
+      "type": "object",
+      "properties": {
+        "operation": { "type": "object", "default": {}, "description": "{type: update_subtitle|move_clip, clip_id, start, duration, text}" },
+        "expected_revision": { "type": ["integer", "null"], "description": "None = skip; lech -> 409" }
+      },
+      "additionalProperties": false
+    },
+    "SubtitlePatch": {
+      "type": "object",
+      "properties": {
+        "start": { "type": ["number", "null"] },
+        "end": { "type": ["number", "null"] },
+        "text": { "type": "string", "default": "" }
+      },
+      "additionalProperties": false
+    },
+    "RenderIn": {
+      "type": "object",
+      "properties": { "preview": { "type": "boolean", "default": true } }
+    }
+  },
+  "x-http": {
+    "operations": [
+      { "method": "GET", "path": "/projects/{project_id}", "responses": { "200": "{id, title, revision, duration, canvas, tracks[], render?, approved}", "404": "khong thay project + envelope" } },
+      { "method": "POST", "path": "/projects/{project_id}/operations", "body": { "$ref": "#/definitions/OperationIn" }, "responses": { "200": "project view (revision bumped)", "404": "clip khong ton tai / project loi IO + envelope", "409": "lech revision + envelope", "422": "operation chua ho tro + envelope" } },
+      { "method": "PUT", "path": "/projects/{project_id}/subtitles/{clip_id}", "body": { "$ref": "#/definitions/SubtitlePatch" }, "responses": { "200": "project view (revision bumped)", "404": "clip/segment khong ton tai + envelope", "422": "thieu noi dung phu de + envelope" } },
+      { "method": "POST", "path": "/projects/{project_id}/renders", "body": { "$ref": "#/definitions/RenderIn" }, "responses": { "200": "project view + render{job_id, status, preview, output}", "422": "render loi + envelope" } },
+      { "method": "POST", "path": "/projects/{project_id}/approve", "responses": { "200": "project view (approved=true)", "404": "khong thay project + envelope", "422": "can render ban cuoi truoc khi duyet + envelope" } }
+    ]
+  },
+  "x-error-envelope": "F-RVW-02: request_id legacy (space/unicode/dot) -> 422 som. Loi HTTP: {detail: legacy-str hoac {code,message}} + additive {ok:false, error:{code,message}}.",
+  "x-permission-errors": "F-RVW-03: 409 o day la REVISION guard (lech expected_revision) — KHONG phai permission denied. FE phan biet qua error.code/detail: revision-lech -> refetch + retry voi revision moi.",
+  "x-readiness": "5/5 EP live. Auth: none (localhost-only). CONDITIONAL (F-RVW-02 sanitize request_id o BFF). project id == studio video_id.",
+  "x-idempotency-rule": "operations/subtitles/renders: bump revision moi lan goi thanh cong — KHONG luy dang; FE gui request_id duy nhat moi lan bam hoac refetch revision sau moi mutation."
+}

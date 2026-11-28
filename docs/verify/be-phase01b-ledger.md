@@ -4,7 +4,9 @@
 - Snapshot audit đã push: `3cbb937`
 - Commits chưa push: `7fad4ec`, `5767dc5`
 - Branch: `ui/port-prototype-v2`
-- Audit ref: `docs/verify/backend-phase01-audit.md` (45 caps, 88 EP, 16 issues P0×5/P1×8/P2×3)
+- Audit ref: `docs/verify/backend-phase01-audit.md` (45 caps, 88 EP Wave 00 baseline —
+  SUPERSEDED bởi MC-13 recount 2026-11-28: 100 EP, `be-antigravity-handoff.md` §10;
+  16 issues P0×5/P1×8/P2×3).
 - Runtime isolation: BE work dùng `MIRO_BE_DB_DIR` / `MIRO_THREADS_BASE` / `MIRO_THREADS_ATTEMPTS` trỏ sang thư mục cách ly; KHÔNG ghi `C:\Miro\var\*.db` production, KHÔNG dùng profile/browser thật, KHÔNG live publish.
 - `docs/ba-ben/`: KHÔNG add/commit/push.
 

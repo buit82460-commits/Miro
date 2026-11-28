@@ -62,13 +62,13 @@ Quy tắc tuân thủ: không sửa `apps/web`, không BFF-vs-rewrite, không en
 ## 5. Integration handoff cho Antigravity (Frontend mới)
 
 Per-operation method/path/schema/validation/error/permission/revision/idempotency/readiness:
-xem trực tiếp `contracts/{threads,tasks,studio,publisher,render}.json` (mỗi op có method, path,
-body schema, responses, idempotency rule). Tóm tắt cross-cutting:
+xem trực tiếp `contracts/{threads,tasks,studio,publisher,render,library,research,schedule,platforms,projects,desktop,connections}.json`
+(MC-13: 12 files cover 100/100 EP — mỗi op có method, path, body schema, responses, idempotency rule). Tóm tắt cross-cutting:
 
 - **Base URL:** BE `http://127.0.0.1:8770` (xem `apps/web/src/lib/be-proxy.ts`); BFF rewrite
   `/api/*` → BE. C9 mở: Antigravity chốt 1 base-url duy nhất.
 - **Auth:** zero-auth inbound (P0 vận hành đã đăng ký) — chỉ chạy localhost; mọi expose LAN/internet
-  phải thêm authN trước. Không có header auth nào trên 88 EP.
+  phải thêm authN trước. Không có header auth nào trên 100 EP.
 - **Validation:** tasks submit + research + renders/publisher/threads-approve = Pydantic strict
   (422); run-message = dict + check tay (400 TAB_INVALID/BAD_MESSAGE, 200 fail-closed kèm task_id);
   studio/projects = `_err()` mapping (400/404/409/422); schedule day-plan 404 khi chưa ensure.

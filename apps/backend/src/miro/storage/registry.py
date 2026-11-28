@@ -6,10 +6,18 @@ khong mat du lieu, E2E chay lai van dung semantics idempotent.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
+from urllib.parse import quote as _quote
+
+_log = logging.getLogger("miro.storage.registry")
+
+# MC-18: single owner for the migrate critical section (same-process
+# double-migrator guard; cross-process still single-instance by deployment).
 
 
 def _db_path(name: str) -> Path:
@@ -178,7 +186,7 @@ def detect_legacy_conflicts(var_dir=None) -> list[dict]:
     legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
     if legacy_r.exists() and canon_r.exists() \
             and legacy_r.resolve() != canon_r.resolve():
-        src = sqlite3.connect(str(legacy_r), timeout=5.0)
+        src = _open_legacy_ro(legacy_r)
         try:
             legacy_rows = src.execute(
                 "SELECT request_id, render_id, project_id, expected_revision,"
@@ -212,7 +220,7 @@ def detect_legacy_conflicts(var_dir=None) -> list[dict]:
     legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
     if legacy_p.exists() and canon_p.exists() \
             and legacy_p.resolve() != canon_p.resolve():
-        src = sqlite3.connect(str(legacy_p), timeout=5.0)
+        src = _open_legacy_ro(legacy_p)
         try:
             legacy_rows = src.execute(
                 "SELECT publication_id, attempt_id, render_id, channel,"
@@ -263,6 +271,13 @@ def _count_rows(db_path: Path, table: str) -> int:
 
 _LAST_MIGRATION: dict | None = None
 
+_MIGRATE_LOCK = threading.Lock()
+
+# MC-16 crash-loss bound: canonical SQLite commits are durable at commit()
+# return (WAL + busy_timeout above); JSON stores (connections/platforms)
+# persist via tmp-unique + fsync + os.replace, so a crash loses at most the
+# single in-flight batch — documented in docs/memory-vs-file contract note.
+
 
 def migration_status(var_dir=None) -> dict:
     """BE-B-004: tin hieu migration-required (read-only, khong ghi).
@@ -297,11 +312,30 @@ def migration_status(var_dir=None) -> dict:
     }
 
 
+def _open_legacy_ro(path: Path) -> sqlite3.Connection:
+    """MC-18: open legacy source read-only (immutable query string).
+    Falls back to plain open when URI mode unsupported.
+    """
+    try:
+        uri = f"file:{_quote(str(path))}?mode=ro"
+        return sqlite3.connect(uri, timeout=5.0, uri=True)
+    except (sqlite3.OperationalError, ValueError):
+        return sqlite3.connect(str(path), timeout=5.0)
+
+
 def maybe_migrate_legacy_stores(var_dir=None) -> dict:
     """Migrate legacy->canonical bang INSERT OR IGNORE (khong DELETE legacy).
 
     Chi chay khi env MIRO_BE_MIGRATE_STORES=1 (explicit). Tra dict
-    {"renders": n, "publications": n} so rows copy duoc.
+    {"renders": {"inserted", "skipped", "conflicts"},
+     "publications": {...}, "skipped": False, "conflicts": n}.
+
+    MC-03: counts are REAL inserts (cursor.rowcount), not len(rows).
+    Duplicate PK with differing content is logged per-conflict
+    (PK + keep-canonical decision) into conflicts[]. Identical rows
+    count as skipped. DO NOT trust out-counts for verification —
+    verify by reading back canonical content (content_hash/status).
+    Backward-compat: legacy keys "renders"/"publications" hold inserted ints.
     """
     import os as _os
 
@@ -315,50 +349,105 @@ def maybe_migrate_legacy_stores(var_dir=None) -> dict:
                            "reason": "conflicts", "conflicts": len(conflicts)}
         return {"renders": 0, "publications": 0, "skipped": True,
                 "reason": "conflicts", "conflicts": len(conflicts)}
-    root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
-    out = {"renders": 0, "publications": 0, "skipped": False,
-           "conflicts": len(conflicts)}
-    legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
-    if legacy_r.exists() and legacy_r.resolve() != canon_r.resolve():
-        dst = RenderStore(canon_r)
-        try:
-            src = sqlite3.connect(str(legacy_r), timeout=5.0)
+    # MC-18: single owner for the critical section.
+    with _MIGRATE_LOCK:
+        root = Path(var_dir or _os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+        out = {"renders": {"inserted": 0, "skipped": 0, "conflicts": []},
+               "publications": {"inserted": 0, "skipped": 0, "conflicts": []},
+               "skipped": False, "conflicts": len(conflicts)}
+        legacy_r, canon_r = root / LEGACY_RENDER_DB, root / CANONICAL_RENDER_DB
+        if legacy_r.exists() and legacy_r.resolve() != canon_r.resolve():
+            dst = RenderStore(canon_r)
             try:
-                rows = src.execute(
-                    "SELECT request_id, render_id, project_id, expected_revision,"
-                    " content_hash, spec_json, status, created_at FROM renders"
-                ).fetchall()
+                src = _open_legacy_ro(legacy_r)
+                try:
+                    rows = src.execute(
+                        "SELECT request_id, render_id, project_id, expected_revision,"
+                        " content_hash, spec_json, status, created_at FROM renders"
+                    ).fetchall()
+                finally:
+                    src.close()
+                for r in rows:
+                    cur = dst._db.execute(
+                        "INSERT OR IGNORE INTO renders(request_id, render_id,"
+                        " project_id, expected_revision, content_hash, spec_json,"
+                        " status, created_at) VALUES(?,?,?,?,?,?,?,?)", tuple(r))
+                    if cur.rowcount and cur.rowcount > 0:
+                        out["renders"]["inserted"] += cur.rowcount
+                    else:
+                        crow = dst._db.execute(
+                            "SELECT render_id, project_id, expected_revision,"
+                            " content_hash, status FROM renders WHERE request_id=?",
+                            (r[0],)).fetchone()
+                        legacy = {"request_id": r[0], "render_id": r[1],
+                                  "project_id": r[2], "expected_revision": r[3],
+                                  "content_hash": r[4], "status": r[6]}
+                        if crow and tuple(crow) != (r[1], r[2], r[3], r[4], r[6]):
+                            entry = {"table": "renders", "id": r[0],
+                                     "legacy_row": legacy,
+                                     "canonical_row": dict(zip(
+                                         ("render_id", "project_id",
+                                          "expected_revision", "content_hash",
+                                          "status"), crow)),
+                                     "decision": "keep-canonical"}
+                            out["renders"]["conflicts"].append(entry)
+                            _log.warning("migrate conflict renders PK=%s: keep-canonical", r[0])
+                        else:
+                            out["renders"]["skipped"] += 1
+                dst._db.commit()
             finally:
-                src.close()
-            for r in rows:
-                dst._db.execute(
-                    "INSERT OR IGNORE INTO renders(request_id, render_id,"
-                    " project_id, expected_revision, content_hash, spec_json,"
-                    " status, created_at) VALUES(?,?,?,?,?,?,?,?)", tuple(r))
-            dst._db.commit()
-            out["renders"] = len(rows)
-        finally:
-            dst.close()
-    legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
-    if legacy_p.exists() and legacy_p.resolve() != canon_p.resolve():
-        dst = PublicationStore(canon_p)
-        try:
-            src = sqlite3.connect(str(legacy_p), timeout=5.0)
+                dst.close()
+        legacy_p, canon_p = root / LEGACY_PUB_DB, root / CANONICAL_PUB_DB
+        if legacy_p.exists() and legacy_p.resolve() != canon_p.resolve():
+            dst = PublicationStore(canon_p)
             try:
-                rows = src.execute(
-                    "SELECT publication_id, attempt_id, render_id, channel,"
-                    " status, created_at FROM publications"
-                ).fetchall()
+                src = _open_legacy_ro(legacy_p)
+                try:
+                    rows = src.execute(
+                        "SELECT publication_id, attempt_id, render_id, channel,"
+                        " status, created_at FROM publications"
+                    ).fetchall()
+                finally:
+                    src.close()
+                for r in rows:
+                    cur = dst._db.execute(
+                        "INSERT OR IGNORE INTO publications(publication_id,"
+                        " attempt_id, render_id, channel, status, created_at)"
+                        " VALUES(?,?,?,?,?,?)", tuple(r))
+                    if cur.rowcount and cur.rowcount > 0:
+                        out["publications"]["inserted"] += cur.rowcount
+                    else:
+                        crow = dst._db.execute(
+                            "SELECT render_id, channel, status FROM publications"
+                            " WHERE publication_id=? AND attempt_id=?",
+                            (r[0], r[1])).fetchone()
+                        if crow and tuple(crow) != (r[2], r[3], r[4]):
+                            entry = {"table": "publications",
+                                     "id": f"{r[0]}#{r[1]}",
+                                     "legacy_row": {"publication_id": r[0],
+                                                    "attempt_id": r[1],
+                                                    "render_id": r[2],
+                                                    "channel": r[3],
+                                                    "status": r[4]},
+                                     "canonical_row": dict(zip(
+                                         ("render_id", "channel", "status"), crow)),
+                                     "decision": "keep-canonical"}
+                            out["publications"]["conflicts"].append(entry)
+                            _log.warning("migrate conflict publications PK=%s#%s: keep-canonical",
+                                         r[0], r[1])
+                        else:
+                            out["publications"]["skipped"] += 1
+                dst._db.commit()
             finally:
-                src.close()
-            for r in rows:
-                dst._db.execute(
-                    "INSERT OR IGNORE INTO publications(publication_id,"
-                    " attempt_id, render_id, channel, status, created_at)"
-                    " VALUES(?,?,?,?,?,?)", tuple(r))
-            dst._db.commit()
-            out["publications"] = len(rows)
-        finally:
-            dst.close()
-    _LAST_MIGRATION = dict(out)
-    return out
+                dst.close()
+        # Backward-compat ints alongside detailed dicts.
+        out["renders_count"] = out["renders"]["inserted"]
+        out["publications_count"] = out["publications"]["inserted"]
+        out_compat = {"renders": out["renders"]["inserted"],
+                      "publications": out["publications"]["inserted"]}
+        out_compat.update({k: v for k, v in out.items()
+                           if k not in ("renders", "publications")})
+        out_compat["renders_detail"] = out["renders"]
+        out_compat["publications_detail"] = out["publications"]
+        _LAST_MIGRATION = dict(out_compat)
+        return out_compat

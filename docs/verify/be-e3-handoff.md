@@ -25,7 +25,8 @@ desktop/schedule/connections/agent — signatures khớp mapping, không mismatc
   contracts + tasks + publisher_threads + threads_flow + publisher_realdata +
   threads_publish_http + research + connections + slice04_runtime_ui.
 - Môi trường: `MIRO_BE_DB_DIR=%TEMP%\miro-bee3-var` cách ly; production `C:\Miro\var` không đụng.
-- Đếm live: **92 routes = 88 EP + 4 docs** (`/docs`, `/docs/oauth2-redirect`,
+- Đếm live (Wave 03, SUPERSEDED — recount MC-13 2026-11-28: **104 routes =
+  100 EP + 4 docs**, chi tiết `be-antigravity-handoff.md` §10): **92 routes = 88 EP + 4 docs** (`/docs`, `/docs/oauth2-redirect`,
   `/openapi.json`, `/redoc`); `agent` router rỗng không mount.
 - OpenAPI sync: `/openapi.json` phản ánh đủ 85 API paths; chênh duy nhất là
   normalize `{account_id}` vs `{account_id:path}` (6 connections EP) + 4 docs routes

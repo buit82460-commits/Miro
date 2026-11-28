@@ -1054,7 +1054,8 @@ class TaskService:
     # :52-55): job sach (co snapshot) + con budget + chu cu da chet -> ve QUEUED
     # + retry_count+=1 + RECOVER, khong doi resume tay. Chi job sach moi duoc
     # auto (pending_mutation UNKNOWN / chu song / het budget van NEEDS_ATTENTION).
-    RECOVER_BUDGET = 3  # A POLICY maxAttempts (execution_policy :52)
+    RECOVER_BUDGET = 3  # Max auto-recover attempts per task (execution_policy maxAttempts :52).
+    # Ten gay hieu lam lich su: day la so lan RECOVER toi da, khong phai ngan sach retry/retry budget.
 
     def _recoverable(self, record: dict) -> bool:
         if record.get("pending_mutation"):
@@ -1087,6 +1088,10 @@ class TaskService:
                 record["retry_count"] = int(record.get("retry_count", 0)) + 1
                 record["status"] = TaskStatus.QUEUED
                 record["error"] = None
+                # F-C2-4: refresh worker_owner ngay luc RECOVER (chu cu da
+                # chet — _recoverable() da xac minh). Khong giu owner stale
+                # tren record QUEUED; run() van set lai lan nua (idempotent).
+                record["worker_owner"] = _current_owner()
                 record["snapshot_signature"] = self._snapshot_signature(record)
                 self._save(record)
                 self._emit(record, "task_recovered",

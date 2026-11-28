@@ -132,7 +132,8 @@ def test_run_message_tab_invalid_shape_kept():
 
 @pytest.mark.parametrize("name", ["threads", "tasks", "studio",
                                    "publisher", "render", "research",
-                                   "schedule"])
+                                   "schedule", "library", "platforms",
+                                   "projects", "desktop", "connections"])
 def test_registry_file_parses_and_routes_exist(name):
     doc = json.loads((REPO / "contracts" / f"{name}.json").read_text(
         encoding="utf-8"))

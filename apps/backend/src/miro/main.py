@@ -1,8 +1,11 @@
 """FastAPI application entrypoint (canonical — launcher chay miro.main:app)."""
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 from fastapi import FastAPI, HTTPException
 
@@ -34,6 +37,16 @@ async def _lifespan(app: FastAPI):
     except Exception:
         app.state.media_sweep = {"swept": [], "kept": [],
                                  "note": "sweep skipped (best-effort)"}
+    # MD-06 (opt-in): MIRO_BE_SINGLE_INSTANCE=1 -> giu be-instance.lock
+    # suot vong doi process; BE thu hai fail-closed ngay luc boot.
+    # Default (env unset): khong giu lock, boot nhu cu.
+    try:
+        from miro.runtime.ownership import enforce_single_instance as _enforce
+        app.state.instance_ownership = _enforce()
+    except Exception as exc:
+        app.state.instance_ownership = {"enforced": True, "held": False,
+                                        "error": type(exc).__name__}
+        raise
     yield
     # BE-A-002: shutdown day du — close task store + MOI store trong
     # threads_services (truoc day slice [1:] bo sot LibraryStore) + flush audit.
@@ -61,6 +74,14 @@ async def _lifespan(app: FastAPI):
         _flush = getattr(_audit, "flush", None)
         if callable(_flush):
             _flush()
+    except Exception:
+        pass
+    try:  # MD-06: nha instance lock luc shutdown (idempotent).
+        _own = getattr(app.state, "instance_ownership", None)
+        _guard = _own.get("guard") if isinstance(_own, dict) else None
+        _rel = getattr(_guard, "release", None)
+        if callable(_rel):
+            _rel()
     except Exception:
         pass
 
@@ -186,6 +207,8 @@ def _init_threads_state() -> None:
     try:
         app.state.threads_migration = _migrate(var)
     except Exception:
+        # MC-04: log truoc khi fail-closed (giu shape {"error": True}).
+        logger.exception("threads_migration failed; continuing fail-closed")
         app.state.threads_migration = {"renders": 0, "publications": 0, "error": True}
     _library = _LibraryService(_LibraryStore(var / "threads-library.db"))
     _renders = _RenderStore(var / "threads-renders.db")
@@ -202,10 +225,10 @@ def _init_threads_state() -> None:
     app.state.threads_base = str(base)
     app.state.threads_attempts = str(attempts)
     app.state.threads_publisher = _Publisher(
-        base, attempts_dir=attempts, require_approval=True)
+        base, attempts_dir=attempts, require_approval=True, var_dir=var)
     try:  # boot wiring: nap plan da persist (song restart BE), respect mac dinh
         from miro.scheduling.store import load_plan as _load_day_plan
-        _persisted = _load_day_plan()
+        _persisted = _load_day_plan(var)
         if isinstance(_persisted, dict):
             app.state.threads_publisher.day_plan = _persisted
     except Exception:

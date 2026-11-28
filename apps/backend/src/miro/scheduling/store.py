@@ -7,18 +7,32 @@
 
 Concurrency contract (BE-C, single BE process):
 - Mọi writer trong process này serialize qua module-level _STORE_LOCK
-  (threading.Lock): dong cua so read-modify-write giua load/build/save
-  (ensure_day_plan) va mutate+save (touch_*). Khong torn/corrupt: os.replace
-  la atomic; last-writer-wins van dung (deterministic, khong exception).
+  (threading.RLock): dong cua so read-modify-write giua load/build/save
+  (ensure_day_plan), mutate+save (touch_* / set_status) VA save_plan truc
+  tiep (caller goi save_plan le van giu lock nho RLock reentrant — khong
+  deadlock khi ensure/touch goi save_plan long nhau). Khong torn/corrupt:
+  os.replace la atomic; last-writer-wins van dung (deterministic, khong
+  exception) NHUNG co silent-update-loss khi 2 writer chen tren 2 snapshot
+  rieng biet (writer sau ghi de writer truoc) — do do Publisher/run_batch
+  phai share CUNG plan object in-memory (nhu test 16-thread touch chung
+  minh), khong load file rieng moi thread.
 - Moi writer dung tmp file RIENG (pid.thread.uuid, nhu desktop/gate._save),
   unlink-on-failure; retry os.replace khi PermissionError (Windows
   ERROR_SHARING_VIOLATION khi handle .tmp chua dong) ~5 lan, exp backoff
   0.05s; het retry moi propagate (fail-closed nhu cu).
+- fsync truoc replace (crash-bound: audit tail ≤ 1 batch, xem MC-16).
 - Boot (main.py) chi doc (read-only) nen khong can ownership check luc
   startup. Cross-process (2 BE cung var): NGOAI PHAM VI — DispatchLock hien
-  tai chi lock that tren nt (POSIX la no-op) va block toi 60s
-  (DISPATCH_LOCK_BUSY) nen khong boc vao day (se bien 500 thanh treo);
-  F-RVW-10 multi-process van OPEN, xem docs/verify/be-c-concurrency-evidence.md.
+  tai lock that chi tren nt (POSIX la no-op, xem MC-15) va block cung toi
+  60s (DISPATCH_LOCK_BUSY) nen boc vao save path se bien loi nhanh thanh
+  treo request (trai voi yeu cau bounded-wait 409/503, router mapping nam
+  ngoai scope BE-C + trung ownership MC-15 cua BE-C2); F-RVW-10
+  multi-process van OPEN theo MD-06, xem
+  docs/verify/be-c-concurrency-evidence.md.
+- MC-17 scheduler-note: day-plan store gia dinh single-writer (1 BE
+  process). merge_publication read-modify-write nam trong publisher.py
+  (scope BE-A, khong cham o day); cross-process claim da co O_EXCL trong
+  publisher.claim_attempt (BE-A).">
 """
 from __future__ import annotations
 
@@ -32,7 +46,7 @@ from pathlib import Path
 
 from miro.scheduling import schedule as _sched
 
-_STORE_LOCK = threading.Lock()
+_STORE_LOCK = threading.RLock()
 
 _REPLACE_ATTEMPTS = 5
 _REPLACE_BACKOFF_S = 0.05
@@ -85,6 +99,13 @@ def _atomic_replace(tmp_name: str, path: Path) -> None:
 
 
 def save_plan(plan: dict, var_dir: str | Path | None = None) -> dict:
+    """Persist plan (atomic tmp+replace+fsync). Tu-lock (RLock reentrant) nen
+    caller goi le hay tu ensure/touch_* long nhau deu an toan."""
+    with _STORE_LOCK:
+        return _save_plan_locked(plan, var_dir)
+
+
+def _save_plan_locked(plan: dict, var_dir: str | Path | None = None) -> dict:
     path = plan_path(var_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(plan, ensure_ascii=False, indent=2)
@@ -96,6 +117,11 @@ def save_plan(plan: dict, var_dir: str | Path | None = None) -> dict:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(payload)
+            f.flush()
+            try:
+                os.fsync(f.fileno())
+            except OSError:
+                pass
         _atomic_replace(tmp_name, path)
     except BaseException:
         try:
@@ -125,7 +151,7 @@ def ensure_day_plan(policy: dict, new_items: list[dict], *,
             return current, action
         plan = _sched.build_day_plan(today, policy or {}, carryover or [],
                                      new_items or [])
-        save_plan(plan, var_dir)
+        _save_plan_locked(plan, var_dir)
         return plan, action
 
 
@@ -133,7 +159,7 @@ def touch_unknown(plan: dict, task_id: str,
                   var_dir: str | Path | None = None) -> dict:
     with _STORE_LOCK:
         _sched.record_submit_unknown(plan, task_id)
-        save_plan(plan, var_dir)
+        _save_plan_locked(plan, var_dir)
         return plan
 
 
@@ -141,7 +167,7 @@ def touch_verified(plan: dict, task_id: str,
                    var_dir: str | Path | None = None) -> dict:
     with _STORE_LOCK:
         _sched.mark_slot_verified(plan, task_id)
-        save_plan(plan, var_dir)
+        _save_plan_locked(plan, var_dir)
         return plan
 
 
@@ -159,5 +185,5 @@ def set_status(status: str,
         if not isinstance(plan, dict):
             return None
         plan["status"] = status
-        save_plan(plan, var_dir)
+        _save_plan_locked(plan, var_dir)
         return plan

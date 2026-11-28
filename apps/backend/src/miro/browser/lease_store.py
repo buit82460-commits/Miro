@@ -107,10 +107,16 @@ class LeaseStore:
                 "token": token, "expires": now + ttl}
 
     def _check(self, db, lease: dict) -> None:
+        # F-C2-5: fail-closed tren lease malformed — .get() thay vi []
+        # (KeyError lo ra ngoai la 500, khong phai LEASE_LOST).
+        resource = lease.get("resource") if isinstance(lease, dict) else None
+        fence = lease.get("fence") if isinstance(lease, dict) else None
+        if not resource or fence is None:
+            raise LeaseLost("LEASE_LOST: malformed lease")
         row = db.execute("SELECT fence, token_hash, expires, state FROM leases WHERE resource=?",
-                         (lease["resource"],)).fetchone()
+                         (resource,)).fetchone()
         actual = hashlib.sha256(str(lease.get("token", "")).encode()).hexdigest()
-        if (not row or row[0] != lease["fence"] or not row[1]
+        if (not row or row[0] != fence or not row[1]
                 or not hmac.compare_digest(row[1], actual)
                 or row[3] != "active" or row[2] <= self.clock()):
             raise LeaseLost("LEASE_LOST: stale, expired or released authority")
@@ -129,15 +135,20 @@ class LeaseStore:
         return {**lease, "expires": expires}
 
     def release(self, lease: dict) -> None:
+        # F-C2-5 (cung lop voi _check): lease malformed -> LEASE_LOST, khong KeyError.
+        resource = lease.get("resource") if isinstance(lease, dict) else None
+        fence = lease.get("fence") if isinstance(lease, dict) else None
+        if not resource or fence is None:
+            raise LeaseLost("LEASE_LOST")
         with self.transaction() as db:
             row = db.execute("SELECT fence, token_hash FROM leases WHERE resource=?",
-                             (lease["resource"],)).fetchone()
+                             (resource,)).fetchone()
             actual = hashlib.sha256(str(lease.get("token", "")).encode()).hexdigest()
-            if (not row or row[0] != lease["fence"] or not row[1]
+            if (not row or row[0] != fence or not row[1]
                     or not hmac.compare_digest(row[1], actual)):
                 raise LeaseLost("LEASE_LOST")
             db.execute("UPDATE leases SET state='released', token_hash=NULL, expires=0 WHERE resource=?",
-                       (lease["resource"],))
+                       (resource,))
 
     def active_leases(self) -> list[dict]:
         with self.transaction() as db:

@@ -45,6 +45,23 @@ from pathlib import Path
 
 STEPS = ["download", "audio", "stt", "translate", "tts", "sync", "mix", "render"]
 
+# MC-09: faster-whisper model override. Co consumer that (truyen vao
+# WhisperModel ctor + nhan backend trong stt_info.json) — khong tao env
+# "chet" nhu MIRO_STT_MODEL_DIR cu. Mac dinh giu "small".
+STT_MODEL_DEFAULT = "small"
+STT_DEVICE_DEFAULT = "cpu"
+STT_COMPUTE_DEFAULT = "int8"
+
+# MC-09: transcript schema pin — stt_info.json + stt_status() luon co du
+# cac key nay (text/segments/timestamps/error/partial). Test offline
+# chot schema, thieu-model -> BLOCKED chu khong im lang.
+TRANSCRIPT_SEGMENT_FIELDS = ("id", "start", "end", "src_text", "tgt_text",
+                             "flags")
+TRANSCRIPT_INFO_FIELDS = ("status", "backend", "model", "device",
+                          "compute_type", "detected_language",
+                          "language_probability", "reason", "error",
+                          "partial")
+
 # Steps that are pure functions of (inputs + cache): safe to retry on
 # transient OS/timeout errors. download (network side effects) and render
 # (expensive, timestamped output) fail fast — B: no replay of uncertain work.
@@ -235,6 +252,43 @@ class LocalEngine:
                 "file_sha256": result["file_sha256"]}
 
     # -- stt: faster-whisper khi co model, fallback VAD cu --
+    @staticmethod
+    def _stt_config() -> dict:
+        """MC-09: doc MIRO_STT_MODEL (+device/compute) env, luon co default.
+
+        Co consumer that: model truyen vao WhisperModel ctor, backend ghi vao
+        stt_info.json. Mac dinh giu "small"/cpu/int8 (khong doi hanh vi cu).
+        """
+        model = (os.environ.get("MIRO_STT_MODEL") or "").strip()
+        device = (os.environ.get("MIRO_STT_DEVICE") or "").strip()
+        compute = (os.environ.get("MIRO_STT_COMPUTE") or "").strip()
+        return {"model": model or STT_MODEL_DEFAULT,
+                "device": device or STT_DEVICE_DEFAULT,
+                "compute_type": compute or STT_COMPUTE_DEFAULT}
+
+    def stt_status(self) -> dict:
+        """MC-09: trang thai STT that (pin schema transcript).
+
+        - faster-whisper import duoc -> READY (+model/device/compute hien tai).
+        - Import loi -> BLOCKED + reason MODEL_MISSING (schema day du, khong
+          im lang nhu cu). Test offline chi stub import duoc, khong tai model.
+        """
+        cfg = self._stt_config()
+        try:
+            from faster_whisper import WhisperModel  # type: ignore # noqa: F401
+        except ImportError as exc:
+            return {"status": "BLOCKED", "backend": None,
+                    "model": cfg["model"], "device": cfg["device"],
+                    "compute_type": cfg["compute_type"],
+                    "detected_language": None, "language_probability": 0.0,
+                    "reason": f"MODEL_MISSING: thieu faster-whisper ({exc})",
+                    "error": "MODEL_MISSING", "partial": True}
+        return {"status": "READY", "backend": "faster-whisper",
+                "model": cfg["model"], "device": cfg["device"],
+                "compute_type": cfg["compute_type"],
+                "detected_language": None, "language_probability": 0.0,
+                "reason": "", "error": None, "partial": False}
+
     def transcribe(self, video_id: str, stt_wav: str, work_dir: Path,
                    language: str = "auto", progress_cb=None,
                    words: bool = False) -> list[dict]:
@@ -254,8 +308,10 @@ class LocalEngine:
 
     def _whisper_segments(self, WhisperModel, stt_wav: str,
                           language: str, words: bool = False) -> list[dict]:
+        cfg = self._stt_config()
         try:
-            model = WhisperModel("small", device="cpu", compute_type="int8")
+            model = WhisperModel(cfg["model"], device=cfg["device"],
+                                 compute_type=cfg["compute_type"])
             lang = None if (language or "auto") == "auto" else language
             segments_iter, info = model.transcribe(stt_wav, language=lang,
                                                    vad_filter=True,
@@ -288,8 +344,13 @@ class LocalEngine:
             detected = getattr(info, "language", None) or "unknown"
             prob = round(float(getattr(info, "language_probability", 0.0) or 0.0), 3)
             atomic_write_json(Path(stt_wav).parent / "stt_info.json",
-                              {"detected_language": detected,
-                               "language_probability": prob, "backend": "faster-whisper-small"})
+                              {"status": "READY",
+                               "backend": f"faster-whisper-{cfg['model']}",
+                               "model": cfg["model"], "device": cfg["device"],
+                               "compute_type": cfg["compute_type"],
+                               "detected_language": detected,
+                               "language_probability": prob,
+                               "reason": "", "error": None, "partial": False})
             if out:
                 return out
         except Exception:
@@ -350,7 +411,12 @@ class LocalEngine:
                 "src_text": "", "tgt_text": "",
                 "flags": flags,
             })
-        info = {"detected_language": "unknown", "backend": "vad"}
+        info = {"status": "PARTIAL", "backend": "vad",
+                "model": None,
+                "device": None, "compute_type": None,
+                "detected_language": "unknown", "language_probability": 0.0,
+                "reason": "whisper unavailable/empty: VAD segmentation only",
+                "error": None, "partial": True}
         atomic_write_json(Path(stt_wav).parent / "stt_info.json", info)
         return out
 

@@ -541,11 +541,17 @@ class Publisher:
 
     def __init__(self, base: str | Path, attempts_dir: str | Path | None = None,
                  integrity_baseline: str | Path | None = None,
-                 require_approval: bool = False):
+                 require_approval: bool = False,
+                 var_dir: str | Path | None = None):
         self.base = Path(base)
         self.attempts = Path(attempts_dir) if attempts_dir else self.base / "social-attempts"
         self.attempts.mkdir(parents=True, exist_ok=True)
         self.integrity_baseline = Path(integrity_baseline) if integrity_baseline else None
+        # MC-12: var_dir rieng cho day-plan persist (touch_*/load_plan).
+        # None = fallback env MIRO_BE_DB_DIR nhu cu (backward-compatible);
+        # main.py truyen var cua boot state de memory/file khong lech
+        # duoi isolation (F-NEW-01).
+        self.var_dir = Path(var_dir) if var_dir else None
         # M2 (JARVIS §10.5): True bat gate approval tai bien publish
         # (SAU guard_duplicate + verify actor, TRUOC post_once).
         self.require_approval = require_approval
@@ -660,7 +666,8 @@ class Publisher:
             if isinstance(plan, dict):
                 try:
                     from miro.scheduling.store import touch_verified
-                    touch_verified(plan, intent.intent_id)
+                    touch_verified(plan, intent.intent_id,
+                                   var_dir=getattr(self, "var_dir", None))
                 except Exception:
                     from miro.scheduling.schedule import (
                         mark_slot_verified as _verified)
@@ -690,7 +697,7 @@ class Publisher:
         plan = getattr(self, "day_plan", None)
         try:
             from miro.scheduling.store import load_plan as _load_fresh
-            _fresh = _load_fresh()
+            _fresh = _load_fresh(getattr(self, "var_dir", None))
             if isinstance(_fresh, dict):
                 if str(_fresh.get("status", "active")).lower() == "paused":
                     plan = _fresh
@@ -870,7 +877,8 @@ class Publisher:
                     if isinstance(plan, dict):
                         try:
                             from miro.scheduling.store import touch_verified
-                            touch_verified(plan, p["intent"].intent_id)
+                            touch_verified(plan, p["intent"].intent_id,
+                                           var_dir=getattr(self, "var_dir", None))
                         except Exception:
                             from miro.scheduling.schedule import (
                                 mark_slot_verified as _verified)
@@ -889,7 +897,8 @@ class Publisher:
                     if isinstance(plan, dict):
                         try:
                             from miro.scheduling.store import touch_unknown
-                            touch_unknown(plan, p["intent"].intent_id)
+                            touch_unknown(plan, p["intent"].intent_id,
+                                          var_dir=getattr(self, "var_dir", None))
                         except Exception:
                             from miro.scheduling.schedule import (
                                 record_submit_unknown as _unknown)

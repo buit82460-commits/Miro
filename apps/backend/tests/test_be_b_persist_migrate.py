@@ -134,7 +134,8 @@ def test_migration_guard_required_then_migrated(monkeypatch, tmp_path):
         finally:
             del os.environ["MIRO_BE_MIGRATE_STORES"]
         assert out1["renders"] == 1 and out1["publications"] == 1
-        assert out2["renders"] == 1  # INSERT OR IGNORE -> re-run an toan
+        assert out2["renders"] == 0  # MC-03: real inserts, re-run -> 0
+        assert out2["renders_detail"]["skipped"] == 1
         st2 = reg.migration_status(tmp_path)
         assert st2["migration_required"] is False
         assert st2["canonical"] == {"renders": 1, "publications": 1}

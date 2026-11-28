@@ -29,6 +29,13 @@ legacy pubs 1 row, canonical pubs 241 rows; WAL sạch).
   legacy, không overwrite canonical). Conflict (cùng key khác content)
   → skip + báo cáo, trừ khi `MIRO_BE_MIGRATE_FORCE=1` (chỉ dùng khi đã
   đối chiếu tay từng conflict trong `detect_legacy_conflicts()`).
+- **MC-03 verify-by-content (không tin out-count):** out-count là số
+  `cursor.rowcount` thực insert (re-migrate → `inserted=0`, dup-diff →
+  `conflicts[1]` + giữ canonical, per-conflict log `keep-canonical`).
+  Verify bằng đọc lại canonical: field-by-field `content_hash/status`
+  so với hash journal (checklist §3), không dùng out-count làm bằng chứng.
+- **MC-18:** migrate giữ `_MIGRATE_LOCK` (single owner, chống 2 migrator
+  cùng process) + mở legacy source `mode=ro` (không ghi legacy).
 
 ## 2. Backup + sha256 (làm TRƯỚC mọi apply, khi user duyệt)
 

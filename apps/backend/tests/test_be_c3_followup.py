@@ -231,12 +231,45 @@ def test_patch_status_pause_blocks_due(tmp_path):
 
 
 # ---- Browser/Desktop reliability gaps (offline probes) ----
-def test_live_chrome_fail_closed_no_reconnect():
+def test_live_chrome_fail_closed_no_reconnect(monkeypatch):
+    """Behavioral no-reconnect probe: fail-closed + exactly 1 attempt.
+
+    Fakes playwright's chromium.connect_over_cdp to count attempts and
+    fail; connect_over_cdp must raise RegistryError after EXACTLY ONE
+    attempt (no retry/reconnect loop). Offline, no real browser/egress.
+    """
+    import asyncio
+
     from miro.browser import live_chrome as LC
-    import inspect
-    src = inspect.getsource(LC).lower()
-    # module chi mo ket noi that, khong tu reconnect vong lap
-    assert "raise" in src  # loi ket noi -> raise, khong retry loop
+    from miro.browser.errors import RegistryError
+    attempts: list[str] = []
+
+    class _FakeChromium:
+        async def connect_over_cdp(self, endpoint):
+            attempts.append(endpoint)
+            raise ConnectionError("no chrome here")
+
+    class _FakePW:
+        chromium = _FakeChromium()
+
+        async def start(self):
+            return self
+
+        async def stop(self):
+            return None
+
+    import playwright.async_api as _pw
+
+    class _Starter:
+        async def start(self):
+            return _FakePW()
+
+    monkeypatch.setattr(_pw, "async_playwright", lambda: _Starter())
+
+    with __import__("pytest").raises(RegistryError):
+        asyncio.run(LC.connect_over_cdp("http://127.0.0.1:1/none"))
+    assert len(attempts) == 1, \
+        f"phai chi 1 connect attempt (no reconnect loop), got {len(attempts)}"
 
 
 def test_desktop_epoch_stale_denied_receipt(tmp_path):
@@ -255,10 +288,36 @@ def test_desktop_epoch_stale_denied_receipt(tmp_path):
 
 
 def test_notepad_pilot_regression(tmp_path):
-    # Pilot regression goc: miro.desktop.act (da cover trong test_desktop_m3).
-    # Day chi verify module + API ton tai, khong lap lai pipeline.
-    from miro.desktop import act as ACT
-    from miro.desktop.gate import init_job, current_epoch
+    """Notepad pilot regression: full run_notepad_pilot pipeline on FakeOps.
+
+    Restored from pre-73af5ed (FakeOps run, ok=True + react fired once).
+    Offline: no real Notepad/CLI/desktop side effects. Complements (not
+    duplicates) test_desktop_watcher.py: this is the job-9 acceptance pin
+    inside the BE-C3 followup file.
+    """
+    from miro.desktop.gate import current_epoch, init_job
+    from miro.workflows.notepad_pilot import run_notepad_pilot
+
+    class FakeOps:
+        def __init__(self):
+            self.writes = 0
+
+        def find_window(self, title_substr="Notepad"):
+            return {"window_id": "win-9", "title": "Untitled - Notepad"}
+
+        def snapshot(self, window_id):
+            return {"window_id": window_id, "state": "Untitled - Notepad"}
+
+        def write(self, window_id, ref, text):
+            self.writes += 1
+            return {"ok": True, "window": window_id,
+                    "ref": ref, "value": text}
+
     init_job(tmp_path, "job-9", holder="A")
     assert current_epoch(tmp_path, "job-9") == 1
-    assert callable(ACT.act)
+    ops = FakeOps()
+    fired: list = []
+    ok, out = run_notepad_pilot(tmp_path, "job-9", "A", 1, "pilot text",
+                                ops=ops, react=fired.append)
+    assert ok is True
+    assert len(fired) == 1 and ops.writes == 1

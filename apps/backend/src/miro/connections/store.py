@@ -67,10 +67,15 @@ def persist_failures() -> int:
 
 def _persist() -> bool:
     """BE-B-002: atomic write + verify; True = da persist, False = that bai
-    (da log + dem metric; giu backward-compat no-raise cho caller cu)."""
+    (da log + dem metric; giu backward-compat no-raise cho caller cu).
+
+    MC-05: bat them TypeError/ValueError (json serialize) thanh metric +
+    warning, khong raise. Caller KHONG co success signal ngoai return False
+    -> phai poll persist_failures() de phat hien mat persist.
+    """
     try:
         _atomic_write_json(_state_path(), _ACCOUNTS)
-    except OSError as exc:
+    except (OSError, ValueError, TypeError) as exc:
         _note_persist_failure("connections", exc)
         return False
     if not _verify():
@@ -104,7 +109,10 @@ _load()
 
 
 def reset(*, clear_file: bool = True) -> None:
+    """MC-05: reset zero ca metric persist-failures (khong chi xoa data)."""
+    global _PERSIST_FAILURES
     _ACCOUNTS.clear()
+    _PERSIST_FAILURES = 0
     if clear_file:
         _persist()
 
