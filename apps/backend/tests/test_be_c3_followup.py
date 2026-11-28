@@ -178,15 +178,16 @@ def test_live_chrome_fail_closed_no_reconnect():
 
 def test_desktop_epoch_stale_denied_receipt(tmp_path):
     from miro.desktop.gate import init_job, transfer_job, gate
-    import miro.desktop.dispatch as D
+    import importlib as _il
+    D = _il.import_module("miro.desktop.dispatch")
     init_job(tmp_path, "j1", holder="A")
     ok, _ = gate(tmp_path, "j1", "A", 1)
     assert ok is True
     transfer_job(tmp_path, "j1", "B")
     ok2, detail = gate(tmp_path, "j1", "A", 1)  # epoch cu -> deny
     assert ok2 is False and "STALE_EPOCH" in str(detail)
-    ok3, out = D.dispatch(tmp_path, "w1", "j1", "A", 1,
-                          lambda: {"ok": True})
+    ok3, out = D.dispatch_window(tmp_path, "w1", "j1", "A", 1,
+                                  lambda: {"ok": True})
     assert ok3 is False  # stale worker khong duoc dieu khien
 
 
