@@ -294,11 +294,47 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
         tags: ['ai-workspace', effectiveStrategyId],
         language: 'vi',
       }).then(
-        (rec) => {
+        async (rec) => {
           setBeSubmitState('submitted');
-          setBeSubmitNote(`Đã gửi BE task ${rec.id} (strategy gợi ý: ${effectiveStrategyId}). Theo dõi tại /tasks.`);
+          // Đọc lại actual state + events từ BE — không hiển thị fixture như kết quả task thật.
+          let stateLine = `status=${rec.status}`;
+          let eventsLine = '';
+          try {
+            const [detail, evts] = await Promise.all([
+              RuntimeService.get(rec.id),
+              RuntimeService.events(rec.id).catch(() => []),
+            ]);
+            const errCode =
+              detail.error && typeof detail.error === 'object'
+                ? String((detail.error as { code?: string }).code ?? 'ERROR')
+                : '';
+            stateLine = `status=${String(detail.status)}${errCode ? ` · ${errCode}` : ''}`;
+            const types = (evts as { type: string }[]).map((e) => e.type);
+            if (types.length) eventsLine = ` · ${types.length} events (${types.slice(-3).join(' → ')})`;
+          } catch {
+            stateLine = `status=${String(rec.status)} (không đọc được detail/events)`;
+          }
+          setBeSubmitNote(
+            `BE task ${rec.id} · ${stateLine}${eventsLine}. Xem tại /tasks/${rec.id}.`
+          );
+          const beItem: ConversationTimelineItem = {
+            id: `tl-be-${rec.id}`,
+            kind: 'tool_result',
+            timestamp: 'Vừa xong',
+            title: `BE task thật ${rec.id}`,
+            content: `Đã tạo trên Backend · ${stateLine}${eventsLine}. Task thật — tách biệt fixture demo local ${createdTaskId}.`,
+            meta: `request_id=${String(rec.request_id)} · Task ID: ${rec.id}`,
+            statusTone: 'success',
+            linkedEntityId: rec.id,
+            linkedRoute: `/tasks/${rec.id}`,
+          };
+          setLocalTimelineMap((prev) => ({
+            ...prev,
+            [convId]: [...(prev[convId] ?? []), beItem],
+          }));
         },
         (e: unknown) => {
+          // Fail-closed: BE lỗi -> giữ demo local, không tự retry, không fake kết quả.
           setBeSubmitState('error');
           setBeSubmitNote(`Gửi BE thất bại (${e instanceof Error ? e.message : 'unknown'}) — giữ demo local ${createdTaskId}, không retry tự động.`);
         }

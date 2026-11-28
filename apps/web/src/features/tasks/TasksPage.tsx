@@ -446,7 +446,11 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
               if (!quickTaskPrompt.trim()) return;
               sayBe('');
               beCreate.mutate(
-                { request_id: `fe-${Date.now()}`, message: quickTaskPrompt.trim(), videos: [] },
+                {
+                  request_id: `fe-${Date.now()}`,
+                  message: quickTaskPrompt.trim(),
+                  videos: [{ title: quickTaskPrompt.trim().slice(0, 100), source: 'fe-quick-dispatch' }],
+                },
                 {
                   onSuccess: (r) => {
                     setQuickTaskPrompt('');
@@ -491,6 +495,44 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
           </div>
 
           <div className="space-y-2.5">
+            {/* BE tasks thật — layer 0, trước danh sách demo */}
+            {beList.isLoading ? (
+              <p className="text-[12px] text-[#7C7465] px-1">Đang tải BE tasks…</p>
+            ) : beList.isError ? (
+              <div className="rounded-[16px] p-3.5 border-[1.5px] border-dashed border-[#C9A227] bg-[#FDF6E3] text-[12px] text-[#6E582C]">
+                BE unreachable — hiển thị danh sách demo bên dưới. Kiểm tra BE :8770.
+                <button type="button" className="underline font-bold ml-1" onClick={() => beList.refetch()}>Thử lại</button>
+              </div>
+            ) : (beList.data ?? []).length > 0 ? (
+              (beList.data ?? []).map((bt) => (
+                <div
+                  key={bt.id}
+                  className="rounded-[16px] p-3.5 border-[1.5px] border-[#6E582C] bg-[#FEFDFA] space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#185C37] text-[#FEFDFA] font-mono text-[10.5px] font-extrabold">
+                      {String(bt.id)}
+                    </span>
+                    <TactileSemanticBadge tone={String(bt.status) === 'needs_attention' ? 'warning' : String(bt.status) === 'completed' ? 'success' : 'info'}>
+                      {String(bt.status)}
+                    </TactileSemanticBadge>
+                  </div>
+                  <p className="text-[12px] text-[#4E4A40] line-clamp-1">
+                    {typeof bt.request === 'object' && bt.request !== null ? String((bt.request as { message?: string }).message ?? bt.request_id ?? '') : String(bt.request_id ?? '')}
+                    {bt.error && typeof bt.error === 'object' ? ` · ${(bt.error as { code?: string }).code ?? ''}` : ''}
+                  </p>
+                  <button
+                    type="button"
+                    className="text-[12px] font-bold text-[#185C37] underline"
+                    onClick={() => navigate(`/tasks-live/${encodeURIComponent(String(bt.id))}`)}
+                  >
+                    Xem detail + events thật →
+                  </button>
+                </div>
+              ))
+            ) : (
+              <p className="text-[12px] text-[#7C7465] px-1">BE chưa có task nào — tạo task mới ở trên. Danh sách demo bên dưới.</p>
+            )}
             {filteredTasks.map((tk) => {
               const isSelected = tk.id === currentTask.id;
               return (
