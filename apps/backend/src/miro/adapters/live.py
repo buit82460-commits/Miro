@@ -409,7 +409,7 @@ class LivePage:
                 elif self.platform == "threads":
                     # Eye Threads: collect_post_records(owner) read-only.
                     try:
-                        from miro.publishing.publisher import (
+                        from miro.eye.threads import (
                             collect_post_records as _eye_threads)
                         eye_before = {
                             "records": await _eye_threads(

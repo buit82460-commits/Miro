@@ -50,7 +50,9 @@ from pathlib import Path
 # ---- Bien goi code cu (dieu kien bat buoc 1) ----
 # Import thang shared/execution_policy + shared/json_io + core/rea_eye cua
 # C:\\dubtool. Grep: dubtool|sys.path|legacy.
-_DUBTOOL_ROOT = Path(r"C:\dubtool")
+# BE-A-002: dubtool root honour MIRO_DUBTOOL_ROOT (default giu
+# C:\dubtool, tuong thich nguoc).
+_DUBTOOL_ROOT = Path(__import__("os").environ.get("MIRO_DUBTOOL_ROOT", r"C:\dubtool"))
 if str(_DUBTOOL_ROOT) not in sys.path:
     sys.path.insert(0, str(_DUBTOOL_ROOT))
 _legacy = {"atomic_save": None, "load_json": None, "load_json_if_exists": None,
@@ -417,11 +419,17 @@ def journal_path_for(attempts_dir: Path, intent: Intent) -> Path:
 
 
 def guard_duplicate(base: Path, shortcode: str, journal_name: str,
-                    attempts_dir: Path) -> dict | None:
-    """Shared pre-side-effect guard (same as legacy :228). Skip dict or None."""
-    publication = load_json_if_exists(Path(base) / publication_name(), {"items": []})
+                    attempts_dir: Path, publication: str | None = None
+                    ) -> dict | None:
+    """Shared pre-side-effect guard (same as legacy :228). Skip dict or None.
+
+    `publication` (BE-C AMBER-1): ten file publication de adapters/core uy
+    thac ve day theo spec platform; None = publication-threads.json (cu).
+    """
+    pub_name = publication or publication_name()
+    publication_doc = load_json_if_exists(Path(base) / pub_name, {"items": []})
     if any(x.get("shortcode") == shortcode and x.get("status") in ("submitted", "published")
-           and x.get("url") for x in publication.get("items", [])):
+           and x.get("url") for x in publication_doc.get("items", [])):
         return {"skipped": "ALREADY_IN_PUBLICATION", "shortcode": shortcode}
     journal = Path(attempts_dir) / journal_name
     if journal.exists():
@@ -449,128 +457,40 @@ def claim_attempt(journal_path: Path, record: dict) -> dict | None:
 
 
 def _merge_publication(base: Path, entry: dict, account: str) -> dict:
-    publication = load_json_if_exists(Path(base) / publication_name(), {"items": []})
-    items = [x for x in publication.get("items", []) if x.get("shortcode") != entry["shortcode"]]
-    items.append(entry)
-    publication["account"] = _normalize_account(account)
-    publication["items"] = items
-    atomic_save(Path(base) / publication_name(), publication)
-    return publication
+    return merge_publication(base, entry, account)
 
 
-def _norm_tag_exact(text) -> str:
-    if _legacy["eye_norm"] is not None:
-        try:
-            return _legacy["eye_norm"](text)
-        except Exception:
-            pass
-    return re.sub(r"\s+", " ", str(text or "").strip().lower())
+def merge_publication(base: Path, entry: dict, account: str,
+                      publication: str | None = None) -> dict:
+    """Merge 1 entry vao publication (BE-C AMBER-1: core uy thac ve day).
 
-
-# P0 mat (A rea_eye.py + dap HOI-eye-01): chi 2 pattern locator, giu hep.
-_EYE_LINK_SELECTOR = 'a[href*="/@{user}/post/"], a[href*="/@{user}/t/"]'
-# Fix B3 (A TAG_RE khong boundary hit 6 so dau cua tag dai): chan bang (?!\d).
-TAG_RE = re.compile(r"#dub\d{6}(?!\d)")
-
-
-def extract_eye_tag(text: str) -> str:
-    """Tag eye: #dub dung 6 so (A :18 + fix B3 boundary). Khong co -> ''."""
-    hit = TAG_RE.search(str(text or "").lower())
-    return hit.group(0) if hit else ""
-
-
-def _strip_post_id(href: str) -> str:
-    """Fix B2: post_id = segment cuoi, cat query/fragment."""
-    seg = (href or "").strip().split("?")[0].split("#")[0].strip("/").split("/")[-1]
-    return seg.strip()
-
-
-async def collect_post_records(page, username: str, limit: int = 40,
-                             diag: dict | None = None) -> list[dict]:
-    """Mat that trong C (port rea_eye.collect_post_records :56-89 + fix B1-B8).
-
-    - Locator hep 2 pattern theo A (khong mo rong mu).
-    - has_video chi trong article (fix B1: khong fallback document).
-    - post_id cat query/fragment (fix B2); TAG boundary 6 so (fix B3).
-    - Dedup theo post_id/url, limit theo record unique (fix B6).
-    - text preview giu tag (fix B7); dem loi thay vi nuot cam (fix B5).
-    - B4: dem link/article/hit/miss vao `diag` (truyen dict vao de nhan;
-      khong tron record diagnostic vao ket qua de giu contract cu).
-    - B8: doc author live tu DOM (link href/@username quan sat duoc); caller
-      van acquire/verify truoc, nao tu choi khi author lech tab (verified o
-      match_eye_records, khong tin author tu khai o day).
+    `publication`: ten file theo spec platform; None = publication-threads.json.
     """
-    from contextlib import suppress
-
-    user = str(username or "").lstrip("@")
-    records: list[dict] = []
-    scan: dict = {"links": 0, "articles": 0, "skipped_no_article": 0,
-                  "skipped_no_pid": 0, "dupes": 0, "errors": 0}
-    links: list = []
-    with suppress(Exception):
-        links = await page.locator(
-            f'a[href*="/@{user}/post/"], a[href*="/@{user}/t/"]').all()
-    scan["links"] = len(links or [])
-    with suppress(Exception):
-        scan["articles"] = await page.locator("article").count()
-    seen: set[str] = set()
-    for link in (links or [])[: max(1, int(limit)) * 3]:
-        if len(records) >= max(1, int(limit)):
-            break
-        try:
-            href = await link.get_attribute("href")
-            if not href:
-                continue
-            parent_text = await link.evaluate(
-                "el => (el.closest('article') || el.parentElement).innerText || ''")
-            in_article = await link.evaluate(
-                "el => !!el.closest('article')")
-            if not in_article:
-                scan["skipped_no_article"] += 1
-            norm = _norm_tag_exact(parent_text)
-            # Fix B1: chi query video trong article, khong lan sang document.
-            has_video = await link.evaluate(
-                "el => { const a = el.closest('article');"
-                " return a ? !!a.querySelector('video') : false; }")
-            url = href if href.startswith("http") else f"https://www.threads.com{href}"
-            pid = _strip_post_id(href)
-            if not pid:
-                scan["skipped_no_pid"] += 1
-                continue
-            if not url:
-                continue
-            # B8: author live tu href quan sat duoc, khong tin username truyen vao.
-            live_author = _author_of_href(href) or f"@{user}"
-            key = pid or url
-            if key in seen:
-                scan["dupes"] += 1
-                continue
-            seen.add(key)
-            # Fix B7: preview giu tag (dau + duoi) thay vi cat cung 300 ky tu.
-            preview = norm[:300] if extract_eye_tag(norm) in norm[:300] else (
-                norm[:240] + " … " + norm[-60:] if len(norm) > 300 else norm)
-            records.append({
-                "author": live_author,
-                "tag": extract_eye_tag(norm),
-                "url": url,
-                "post_id": pid,
-                "has_video": bool(has_video),
-                "text": preview,
-            })
-        except Exception:
-            scan["errors"] += 1
-            continue
-    if isinstance(diag, dict):
-        diag.update(scan)
-    return [r for r in records if "post_id" in r and "url" in r]
+    pub_name = publication or publication_name()
+    publication_doc = load_json_if_exists(Path(base) / pub_name, {"items": []})
+    items = [x for x in publication_doc.get("items", []) if x.get("shortcode") != entry["shortcode"]]
+    items.append(entry)
+    publication_doc["account"] = _normalize_account(account)
+    publication_doc["items"] = items
+    atomic_save(Path(base) / pub_name, publication_doc)
+    return publication_doc
 
 
-def _author_of_href(href: str) -> str:
-    """B8: trich @username tu href quan sat duoc (/...@user/post/...)."""
-    import re
+def _norm_tag_exact(text):
+    """Shim (BE-C AMBER-1): home that = miro.eye.threads."""
+    from miro.eye.threads import _norm_tag_exact as _eye_norm
+    return _eye_norm(text)
 
-    hit = re.search(r"/@([A-Za-z0-9._-]+)/", str(href or ""))
-    return f"@{hit.group(1)}" if hit else ""
+
+# P0 mat: home that = miro.eye.threads (BE-C AMBER-1). Shim giu compat.
+from miro.eye.threads import (  # noqa: E402,F401
+    _EYE_LINK_SELECTOR,
+    TAG_RE,
+    _author_of_href,
+    _strip_post_id,
+    collect_post_records,
+    extract_eye_tag,
+)
 
 
 def match_eye_records(records: list[dict], owner: str, want_tag: str,

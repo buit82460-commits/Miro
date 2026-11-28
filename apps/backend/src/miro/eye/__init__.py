@@ -312,7 +312,7 @@ async def tiktok_actor_record(page) -> dict:
 
 async def threads_profile_record(page, owner: str = "") -> dict:
     """Eye profile Threads: actor + bio + counts tu snapshot DOM."""
-    from miro.publishing.publisher import collect_post_records
+    from miro.eye.threads import collect_post_records
     records = await collect_post_records(page, owner, limit=5)
     return {"owner": owner, "records": records}
 

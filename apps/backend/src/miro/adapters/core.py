@@ -14,7 +14,6 @@ from pathlib import Path
 from miro.publishing.publisher import (
     atomic_save,
     claim_attempt,
-    load_json_if_exists,
 )
 
 
@@ -179,28 +178,23 @@ def job_id_for(spec: AdapterSpec, item: dict) -> str:
 
 def guard_duplicate(spec: AdapterSpec, base: Path, shortcode: str,
                     journal_name: str, attempts_dir: Path) -> dict | None:
-    """Guard 2 lop giong publisher.guard_duplicate nhung theo spec platform."""
-    publication = load_json_if_exists(Path(base) / spec.publication, {"items": []})
-    if any(x.get("shortcode") == shortcode
-           and x.get("status") in ("submitted", "published")
-           and x.get("url") for x in publication.get("items", [])):
-        return {"skipped": "ALREADY_IN_PUBLICATION", "shortcode": shortcode}
-    if (Path(attempts_dir) / journal_name).exists():
-        return {"skipped": "UNRECONCILED_ATTEMPT", "shortcode": shortcode,
-                "hint": "reconcile read-only, never replay"}
-    return None
+    """Guard 2 lop (BE-C AMBER-1): uy thac ve publisher.guard_duplicate.
+
+    KHONG doi semantics: van dung spec.publication cua platform.
+    """
+    from miro.publishing.publisher import guard_duplicate as _pub_guard
+    return _pub_guard(base, shortcode, journal_name, attempts_dir,
+                      publication=spec.publication)
 
 
 def merge_publication(spec: AdapterSpec, base: Path, entry: dict,
                       account: str) -> dict:
-    publication = load_json_if_exists(Path(base) / spec.publication, {"items": []})
-    items = [x for x in publication.get("items", [])
-             if x.get("shortcode") != entry["shortcode"]]
-    items.append(entry)
-    publication["account"] = str(account or "").strip().lstrip("@")
-    publication["items"] = items
-    atomic_save(Path(base) / spec.publication, publication)
-    return publication
+    """Merge publication (BE-C AMBER-1): uy thac ve publisher.merge_publication.
+
+    KHONG doi semantics: van dung spec.publication cua platform.
+    """
+    from miro.publishing.publisher import merge_publication as _pub_merge
+    return _pub_merge(base, entry, account, publication=spec.publication)
 
 
 class PlatformWorker:

@@ -30,7 +30,7 @@ class ManagedThreadsPage:
 
 
     async def _collect_async(self, owner: str) -> list[dict]:
-        from miro.publishing.publisher import collect_post_records
+        from miro.eye.threads import collect_post_records
         try:
             return await collect_post_records(self._page, owner or self.owner)
         except Exception:
