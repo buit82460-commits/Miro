@@ -42,10 +42,11 @@ Patch ID chi tiết do Main Lead cấp khi subagent bàn giao handoff (BE-A-xxx,
   Verify: 52 passed 2 skipped (~106s, DB cách ly). Gate trung thực:
   STT BLOCKED/MODEL_MISSING, VLM DENIED mặc định, 6 HOLD (H1–H6) trong handoff.
   Chưa push (chờ Checker).
-- BE-E-01/02/03 GREEN (sẵn sàng integrate, đã verify): envelope thống nhất
+- BE-E-01/02/03 GREEN (`94e21ff` INTEGRATED): envelope thống nhất
   additive (legacy detail byte-identical) + remote_id + events pagination +
   contracts threads/tasks/studio.json + 11 contract tests passed.
   Regression threads/publisher/tasks/research/connections 44+13 passed.
+  Mismatch: C1/C2/C7/C8/C10 đóng; C3/C9 + P0 WRITE/zero-auth/SPLIT mở → Antigravity.
 
 ## Runtime allocation
 
