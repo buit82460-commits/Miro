@@ -9,14 +9,14 @@
 |---|---|---|
 | Modules BE (`apps/backend/src/miro`) | 20 | adapters, agent, browser, connections, desktop, eye, integrations, library, media_intel, permissions, platforms, publishing, research, routers, scheduling, storage, studio, tasks, threads, workflows |
 | Capabilities (BE-A inventory) | 45 | 36 Implemented · 3 Partially · 1 Placeholder (NullProvider search/read) · 1 Legacy (workflows/notepad_pilot, không router) · 1 Missing (workers/ không tồn tại) · 0 Broken |
-| API endpoints BE đếm được | ~87 | health 1, tasks 14, renders 2, publisher 2, threads 5, platforms 6, studio 31, projects 5, desktop 3, schedule 3, research 6, connections 10 |
-| Có FE consumer | ~68/87 ≈ 78% | Orphan: desktop 3, mock-verify-tab, agent 0 EP; FE gọi BE không tồn tại: `GET /library`, `GET /history` |
+| API endpoints BE đếm được | 88 (đếm trực tiếp tại HEAD) | health 1, tasks 14, renders 2, publisher 2, threads 5, platforms 6, studio 31, projects 5, desktop 3, schedule 3, research 6, connections 10, agent 0 |
+| Có FE consumer | ~68/88 ≈ 77% | Orphan: desktop 3, mock-verify-tab, agent 0 EP; FE gọi BE không tồn tại: `GET /library`, `GET /history` |
 | Contract coverage | 2/10 domain (20%) | Chỉ renders + publisher có `contracts/*.json`; ~60% endpoints trả `dict` thô, thiếu `response_model` |
 | Runtime subsystems | 8 | TaskService, BrowserRuntime, Gateway, Session/Single-owner, Desktop, Agent (6 tool), Publishing, Scheduler |
-| Providers | 7 | ResearchProvider, media_intel, LLM, Vision, Reader, browser-use/automate+captcha+agent-reach, Account/actor + YouTube API |
+| Providers | 8 (đếm lại, tách Account/actor ≠ YouTube) | ResearchProvider, media_intel, LLM, Vision, Reader, browser-use/automate+captcha+agent-reach, Account/actor, YouTube Data API |
 | Data models/stores | 11 | tasks.db, threads-library.db, threads-renders.db+renders.db (SPLIT), threads-publications.db+publications.db (SPLIT), journals JSON, studio idempotency.json, pipeline cache, day-plan, connections, platforms, leases/epochs, mi-work ephemeral |
 | Tests BE | ~449 passed / 2 skipped (docs Slice 04); replay phiên này 186 passed mẫu, full-suite timeout >300s | BE-E |
-| Issues P0 / P1 / P2 | 4 / 9 / 6 | Tổng hợp §4 |
+| Issues P0 / P1 / P2 | 5 / 8 / 3 (chốt; §4 liệt kê đủ 16 mục) | Tổng hợp §4 |
 
 ## 2. Ma trận Domain → Capability → Entry → Contract → Data → FE → Status
 
@@ -39,13 +39,13 @@
 
 ## 3. Findings đã xác nhận chéo (≥2 agents)
 
-1. **Gateway WRITE production DISABLED** (BE-R + BE-D): `write_task_context` chỉ gán trong tests, `src/` không wire → mọi `write_via_adapter` production → `AUTH_REQUIRED`. Fail-closed đúng nhưng mọi claim "Post production qua Gateway" là paper-only. → **P0**
+1. **Gateway WRITE production DISABLED** (BE-R + BE-D, re-verify: grep `write_task_context\s*=` toàn `src/` = 0 hit; `browser/runtime.py:195` khai báo `= None`, `gateway.py` chỉ `getattr(..., None)`): mọi `write_via_adapter` production → `AUTH_REQUIRED`. Fail-closed đúng nhưng mọi claim "Post production qua Gateway" là paper-only. → **P0**
 2. **RenderStore/PublicationStore SPLIT** (BE-C TD-01 + BE-B): router singleton vs `main._init_threads_state` trên 2 files khác nhau → post truth phân kỳ. → **P0**
-3. **Duplicate journal/guard publisher↔adapters/core** (BE-C TD-03 + BE-D + BE-R): ~150 dòng mỗi bên, đã drift (tag strict vs lax); `collect_post_records` nằm sai chỗ (publisher thay vì `miro/eye/`). → **P0**
-4. **BE không có authN/Z** (BE-B + BE-E S1): không Depends/JWT/API-key toàn bộ routers; an toàn hiện dựa vào localhost + approval nội bộ — chưa tài liệu nào khẳng định bind loopback. → **P0 vận hành**
+3. **Duplicate journal/guard publisher↔adapters/core** (BE-C TD-03 + BE-D + BE-R): ~150 dòng mỗi bên, đã drift (tag strict vs lax); `collect_post_records` định nghĩa tại `publishing/publisher.py:486` nhưng được `eye/__init__.py:315-316` import ngược + `browser/threads_page.py:33` và `adapters/live.py:413` gọi — luồng mắt nằm ngoài `miro/eye/`, vi phạm "mắt duy nhất". → **P0**
+4. **BE không có authN/Z** (BE-B + BE-E S1): grep `Depends|APIKey|OAuth2|HTTPBearer|JWT` trong `routers/` = 0 hit (chỉ có api_key của provider ngoài LLM/vision, không phải auth inbound); an toàn hiện dựa vào localhost + approval nội bộ — chưa tài liệu nào khẳng định bind loopback. → **P0 vận hành**
 5. **Hardcode `C:\Miro\var\tasks.db` + worktree clash** (BE-E S7 + Agent C map): tasks không có env override như threads; start BE thứ 2 clash DB. → **P0 vận hành**
-6. **Threads eye ngoài `miro/eye/`** (BE-R + BE-D): vi phạm luật "mắt duy nhất"; `test_no_direct_browser` có thể bỏ sót. → **P1**
-7. **Media gate mâu thuẫn docstring** (BE-R): docstring OUT-OF-SCOPE nhưng `_media_gate` cho pass khi file thật. → **P1**
+6. **Threads eye ngoài `miro/eye/`** (BE-R + BE-D, đính chính B2/B3): `eye/` chỉ có `__init__.py` + `freelance.py` (không có file TikTok riêng — BE-A-040 ghi "TikTok collector" là sai vị trí; TikTok eye thực chất qua `live.py`/`threads_page.py` gọi ngược `collect_post_records` từ publisher). Vi phạm luật "mắt duy nhất"; `test_no_direct_browser` có thể bỏ sót. → **P1**
+7. **Media gate mâu thuẫn docstring** (BE-R, đã đọc trực tiếp cả 2): docstring module `publisher.py:29-32` ghi OUT-OF-SCOPE "không bao giờ post khi có media", trong khi `_media_gate` (`:289-315`, M2 fix #3) cho pass khi file thật resolve được — docstring cũ chưa cập nhật theo code mới. → **P1** (cập nhật docstring, giữ hành vi gate)
 8. **`C:\dubtool` sys.path injection** (BE-C TD-04 + BE-R): silent fallback, 2 behaviors tùy mount. → **P1**
 9. **`_persist` nuốt OSError + SQLite không WAL** (BE-E S5/S6): mất dữ liệu âm thầm, race ghi chưa stress test. → **P1**
 10. **Full suite >300s, không reproduce local** (BE-E): mọi claim "449 pass" là dẫn docs. → **P1**
@@ -63,6 +63,7 @@
 - Đối chiếu bằng **method/path + domain + feature name**, không ép FE-ID ↔ BE-A-ID.
 - BE có nhưng FE chưa khai thác: desktop 3 EP (Notepad pilot), `PATCH platforms capabilities`, nhiều studio EP (resolve/platform/cancel/submit/handoff/timeline/canvas/beat/separate/track/ladder/livePreview — service đủ, BFF route chưa xác minh), research `compare/to-project` sâu, day-plan `reconcile_queue`.
 - FE gọi nhưng BE không có: `GET /library`, `GET /history` (→ 404 chắc chắn).
+- **R3 đã đóng (đọc trực tiếp):** `/api/test-reset` là fixture-only, tự disable 403 khi có `NEXT_PUBLIC_API_BASE` thật (`test-reset/route.ts:9-16`) — không phải blindspot, không cần BE tương ứng. `/api/publish/receipts` đọc qua `GET /threads/history` (`receipts/route.ts:2`), tức đích BE của "history" chính là `routers/threads.py:195` — không còn EP chưa rõ.
 - Mismatch đã đăng ký: C1–C13 (BE-B §5) — ưu tiên C1 (404 ma), C2 (remote_id), C3 (channel enum), C7 (run-message dict), C8 (error envelope kép), C9 (base-url không nhất quán), C10 (events không paginate).
 - Backend KHÔNG mặc định capability nào cần màn hình riêng: gateway/lease/journal/scheduler là infrastructure nội bộ; user-facing là tasks-NL, threads 5 EP, studio pipeline, connections verify, platforms registry, research.
 
