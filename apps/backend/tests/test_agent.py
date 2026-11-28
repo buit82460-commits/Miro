@@ -21,6 +21,14 @@ def test_router_picks_voice_tool():
     assert decision.tool == "editor.set_voice"
 
 
+def test_router_picks_cut_tool():
+    """FB-9 safe follow-up: editor.cut/timeline_cut co route test rieng."""
+    reg, _, _ = _stack()
+    decision = CapabilityRouter(reg).route("cat doan thua giu lai 2 phan")
+    assert decision.capability == "timeline_cut"
+    assert decision.tool == "editor.cut"
+
+
 def test_agent_changes_voice_for_exact_segments_and_revision():
     reg, perms, remote = _stack()
     planner = Planner()

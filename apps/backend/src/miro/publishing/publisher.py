@@ -684,7 +684,24 @@ class Publisher:
         """
         results: list[dict] = []
         # --- scheduler gate (P1 caller): paused/due truoc khi cham intent ---
+        # F-RVW-11: paused trong FILE outrank memory (PATCH tu process/request
+        # khac hoac restart giua chung co the lam memory stale). Fresh-read file,
+        # rebind memory neu file moi hon; paused o bat ky nguon nao -> defer all.
         plan = getattr(self, "day_plan", None)
+        try:
+            from miro.scheduling.store import load_plan as _load_fresh
+            _fresh = _load_fresh()
+            if isinstance(_fresh, dict):
+                if str(_fresh.get("status", "active")).lower() == "paused":
+                    plan = _fresh
+                    try:
+                        self.day_plan = _fresh
+                    except Exception:
+                        pass
+                elif not isinstance(plan, dict):
+                    plan = _fresh
+        except Exception:
+            pass
         if isinstance(plan, dict):
             from miro.scheduling.schedule import select_due_intents as _select_due
             from datetime import datetime as _dt, timezone as _tz, timedelta as _td

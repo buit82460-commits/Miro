@@ -9,12 +9,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from miro.main import app  # noqa: E402
-
-client = TestClient(app)
+import pytest  # noqa: E402
 
 
-def test_ensure_persists_and_binds_day_plan(tmp_path, monkeypatch):
+@pytest.fixture()
+def client():
+    """Lazy import app moi test (F-RVW-11): tranh module-level reference bi
+    lech khi test module khac (vd bea3 _fresh_app) reload miro.main."""
+    import miro.main as _main
+
+    return TestClient(_main.app)
+
+
+def test_ensure_persists_and_binds_day_plan(tmp_path, monkeypatch, client):
+    import miro.main as _main
     import miro.scheduling.store as st
     var = tmp_path / "var"
     monkeypatch.setenv("MIRO_BE_DB_DIR", str(var))
@@ -31,14 +39,15 @@ def test_ensure_persists_and_binds_day_plan(tmp_path, monkeypatch):
     assert data["action"] == "rebuild"
     assert data["slots"] == 2
     assert (var / "threads-day-plan.json").exists()
-    pub = app.state.threads_publisher
+    pub = _main.app.state.threads_publisher
     assert isinstance(pub.day_plan, dict)
     gp = client.get("/schedule/day-plan")
     assert gp.status_code == 200
     assert len(gp.json()["slots"]) == 2
 
 
-def test_day_plan_status_pause_blocks_run_batch(tmp_path, monkeypatch):
+def test_day_plan_status_pause_blocks_run_batch(tmp_path, monkeypatch, client):
+    import miro.main as _main
     monkeypatch.setenv("MIRO_BE_DB_DIR", str(tmp_path / "var2"))
     client.post("/schedule/ensure", json={
         "policy": {"account": "acc", "status": "active",
@@ -52,12 +61,36 @@ def test_day_plan_status_pause_blocks_run_batch(tmp_path, monkeypatch):
 
     items = [SimpleNamespace(intent_id="k1", shortcode="k1", owner="acc",
                              tag="#dub000001", text="x")]
-    due, deferred = select_due_intents(app.state.threads_publisher.day_plan,
+    due, deferred = select_due_intents(_main.app.state.threads_publisher.day_plan,
                                        items, "2026-11-22T12:00:00+07:00")
     assert due == [] and deferred[0]["reason"] == "PAUSED"
 
 
-def test_desktop_route_cli_unavailable_fail_closed():
+def test_paused_file_outranks_stale_memory_run_batch(tmp_path, monkeypatch):
+    """F-RVW-11 acceptance: paused trong FILE outrank memory stale —
+    run_batch defer all PAUSED ngay ca khi memory noi active."""
+    import miro.main as _main
+    from miro.scheduling.store import ensure_day_plan, save_plan
+    var = tmp_path / "var3"
+    monkeypatch.setenv("MIRO_BE_DB_DIR", str(var))
+    pub = _main.app.state.threads_publisher
+    plan, _ = ensure_day_plan({"account": "acc", "status": "active"},
+                              [{"task_id": "k9", "shortcode": "k9",
+                                "eligible": True}],
+                              var_dir=var, date_str="2026-11-22")
+    pub.day_plan = plan  # memory: active
+    plan["status"] = "paused"
+    save_plan(plan, var)  # file: paused (nhu PATCH tu request khac)
+    from types import SimpleNamespace
+    from miro.publishing.publisher import Intent
+    intent = Intent(intent_id="k9", shortcode="k9", owner="acc",
+                   tag="#dub000009", text="x")
+    out = pub.run_batch([intent], browser=None)
+    assert out and out[0].get("defer_reason") == "PAUSED"
+    assert _main.app.state.threads_publisher.day_plan.get("status") == "paused"
+
+
+def test_desktop_route_cli_unavailable_fail_closed(client):
     res = client.post("/desktop/init", json={"job_id": "job-cli-x"})
     assert res.status_code == 200
     r = client.post("/desktop/act", json={

@@ -36,9 +36,13 @@ def _yt_dlp() -> str:
 
 def fetch_metadata(url: str, timeout: int = 60) -> dict[str, Any]:
     """Lay metadata nhe (khong tai file). Loi -> RuntimeError ro rang."""
+    # FB-9 safe follow-up (F-RVW spirit): dung \x1f lam separator thay vi TAB
+    # (title/uploader co the chua TAB lam lech field). yt-dlp --print ho tro
+    # escape ki tu thuong, \x1f khong xuat hien trong metadata that.
     proc = subprocess.run(
         [_yt_dlp(), "--skip-download", "--no-playlist",
-         "--print", "%(title)s\t%(duration)s\t%(uploader)s\t%(webpage_url)s",
+         "--print",
+         "%(title)s\x1f%(duration)s\x1f%(uploader)s\x1f%(webpage_url)s",
          url],
         capture_output=True, text=True, timeout=timeout)
     if proc.returncode:
@@ -47,7 +51,7 @@ def fetch_metadata(url: str, timeout: int = 60) -> dict[str, Any]:
             f"{proc.stderr.strip()[-200:]}")
     line = (proc.stdout or "").strip().splitlines()
     line = line[-1] if line else ""
-    parts = line.split("\t")
+    parts = line.split("\x1f")
     while len(parts) < 4:
         parts.append("")
     title, dur_raw, uploader, page_url = parts[0], parts[1], parts[2], parts[3]
