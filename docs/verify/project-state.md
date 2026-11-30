@@ -4,7 +4,8 @@
 > FE/Reviewer cập nhật handoff thuộc ownership mình qua file riêng, không ghi đè.
 > Phân biệt **Engineering-reported** vs **Independent-Accepted** — không tự ACCEPTED.
 
-Cập nhật: 2026-11-30 (batch A→Z, preservation + integration). Worktree chính: be-closeout `181ebd2`.
+Cập nhật: 2026-11-30 (batch A→Z HOÀN THÀNH). Worktree chính: be-closeout `9dd09c2`.
+Integration: `C:/Miro-integrate` `ea5d563` (BE `181ebd2` + FE `c3fd1ac` + 39 FE working files uncommitted).
 
 ## 1. Roadmap position (Phase 01B)
 
@@ -24,7 +25,7 @@ Mục tiêu gốc: **Cleaner · Stronger · More Capable** — 6 trục: Protect
 | Slot | SHA | Evidence | Acceptance |
 |---|---|---|---|
 | Canonical baseline | `bf930d2` | full 613+3+0, OpenAPI 100/97 | Accepted (Independent Reviewer, trước batch) |
-| BE engineering successor | `181ebd2` (branch `be-closeout`) | full **629+3+0**, OpenAPI **101/98** | **Engineering-reported, CHƯA Reviewer-accepted** |
+| BE engineering successor | `181ebd2` (branch `be-closeout`, nay `9dd09c2` thêm docs WP-A→F) | full **629+3+0**, OpenAPI **101/98** | **Engineering-reported, CHƯA Reviewer-accepted** |
 | FE parity batch | `59ff74d` + `ffb0977` + `c3fd1ac` (branch `ui/port-prototype-v2`) | tsc PASS, build 81/81, 14/14 routes 200 | **Engineering-reported (FE), chưa integrated** + 40 modified working |
 | Slice05 P0-P1 | `ac59ea3` (branch `slice05/p0-p1`) | 20 tests + tsc/build clean (theo log) | Ngoài canonical — tích hợp riêng, không merge batch này |
 | Diverge `c535ea9` (Miro-final) | NOT baseline | — | Không dùng |
