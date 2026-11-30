@@ -357,3 +357,10 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - 4 baselines B0/B1/B2/B3; 166 IDs (133 goc + 33 append, dedup, JSON hop le). Checker CONDITIONAL ACCEPT, 5 findings da sua docs-only.
 - Library: B1 7 GET, B2 8 GET + 7 mutation. Agent A1-A6 diff 0. D-01 to-project RUNTIME DEFECT REPORTED. Conversation P0/P1 nhan rieng B3.
 - CHUA push.
+\
+## DeerFlow Atlas research-only (commit c613d5d) - 2026-11-30
+- Snapshot C:\\Miro\\repos\\deer-flow @ 5f513a64; Atlas tai repos/_research/deer-flow (research-only, khong sua code DeerFlow/Miro).
+- 89 capabilities DF-CAP-0001...0089 (unique), 25 WS reports (WS01-WS11, WS13-WS25), crossmap 15 domains Miro, deep-dive scheduler pure part.
+- Runtime round 2: venv doc lap, 197 unit tests PASSED, 4 TEST_VERIFIED. Round 3: langchain/langgraph, ~300+ assertions PASS, 8 TEST_VERIFIED, 2 failures that (followup artifact-retention) + 10 feishu-timeout Windows + 1 flaky teardown.
+- Audit doc lap: 1 MAJOR dao nguoc (reload_boundary.py ton tai that 174 dong), 7 MINOR da sua docs.
+- Commit c613d5d chi add repos/_research/deer-flow (tru _env), khong cuon file Miro do. CHUA push.\
