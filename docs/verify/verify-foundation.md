@@ -370,3 +370,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - Loader/registry suites: T01 340/341 (1 fail thieu langchain-mcp-adapters, T03 rerun 8/8 PASS xac nhan), T02 165 PASS 1 skip. Tong loader/registry 513 PASS.
 - Migration suites T04: 352 PASSED, 58 skipped (PG auto-skip), exit 0, 5m16s. DF-CAP-0049 len TEST_VERIFIED.
 - Tong: 89 caps, 11 TEST_VERIFIED (partial), 0 PARTIAL/UNKNOWN static, 2 failures that da phan tich xong. Commit e56fe52, CHUA push.\
+\
+## DeerFlow adversarial audit (chua push) - 2026-11-30
+- Team B mu (36 TB-xxx, 16 domains) + machine audit (AST 61.342 vs 54.647 claimed, 65.9pct TEST, 4131 files chua WS evidence) + differential (20 MATCH/15 PARTIAL/1 MISSING) + red team 31 findings (3 HIGH, 13 MEDIUM, 6 LOW).
+- Corrections: 6 caps moi 0090-0095 (checkpoint surgery, trace context, Helm, eval, operator replay, RCE-by-config); sua 24->23 skills, 9->8 sandbox, 54.647 breakdown prod ~13k, 226 rows taxonomy note, 2 dup. 95 caps unique: 78 STATIC + 11 TEST + 5 DOC + 1 BLOCKED.
+- Verdict: tin cay CAO cho doi chieu, khong chac chan tuyet doi. CHUA push.\
