@@ -5,7 +5,7 @@
 
 ## 1. Objective
 
-Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01–WS11 — lưu ý báo cáo WS12 cũ viết khi WS09 chưa tồn tại; hiện WS09 đã có, đủ 11 file) + source inventory (54.647 symbols / 4829 files / 226 entrypoints) thành 5 deliverables tra cứu thống nhất.
+Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01–WS11 — lưu ý báo cáo WS12 cũ viết khi WS09 chưa tồn tại; hiện WS09 đã có, đủ 11 file) + source inventory (54.647 rows / 4829 files / 226 app-shell entries — ngữ nghĩa hiệu chỉnh ADV-081/091) thành 5 deliverables tra cứu thống nhất.
 
 ## 2. Phases
 
@@ -17,7 +17,8 @@ Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01
 | P2c wave 3 | 3 WS vét đuôi (WS19 github-ext-lark, WS20 tools-config-tail, WS21 open-questions-close) | ĐẠT (3/3 file; WS21: 14 answered / 15 partial / 8 unknown; +12 caps DF-CAP-0076…0087) |
 | P2d wave 4 | WS22 vét tiếp 15 partial WS21 trực tiếp từ source | ĐẠT (1 file; 11 ANSWERED / 3 PARTIAL thu hẹp / 1 BLOCKED giữ nguyên; UNKNOWN cũ: 4 ANSWERED / 2 PARTIAL / 1 còn lại) |
 | P2e wave cuối | WS23 vét nốt 6 PARTIAL + 1 UNKNOWN WS22 trực tiếp từ source | ĐẠT (1 file; 7/7 ANSWERED; BLOCKED runtime giữ nguyên; +2 caps DF-CAP-0088/0089) |
-| P2 atlas | 00-MASTER-INDEX + 00-EXECUTIVE-OVERVIEW + 00-RESEARCH-STATE + capabilities.jsonl + COVERAGE-REPORT + 00-FINAL-HANDOFF-REPORT | ĐẠT (wave 1: 50 caps; wave 2: +25 = 75; wave 3: +12 = 87; wave cuối: +2 = 89) |
+| P2 atlas | 00-MASTER-INDEX + 00-EXECUTIVE-OVERVIEW + 00-RESEARCH-STATE + capabilities.jsonl + COVERAGE-REPORT + 00-FINAL-HANDOFF-REPORT | ĐẠT (wave 1: 50 caps; wave 2: +25 = 75; wave 3: +12 = 87; wave cuối: +2 = 89)
+| P4 adversarial | Team B blind map + Red Team findings + machine reconciliation + corrections docs-only | **DONE (2026-11-30, research-only, khong sua code, khong commit)** — 36 TB (1 MISSING that) + 31 ADV + machine AST reconcile; corrections: +6 caps DF-CAP-0090...0095, claims da sua, RESOLUTIONS trong `21-ADVERSARIAL-AUDIT/RESEARCH-CORRECTIONS.md` | |
 | P3 verify runtime | chạy tests/E2E, đối chiếu test↔source, khoan body vùng UNKNOWN | TIẾN TRIỂN — WS24 round 2 (197 PASS offline, gỡ BLOCKED một phần) → WS25 round 3 (8 TEST_VERIFIED) → **WS26 round 4 (11 TEST_VERIFIED**, chi tiết `18-SUBAGENT-WORKSTREAMS/WS26-runtime-round4.md`; tóm tắt §9) |
 
 ## 3. Workstreams status
@@ -44,7 +45,8 @@ Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01
 
 ## 4. Coverage summary
 
-- DISCOVERED 4829 → INDEXED 3198 → READ ~698 → ANALYZED ~13.804 symbols (25,3%) → TRACED định tính trong từng WS → IMPORT/CALL/TEST/RUNTIME/E2E = 0 PASS runtime thật (WS18: static + compileall PASS; mọi suite runtime BLOCKED thiếu env).
+- DISCOVERED 4829 → INDEXED 3198 → READ ~698 (4131 files/85,5% chưa WS evidence — machine §5) → ANALYZED ~13.804 symbols (25,3%) → TRACED định tính trong từng WS → IMPORT/CALL/TEST/RUNTIME/E2E = 0 PASS runtime thật (WS18: static + compileall PASS; mọi suite runtime BLOCKED thiếu env).
+- Symbols: 54.647 là **rows inventory** (65,9% TEST + constants/TS-exports) — PROD backend defs ≈ 12,8–14,2k (ADV-091). Entry points 226 là **app-shell entries**, API/tool/worker surface chưa taxonomy (ADV-081).
 - Mạnh (≥50% READ): gateway/routers, channels, scheduler, mcp-tasks, subagent-batches, sandbox core, workspace/projects/uploads, interaction/tui, contracts.
 - Trống wave 1 — wave 2 đã phủ phần lớn (DF-CAP-0051…0074 STATIC_TRACED): `sandbox/aio` (WS13 ĐẠT), trust plane sâu (WS14 ĐẠT), community-providers + models matrix (WS15 ĐẠT), frontend phân loại + flows (WS16 ĐẠT), skills-content + persistence/config lõi (WS17 ĐẠT). CÒN LẠI: github-app, extension còn lại, lark/tracing/deploy body, tools.py body, config sau L2316.
 - Chi tiết reconciliation + đề xuất WS tiếp: `15-COVERAGE/COVERAGE-REPORT.md` §2–§5.
@@ -103,7 +105,7 @@ Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01
 ## 8. Deliverables (vị trí)
 
 - `00-MASTER-INDEX.md`, `00-EXECUTIVE-OVERVIEW.md`, `00-RESEARCH-STATE.md` (file này), `00-FINAL-HANDOFF-REPORT.md` (bàn giao cuối WS23, 25 mục; §6/§17/§18/§25 đã cập nhật round 4 WS26).
-- `05-CAPABILITIES/capabilities.jsonl` — 89 capabilities hợp nhất, dedup chéo 18 WS (DF-CAP-0001…0089); **11 TEST_VERIFIED** sau round 4 (xem §9 breakdown).
+- `05-CAPABILITIES/capabilities.jsonl` — 95 capabilities hợp nhất, dedup chéo 18 WS + adversarial (DF-CAP-0001…0095); **11 TEST_VERIFIED-partial ⊂ 78 STATIC_TRACED** (ADV-080) sau round 4 (xem §9 breakdown).
 - `15-COVERAGE/COVERAGE-REPORT.md` — reconciliation + gaps + đề xuất (đã cập nhật round 4: §4d + §5 W3-P0).
 - Nguồn: `18-SUBAGENT-WORKSTREAMS/WS01…WS11.md + WS13…WS26.md` (25 file: 22 đọc source + WS18/WS24/WS25/WS26 runtime-verifier), `02-SOURCE-INVENTORY/`.
 

@@ -12,9 +12,9 @@
 | File tracked (`git ls-files`) | 4829 = DISCOVERED |
 | File code quét AST/regex (2554 py + 644 ts/tsx) | 3198 = INDEXED |
 | File còn lại (docs/config/yaml/tests fixtures/public...) | 1631, chỉ ghi package/domain, không trích symbol |
-| Symbols trích được | **54647** (class 3596, function 21504, async_function 7256, method 12259, async_method 3560, constant 3854, exported-function 1254, exported-const 314, exported-type/interface...) |
-| Entry points | **226 rows / 175 unique keys / 146 files** (nextjs-page 23, nextjs-route 16, nextjs-layout 11, ts-default-export 62, python-main-guard 48, python-main-module 7, factory/main 59 như `create_app/make_lead_agent/assemble_lead_agent/create_deerflow_agent`) — "226" là số rows trong `entry-points.jsonl`; dedup theo `(file, entry_point)` còn 175 keys, 146 files (F-AUD-02: cùng tên như `(root).main` ×44 xuất hiện ở nhiều file) |
-| Capabilities hợp nhất (Atlas dedup chéo 18 WS: WS01–WS11 + wave 2 WS13–WS18 + wave 3 WS19–WS21 + wave cuối WS22–WS23) | **89** (`05-CAPABILITIES/capabilities.jsonl`, ID DF-CAP-0001…0089 duy nhất; DF-CAP-0075 là runtime-verifier evidence BLOCKED; DF-CAP-0088/0089 là wave cuối WS23) |
+| Symbols trích được | **54647 rows** (khớp file; composition: 46175 code defs + 3854 constants + 2618 TS exports; **65,9% TEST-path = 35995 rows**; PROD backend defs ≈ **12,8–14,2k** ±5%. Đọc 54.647 như production surface = inflated ~3–4× — ADV-091) |
+| Entry points | **226 rows / 175 unique keys / 146 files** nhưng kinds chỉ là **app-shell** (main-guard/factory/nextjs/ts-default-export — zero fastapi-route). API surface thật (~297 route decorators/54 files + 68 tool files + 12 workers + ~46 main-guards unlisted) chưa taxonomy (ADV-081: relabel "app-shell entries") |
+| Capabilities hợp nhất (Atlas dedup chéo) | **95** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0095; DF-CAP-0075 BLOCKED verifier; DF-CAP-0088/0089 wave cuối; **+6 adversarial DF-CAP-0090…0095 DOC_ONLY/STATIC_TRACED research-only**, snapshot 5f513a64 không đổi) |
 
 Schema `symbols.jsonl`: `qualified_name, type, file, start_line, end_line?, signature?, package, exported?`.
 Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / `app.*` / `frontend:<path>` / `(other)`.
@@ -26,7 +26,7 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 - Mỗi WS tự đánh DF-CAP-xxx riêng → trùng nhau (ví dụ WS01-007 durable batch = WS10 batch; WS01-022 MCP tasks = WS03-MCP-04 = WS10 MCP plane).
 - Atlas gộp các mục trùng thành **1 dòng DF-CAP-xxxx toàn cục**, giữ mọi evidence từ các WS trong `implementation_symbols`, ghi nguồn WS trong description ("Dedup: gộp …").
 - ID cũ của WS (WS01-001, WS02 DF-CAP-001…) **không dùng để tra cứu chéo** — chỉ dùng DF-CAP-xxxx trong `05-CAPABILITIES/capabilities.jsonl`.
-- Tổng: **89 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089), 78 STATIC_TRACED + 1 DOC_ONLY (DF-CAP-0042 ACP launcher) + 1 DOC_ONLY-suite (DF-CAP-0050 tests inventory) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier evidence) + **11 TEST_VERIFIED (partial, round 2–4: WS24→WS25→WS26)**. Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full.
+- Tổng: **95 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089 + **6 adversarial DF-CAP-0090…0095**), **78 STATIC_TRACED (bao gồm 11 TEST_VERIFIED-partial ⊂ STATIC)** + 5 DOC_ONLY (DF-CAP-0042 ACP launcher + DF-CAP-0050 tests inventory + DF-CAP-0092 Helm + DF-CAP-0093 eval/benchmark + DF-CAP-0094 operator-scripts) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier) + 11 TEST_VERIFIED partial (scoped, round 2–4: WS24→WS25→WS26). **TEST_VERIFIED là subset của STATIC_TRACED, không cộng riêng** (ADV-080 đã chốt; cộng riêng ra 92/81 đều sai). Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full — mọi behavior claim ở mức code-reading, chưa runtime proof (ADV-060).
 - **Rule dedup wave 2 (WS13–WS17)**: 24 capability mới DF-CAP-0051…0074 đều là **child deepening** của capability wave 1 (ghi rõ parent trong description, ví dụ DF-CAP-0052 child of DF-CAP-0013), không thay thế/ghi đè dòng cũ — vì WS wave 2 đọc body sâu bên trong phạm vi capability đã tồn tại, không tạo domain mới. Ngoại lệ duy nhất là DF-CAP-0075 (WS18 verifier evidence, BLOCKED). Mức cao nhất wave 2 là STATIC_TRACED theo đúng chỉ thị (không capability nào vượt mức này khi chưa chạy).
 
 ## 2. Trạng thái file coverage (chưa runtime)
@@ -89,6 +89,26 @@ Cải thiện nhờ WS09–WS11 (so với bản 10-WS): `trust/*` (credentials/g
 | WS23 wave cuối | Vét nốt 6 PARTIAL + 1 UNKNOWN WS22: buckets mapping (ANSWERED: 3 slots registry, tên do operator/extension) + threads_meta chiều thắng (ANSWERED: checkpoint thắng nội dung, meta thắng ownership, fence loại trừ lệch) + migrate scripts user-scope (ANSWERED: per-user buckets, owner map từ threads_meta, conflicts dir, idempotent) + branch-history (ANSWERED: branch seed từ snapshot + per-turn run_id #4458) + PII-seed (ANSWERED: seed verbatim, redact chỉ model-bound) + chart-js exec (ANSWERED: sandbox subprocess, không allowlist riêng) + Q24 paid guard (ANSWERED: không quota trong tree, key từ env, guard = env scrub + required-secrets) + race (BLOCKED giữ nguyên) | 0088–0089 (2 caps, deepening of 0011/0048) | STATIC_TRACED / BLOCKED | 0 PARTIAL, 0 UNKNOWN; 1 BLOCKED race runtime; không sửa code, không đổi revision |
 
 **Khoảng trống còn lại sau wave 3+4+cuối**: §4 mục 5 (github-app) ĐÃ PHỦ chain; mục 8 (config tail) ĐÃ PHỦ; mục 12 (lark/tracing/deploy) ĐÃ PHỦ lark-chain, còn tracing/reflection body + Helm body sâu; mục 3 (sandbox tools.py 3500L) và mục 6 (frontend body từng component) vẫn mở cho wave tiếp theo. **WS23 đã đóng toàn bộ 6 PARTIAL + 1 UNKNOWN còn lại của WS22 → 0 PARTIAL, 0 UNKNOWN** (chi tiết `WS23-wave5-final-close.md`); chỉ còn 1 BLOCKED race runtime cần env. Capabilities: **89** (DF-CAP-0001…0089; +2 wave cuối: 0088 workspace-search slot, 0089 history-seed).
+
+### 4e. Reconciliation vòng adversarial (Team B blind map + Red Team + machine, 2026-11-30, research-only)
+
+Vòng verify độc lập 3 cánh trên cùng snapshot 5f513a64, không sửa code, không chạy runtime:
+
+- **Team B blind map** (36 TB-xxx, 16 domains, 10 nghi ngờ): 20 MATCH / 15 PARTIAL / **1 MISSING thật (TB-035 checkpoint surgery)**; 0 hallucination. Team B đạt ~55–60% coverage Atlas (59/89 chạm) — mạnh nhất ở đếm định lượng (46 routers, 14 providers, ~20 startup paths, 61 middlewares) và phát hiện gap checkpoint-surgery.
+- **Red Team** (31 ADV: 3 HIGH / 13 MEDIUM / 6 LOW trong bản findings + 9 counting/contradiction): CONFIRMED 27 (trong đó ADV-020 là VERIFIED-đúng loại trừ; ADV-092/093 là UNRESOLVED COUNT đã reconcile: 27/105 = never-evidenced-of-tracked trong 30/106), FALSE CLAIM 1 (ADV-021: 24→23 skills), CONTRADICTION/UNDERCOUNT 3 (ADV-080 evidence-arithmetic, ADV-023 sandbox 8-vs-7, ADV-022 adapters 8-vs-9).
+- **Machine reconciliation** (AST 61.342 vs 54.647 rows): PROD backend khớp ±5% (phương pháp lệch ở TEST + nested defs); 226 rows khớp file nhưng thiếu API taxonomy; files inventory 4829/4829 (100%); evidence-files 698 keys → **4131 files (85,5%) chưa WS evidence**; capability dedup: 2 trùng nhẹ (wizard/providers.py, .env.example misclassified).
+
+Coverage trung thực nhiều chiều (thay cho 1 con số %):
+| Chiều | Số liệu |
+|---|---|
+| Files tracked | 4829/4829 (100%) |
+| Files có WS evidence | 698 (14,5%) — 4131 chưa evidence (85,5%) |
+| Symbols PROD backend | ~12,8–14,2k defs (không phải 54.647) |
+| Entry points mapped | 226 app-shell rows; API/tool/worker surface chưa taxonomy |
+| Capabilities | 95 (78 STATIC_TRACED incl. 11 TEST_VERIFIED-partial + 5 DOC_ONLY + 1 BLOCKED) |
+| Runtime proof | 0 full RUNTIME/E2E; 11 partial-scoped |
+
+Hành động đã thực hiện trong vòng này (docs-only): +6 caps DF-CAP-0090…0095 (checkpoint surgery, trace context, Helm, eval/benchmark, operator scripts, class-path activation); sửa claims ADV-021/022/023/080/081/090/091 trong Overview + capabilities hiện có; RESOLUTIONS từng ADV trong `21-ADVERSARIAL-AUDIT/RESEARCH-CORRECTIONS.md`.
 
 ### 4d. Reconciliation round 4 (WS26 → 11 TEST_VERIFIED, snapshot 5f513a64, research-only)
 

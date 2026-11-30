@@ -14,11 +14,11 @@ User surfaces: Web (Next.js) · TUI (Textual/embedded) · IM (10 providers) · G
 Gateway FastAPI (46 routers, SSE/stream/wait, auth fail-closed, run admission trust boundary)
         │ RunManager + StreamBridge + checkpointer + event-store │
 Agent runtime: assemble_lead_agent / make_lead_agent → ~40 middlewares → tools/MCP → subagents (in-mem + durable batches)
-        │ Sandbox (local/aio/boxd/e2b/…) │ Browser (Playwright nội bộ | delegated fetch) │
+        │ Sandbox (local/aio/boxlite/boxd/e2b/tenki/opensandbox/vefaas = 8 providers: 7 community + local; ADV-023 recount) │ Browser (Playwright nội bộ | delegated fetch) │
 Data: checkpoint (SQLite/Postgres) + SQL repos (~30 stores, migrations ≤0064) + DeerMem/memory backends + BlobStore (off mặc định)
-Ecosystem: extension-api 0.2.13 (trusted code, operator-controlled) · MCP servers · 24 public skills · capabilities catalog
+Ecosystem: extension-api 0.2.13 (trusted code, operator-controlled) · MCP servers · 23 public skills / 106 tracked files · capabilities catalog
 Background: scheduler (cron/interval/once) + MCP durable tasks + subagent batches + notifications fan-out
-Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approvals + tracing (LangSmith/Langfuse/Monocle) + operator scripts/wizard/doctor/migrations/eval + Helm/compose/provisioner
+Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approvals + tracing (LangSmith/Langfuse/Monocle) + operator scripts/wizard/doctor/migrations/eval-benchmark + Helm/compose/provisioner
 ```
 
 ## 3. Domain chính (10 + phát hiện độc lập)
@@ -28,7 +28,7 @@ Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approval
 | D1 Agent Runtime | WS01 | lead assembly, middleware chain, delegation, runs/worker, streaming, checkpoint |
 | D2 Gateway & Channels | WS02 | 46 routers, SSE/stream/wait/idempotency, auth, MessageBus, 10 IM adapters, GitHub webhook/App |
 | D3 Extension/MCP/Skills | WS03 | contract 0.2.13, loader/registry/compose, MCP tool plane + durable tasks, skill discovery/catalog/evolution |
-| D4 Browser/Sandbox | WS04 | Playwright stateful per-thread + delegated `web_fetch`, Sandbox interface/middleware/8 providers (7 community + local), SSRF/egress guards |
+| D4 Browser/Sandbox | WS04 | Playwright stateful per-thread + delegated `web_fetch`, Sandbox interface/middleware/8 providers (7 community: aio/boxd/e2b/boxlite/tenki/opensandbox/vefaas + local via `get_sandbox_provider` — recount ADV-023), SSRF/egress guards |
 | D5 Memory/Context/Data | WS05 | ThreadState, durable-context injection, compaction, DeerMem/mem0/honcho, knowledge contract, persistence/checkpointer |
 | D6 Frontend | WS06 | App Router, `useStream` chat core, 35 luồng REST map tới BE prefix, mock/static/demo |
 | D7 Infra/Tests/Contracts | WS07 | manifests, config v68, 6 test suites, 8 JSON contracts, CI 21 workflows, Helm/compose/nginx |
@@ -40,11 +40,12 @@ Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approval
 ## 4. Con số (từ WS12 inventory + WS reports)
 
 - Files tracked: **4829** (DISCOVERED); code đã parse AST/regex: **3198** (2554 py + 644 ts/tsx) = INDEXED; còn lại 1631 docs/config/yaml/tests-fixtures/public.
-- Symbols: **54.647** (class 3596, function 21504, async_function 7256, method 12259, async_method 3560, constant 3854, exported-function 1254…).
-- Entry points: **226 rows / 175 unique keys / 146 files** (nextjs-page 23, route 16, layout 11, ts-default-export 62, python-main-guard 48, factory/main 59…) — "226" là số rows trong `entry-points.jsonl`; dedup theo `(file, entry_point)` còn 175 keys (F-AUD-02).
-- READ (được ≥1 WS trích dẫn): **~698 files**; ANALYZED (symbols trong file READ): **~13.804 (25,3%)** — ước lượng trên.
-- Capabilities hợp nhất: **89** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0089: 50 wave 1 + 24 child-deepening WS13–WS17 + 1 runtime-verifier BLOCKED WS18 + 12 wave 3 WS19–WS21 + 2 wave cuối WS22–WS23).
-- IMPORT/CALL/TEST/RUNTIME/E2E: **0 PASS runtime thật** (WS18 trung thực: static toolchain/manifests + compileall PASS; mọi suite BLOCKED — thiếu backend/.venv + node_modules; 2 test chạy thử ERROR môi trường, không suy thành lỗi code). Đếm suite hiệu chỉnh WS18: backend 1285 top-level (1436 recursive), root 27, FE unit 385, e2e 107 specs.
+- Symbols: **54.647 rows inventory** (không phải production surface — xem note ngữ nghĩa dưới) = 46.175 code defs + 3.854 constants + 2.618 TS exports; trong đó **65,9% TEST-path (35.995)**; PROD backend defs ≈ **12,8–14,2k** (reconcile machine ±4,8%; ADV-091). Đọc "54.647 symbols" như attack/review surface thì inflated ~3–4×.
+- Entry points: **226 rows / 175 unique keys / 146 files** nhưng kinds chỉ là app-shell (python-main-guard 48, factory/main 59, main-module 7, ts-default-export 62, nextjs-*) — **zero fastapi-route**; API surface thật (~297 route decorators / 54 files + 68 tool files + 12 workers) chưa taxonomy (ADV-081: relabel 226 = "app-shell entries").
+- READ (được ≥1 WS trích dẫn): **~698 files**; còn **4131 files (85,5%) chưa WS evidence** (machine §5). ANALYZED: **~13.804 (25,3%)** — ước lượng trên.
+- Capabilities hợp nhất: **95** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0095: 50 wave 1 + 24 child + 1 BLOCKED WS18 + 12 wave 3 + 2 wave cuối + **6 adversarial DF-CAP-0090…0095** DOC_ONLY/STATIC_TRACED research-only).
+- IMPORT/CALL/TEST/RUNTIME/E2E: **0 PASS runtime thật** (WS18 trung thực: static/toolchain/manifests + compileall PASS; mọi suite BLOCKED — thiếu backend/.venv + node_modules; 2 test chạy thử ERROR môi trường, không suy thành lỗi code). Đếm suite hiệu chỉnh WS18: backend 1285 top-level (1436 recursive), root 27, FE unit 385, e2e 107 specs.
+- Evidence-level arithmetic (ADV-080, đã chốt định nghĩa): 95 = **78 STATIC_TRACED (bao gồm 11 TEST_VERIFIED-partial ⊂ STATIC)** + 5 DOC_ONLY (0042 + 0050-suite + 0092/0093/0094 adversarial inventory) + 1 BLOCKED-suite (0075) + 11 TEST_VERIFIED-partial (scoped, không full-capability). TEST_VERIFIED là subset mức static, không cộng riêng.
 
 ## 5. Trạng thái evidence tổng thể
 
@@ -55,7 +56,8 @@ Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approval
 
 ## 6. Limitations lớn
 
-1. **Chưa chạy gì**: toàn bộ kết luận dừng ở static; mọi behavior runtime (failover, lease race, multi-worker, reconnect) mới là code-level.
+1. **Chưa chạy gì**: toàn bộ kết luận dừng ở static; mọi behavior runtime (failover, lease race, multi-worker, reconnect) mới là code-level. 0 RUNTIME/E2E full (ADV-060); 11 TEST_VERIFIED là partial hẹp scoped, cấm diễn giải thành "hoạt động" (ADV-061).
+2. **READ ≠ đọc hết body**: file được trích dẫn chưa chắc đã đọc toàn bộ — chi tiết xem `evidence-files.json`. goal.py 47KB / journal.py 97KB / executor ~144KB body chưa vét tương xứng (ADV-012/052); skills/public content-level 106 files mới package-level (ADV-004).
 2. **READ ≠ đọc hết body**: file được trích dẫn chưa chắc đã đọc toàn bộ — chi tiết xem `evidence-files.json`.
 3. **Overlap ID capability giữa các WS**: mỗi WS tự đánh DF-CAP-xxx riêng — Atlas đã dedup thành DF-CAP-xxxx toàn cục (`05-CAPABILITIES/capabilities.jsonl`), không dùng ID cũ để tra cứu chéo.
 4. **domain_guess heuristic**: phân loại file theo path trong `files.jsonl`, không phải chân lý kiến trúc.
@@ -64,4 +66,5 @@ Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approval
 ## 7. Unknown areas (cần WS tiếp theo)
 
 - Runtime BLOCKED trung thực (WS18): thiếu `backend/.venv` + `node_modules`; live/integration/postgres/helm suites cần key/service ngoài.
-- CÒN LẠI cần wave 3: test↔source mapping + chạy suites khi có env (W3-P0); github-app, extension còn lại, Lark/tracing/Helm (W3-P1); tools.py body, config-tail, frontend-body (W3-P2).
+- CÒN LẠI cần wave tiếp theo: test↔source mapping + chạy suites khi có env; MCP local-command bypass test (ADV-071, security boundary ưu tiên) + sandbox allowlist decision (ADV-070); Redis multi-URL fallback matrix (ADV-042); channel identity/dedupe/workspace-collision matrix (ADV-051); memory scope-vs-authz distinction + eval (ADV-050); gateway replay determinism (DF-CAP-0094 semantics).
+- Vòng adversarial 2026-11-30 (Team B blind map 36 TB + Red Team 31 ADV + machine reconciliation): **1 MISSING thật (TB-035 checkpoint surgery → DF-CAP-0090)** + 9 Atlas gaps (§4a differential: task_tool_caller, activation_decisions.py, goal-reply wiring, trace_context, class-path mechanics, NLU chi tiết, skill cancel semantics, env inventory — đã bổ sung/cap hóa qua DF-CAP-0090…0095); 10 nghi ngờ Team B: 1 REJECTED (middleware-order), 2 CONFIRMED (capability-staleness design, blind-spot list), còn lại PARTIAL-UNKNOWN giữ nguyên cần owner/env.
