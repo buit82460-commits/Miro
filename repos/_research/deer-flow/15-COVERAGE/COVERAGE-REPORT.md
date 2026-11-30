@@ -14,7 +14,7 @@
 | File còn lại (docs/config/yaml/tests fixtures/public...) | 1631, chỉ ghi package/domain, không trích symbol |
 | Symbols trích được | **54647 rows** (khớp file; composition: 46175 code defs + 3854 constants + 2618 TS exports; **65,9% TEST-path = 35995 rows**; PROD backend defs ≈ **12,8–14,2k** ±5%. Đọc 54.647 như production surface = inflated ~3–4× — ADV-091) |
 | Entry points | **226 rows / 175 unique keys / 146 files** nhưng kinds chỉ là **app-shell** (main-guard/factory/nextjs/ts-default-export — zero fastapi-route). API surface thật (~297 route decorators/54 files + 68 tool files + 12 workers + ~46 main-guards unlisted) chưa taxonomy (ADV-081: relabel "app-shell entries") |
-| Capabilities hợp nhất (Atlas dedup chéo) | **105** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0105; DF-CAP-0075 BLOCKED verifier; DF-CAP-0088/0089 wave cuối; **+6 adversarial DF-CAP-0090…0095 DOC_ONLY/STATIC_TRACED research-only** + **+10 WS29-sweep DF-CAP-0096…0105 STATIC_TRACED**, snapshot 5f513a64 không đổi) |
+| Capabilities hợp nhất (Atlas dedup chéo) | **123** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0123; DF-CAP-0075 BLOCKED verifier; DF-CAP-0088/0089 wave cuối; **+6 adversarial DF-CAP-0090…0095 DOC_ONLY/STATIC_TRACED research-only** + **+10 WS29-sweep DF-CAP-0096…0105 STATIC_TRACED** + **+18 WS30-merge DF-CAP-0106…0123 STATIC_TRACED aggregate**, snapshot 5f513a64 không đổi) |
 
 Schema `symbols.jsonl`: `qualified_name, type, file, start_line, end_line?, signature?, package, exported?`.
 Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / `app.*` / `frontend:<path>` / `(other)`.
@@ -26,7 +26,7 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 - Mỗi WS tự đánh DF-CAP-xxx riêng → trùng nhau (ví dụ WS01-007 durable batch = WS10 batch; WS01-022 MCP tasks = WS03-MCP-04 = WS10 MCP plane).
 - Atlas gộp các mục trùng thành **1 dòng DF-CAP-xxxx toàn cục**, giữ mọi evidence từ các WS trong `implementation_symbols`, ghi nguồn WS trong description ("Dedup: gộp …").
 - ID cũ của WS (WS01-001, WS02 DF-CAP-001…) **không dùng để tra cứu chéo** — chỉ dùng DF-CAP-xxxx trong `05-CAPABILITIES/capabilities.jsonl`.
-- Tổng: **105 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089 + **6 adversarial DF-CAP-0090…0095** + **10 WS29-sweep DF-CAP-0096…0105**), **85 STATIC_TRACED (bao gồm 14 TEST_VERIFIED-partial ⊂ STATIC)** + 5 DOC_ONLY (DF-CAP-0042 ACP launcher + DF-CAP-0050 tests inventory + DF-CAP-0092 Helm + DF-CAP-0093 eval/benchmark + DF-CAP-0094 operator-scripts) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier) + 14 TEST_VERIFIED partial (scoped, round 2–5: WS24→WS25→WS26→WS27). **TEST_VERIFIED là subset của STATIC_TRACED, không cộng riêng** (ADV-080 đã chốt; cộng riêng ra 92/81 đều sai). Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full — mọi behavior claim ở mức code-reading, chưa runtime proof (ADV-060).
+- Tổng: **123 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089 + **6 adversarial DF-CAP-0090…0095** + **10 WS29-sweep DF-CAP-0096…0105** + **18 WS30-merge aggregate DF-CAP-0106…0123**), **103 STATIC_TRACED (bao gồm 14 TEST_VERIFIED-partial ⊂ STATIC)** + 5 DOC_ONLY (DF-CAP-0042 ACP launcher + DF-CAP-0050 tests inventory + DF-CAP-0092 Helm + DF-CAP-0093 eval/benchmark + DF-CAP-0094 operator-scripts) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier) + 14 TEST_VERIFIED partial (scoped, round 2–5: WS24→WS25→WS26→WS27). **TEST_VERIFIED là subset của STATIC_TRACED, không cộng riêng** (ADV-080 đã chốt; cộng riêng ra 92/81 đều sai). Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full — mọi behavior claim ở mức code-reading, chưa runtime proof (ADV-060).
 - **Rule dedup wave 2 (WS13–WS17)**: 24 capability mới DF-CAP-0051…0074 đều là **child deepening** của capability wave 1 (ghi rõ parent trong description, ví dụ DF-CAP-0052 child of DF-CAP-0013), không thay thế/ghi đè dòng cũ — vì WS wave 2 đọc body sâu bên trong phạm vi capability đã tồn tại, không tạo domain mới. Ngoại lệ duy nhất là DF-CAP-0075 (WS18 verifier evidence, BLOCKED). Mức cao nhất wave 2 là STATIC_TRACED theo đúng chỉ thị (không capability nào vượt mức này khi chưa chạy).
 
 ## 2. Trạng thái file coverage (chưa runtime)
@@ -150,6 +150,22 @@ Breakdown 11 TEST_VERIFIED (partial, phạm vi trong từng `runtime_requirement
 - Env: không tồn tại `backend/.venv` hay `frontend/node_modules`; system python thiếu `langgraph`/`deerflow-*`; không dựng env riêng (uv sync cần network + thời gian, vượt read-only) và tuyệt đối không cài vào Miro.
 - Suites phân loại đầy đủ: backend 1285 top-level (1436 recursive) — live 5 / integration 21 / benchmark 15 / bundled 20 / posix-gated 46 / còn lại offline-chạy-được-khi-có-env; root 27; FE unit 385; e2e 107 specs (mock backend, Playwright).
 - Lệnh canonical khi được phê duyệt + network (worktree/sandbox riêng): `cd backend && uv sync` → `make test`, `make test-blocking-io`; `cd frontend && pnpm install && pnpm test`; e2e `pnpm test:e2e`; live (`make test-live`, `DEER_FLOW_RUN_LIVE_TESTS=1`) vẫn cấm khi thiếu credential thật.
+
+### 4g. Reconciliation WS30 merge (WS30A–G → 18 aggregate caps DF-CAP-0106…0123, snapshot 5f513a64, research-only, docs-only)
+
+Thực hiện đúng body-read plan 1324-file WS29 đã hứa (middlewares/config, runtime/extensions, memory/models/tools/skills, gateway/persistence/misc, frontend-core, frontend-components/app, migrations/scripts).
+
+| WS30 file | Raw unique IDs (regex `WS30[A-G]-\d+`) | Xử lý merge |
+|---|---|---|
+| WS30A middlewares-config | 8 (WS30A-001…008, proposals tương lai) | **Dropped toàn bộ** — đề xuất chưa thành code, không append |
+| WS30B runtime-extensions | 66 | Dedup vs DF-CAP-0001…0105 + cross-WS → gộp 4 aggregate: DF-CAP-0106 (runs-events) · 0107 (runtime-primitives) · 0108 (extension-host) · 0109 (extension-api-rest) |
+| WS30C memory-models-tools-skills | 63 | Dedup → gộp 4 aggregate: DF-CAP-0110 (memory-internals) · 0111 (models-helpers) · 0112 (tools-remainder) · 0113 (skills-internals) |
+| WS30D gateway-persistence-misc | 424 (452 files digested; 6 rows COVERED không cấp ID mới + rows DOC_ONLY/AGENTS) | **6 COVERED tôn trọng** (gateway/services.py, channels/manager.py, mcp_tasks/service, scheduler/service, ragflow/tools.py, batch_service.py — WS02/WS10/WS28 đã phủ, chỉ dẫn chiếu) → gộp 7 aggregate: DF-CAP-0114 (gateway-auth-body) · 0115 (gateway-routers-rest) · 0116 (channels-rest) · 0117 (scheduler-misc-rest) · 0118 (persistence-rest) · 0119 (community-adapters-rest) · 0120 (platform-remainder) |
+| WS30E frontend-core | 57 (1 row WS30E-104 playwright/rstest = TOOLING) | WS30E-104 dropped (tooling, không phải capability) → gộp 1 aggregate: DF-CAP-0121 (fe-core-rest) |
+| WS30F frontend-components-app | 15 | Dedup → gộp 1 aggregate: DF-CAP-0122 (fe-components-rest) |
+| WS30G migrations-scripts | 91 | Dedup → gộp 1 aggregate: DF-CAP-0123 (migrations-scripts-rest) |
+
+**Tổng**: ~720 unique raw WS30 IDs → **18 aggregate caps DF-CAP-0106…0123** (mỗi subsystem 1 DF-CAP, features liệt kê exhaustive, không mất cơ chế). Capabilities Atlas: **105 → 123**. 18 caps mới đều STATIC_TRACED (chưa runtime). Chi tiết dedup: `21-ADVERSARIAL-AUDIT/WS30-MERGE-REPORT.md`.
 
 ## 5. Đề xuất workstream tiếp theo (cho Checker/master, không tự thực hiện)
 
