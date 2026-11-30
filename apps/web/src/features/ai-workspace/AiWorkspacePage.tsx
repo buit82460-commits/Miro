@@ -279,6 +279,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
     const convId = activeConversation.id;
     // Demo local: luôn tạo task scenario để timeline phản hồi tức thì.
+    // F-DUALID-01: gắn nhãn "Demo local" rõ để không nhầm với BE task thật.
     const createdTaskId = triggerQuickPromptTask(text, effectiveStrategyId);
 
     // BE thật (đủ điều kiện mới gửi): BE online mới POST /tasks.
@@ -1327,7 +1328,8 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                       },
                       {
                         num: '10. Result (Kết quả hiện tại)',
-                        val: 'Đã sinh Artifact MP4 48s (sha256:8f9a…21c · rev-4) & sẵn sàng tại Cổng duyệt Write Gate.',
+                        // F-FIELD10-01: không claim artifact/sha256 fixture như kết quả thật.
+                        val: 'Demo local: kịch bản KANS 377 rev-4 (fixture). Artifact MP4/sha256 chỉ có khi render thật qua BE POST /studio/render — hiện chưa có.',
                       },
                     ].map((row) => (
                       <div

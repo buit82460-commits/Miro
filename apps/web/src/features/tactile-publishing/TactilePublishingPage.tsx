@@ -215,7 +215,7 @@ function PublishingHub({
                     ))}
                   </div>
                   <div className="rounded-[12px] border border-[var(--ds-border-hairline)] px-3 py-2.5 space-y-1">
-                    <p className="text-[12px] font-extrabold text-[var(--ds-ink-primary)]">Biên nhận (receipts · read-only)</p>
+                    <p className="text-[12px] font-extrabold text-[var(--ds-ink-primary)]">Biên nhận (receipts · read-only · Demo — chưa có receipt BE thật)</p>
                     {current.postId || current.receiptUrl ? (
                       <>
                         {current.postId && (

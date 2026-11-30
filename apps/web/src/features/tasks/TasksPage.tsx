@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
 import { useBeTasks, useBeStop, useBeWaitStop, useBeResume, useBeRestart, useCreateBeTask } from '@/hooks/data/useRuntime';
 import { RuntimeService } from '@/lib/services/runtime.service';
+import { useIdemKey } from '@/lib/api/idempotency';
 import { BeTaskOpsPanel } from '@/features/tasks/BeTaskOpsPanel';
 import {
   Activity,
@@ -57,6 +58,7 @@ type TaskStatusFilter =
 
 export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
   const navigate = useNavigate();
+  const submitKey = useIdemKey("fe-tasks");
   const {
     projects,
     tasks,
@@ -447,12 +449,15 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
               sayBe('');
               beCreate.mutate(
                 {
-                  request_id: `fe-${Date.now()}`,
+                  // Idempotent key: giữ tới khi submit thành công (xoay sau success)
+                  // để double-click / retry mạng không tạo task trùng.
+                  request_id: submitKey.current(),
                   message: quickTaskPrompt.trim(),
                   videos: [{ title: quickTaskPrompt.trim().slice(0, 100), source: 'fe-quick-dispatch' }],
                 },
                 {
                   onSuccess: (r) => {
+                    submitKey.rotate();
                     setQuickTaskPrompt('');
                     setLifecycleBanner(`Đã submit BE task ${r.id} (status ${r.status}). Theo dõi ở panel BE Task Ops / /tasks-live.`);
                   },

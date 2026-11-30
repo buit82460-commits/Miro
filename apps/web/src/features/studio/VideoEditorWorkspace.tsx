@@ -443,7 +443,7 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
             }
           >
             {saveState === 'Saved'
-              ? 'Saved (Khớp rev-4)'
+              ? 'Saved local (Demo — chưa persist BE)'
               : saveState === 'Revision conflict'
               ? 'Revision Conflict (rev-3 vs rev-4)'
               : 'Unsaved changes'}

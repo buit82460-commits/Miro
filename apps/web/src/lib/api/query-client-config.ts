@@ -11,6 +11,8 @@ const queryClientConfig: QueryClientConfig = {
       refetchOnMount: true,
       refetchInterval: false,
       refetchOnReconnect: false,
+      // F-POLL-01: không poll khi tab chạy nền — tiết kiệm BE, tab hiện lại tự refetch.
+      refetchIntervalInBackground: false,
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 60 * 1000),
     },
     mutations: {

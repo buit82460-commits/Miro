@@ -306,7 +306,7 @@ export function CreativeStudioWorkspace({
   const [refsExpanded, setRefsExpanded] = useState<boolean>(false);
   const [previewsExpanded, setPreviewsExpanded] = useState<boolean>(false);
   const [customRenderQueue, setCustomRenderQueue] = useState<
-    { id: string; version: string; resolution: string; status: 'completed' | 'rendering' | 'queued' | 'canceled'; sha256: string; outputAssetId?: string }[]
+    { id: string; version: string; resolution: string; status: 'completed' | 'rendering' | 'queued' | 'queued-demo' | 'canceled'; sha256: string; outputAssetId?: string }[]
   >([]);
 
   // Legacy Backend bridge state for /media compatibility
@@ -380,19 +380,21 @@ export function CreativeStudioWorkspace({
   };
 
   const handleQueueNewRender = () => {
-    const newId = `rnd-0${renderQueue.length + 1}`;
+    // G-STUDIO-01: BE chưa có project thật nào — hàng đợi là Demo local,
+    // sha256/demo status gắn nhãn rõ, KHÔNG giả receipt render BE.
+    const newId = `rnd-demo-0${renderQueue.length + 1}`;
     setCustomRenderQueue((prev) => [
       {
         id: newId,
-        version: `v3 · ${currentProject.revision} (Live Export Queue)`,
+        version: `v3 · ${currentProject.revision} (Demo local — chưa submit BE)`,
         resolution: '1080x1920 · MP4 H.264 (60fps)',
-        status: 'rendering',
-        sha256: 'sha256:pending_render_stream_kans377_v3',
+        status: 'queued-demo',
+        sha256: 'demo-local — chưa render qua POST /studio/render',
         outputAssetId: 'ast-kans-render-v2',
       },
       ...prev,
     ]);
-    setActionToast(`Đã đưa bản dựng ${newId} (1080x1920) vào hàng đợi Render.`);
+    setActionToast(`Đã đưa bản dựng Demo ${newId} vào hàng đợi local. Muốn render thật: tạo project qua BE POST /studio/download hoặc /studio/submit trước.`);
   };
 
   const handleCancelRender = (renderId: string) => {
@@ -401,18 +403,23 @@ export function CreativeStudioWorkspace({
   };
 
   const probeBackendStudioProject = async () => {
+    // FE-C: probe BE Studio thật qua GET /studio/project/{id} — 404/409 là
+    // kết quả thật (G-STUDIO-01: chưa có project thật), không fallback fixture.
     if (!beVideoId.trim()) return;
-    setBeProbeStatus('Đang kiểm tra kết nối BFF /api/studio/project...');
+    setBeProbeStatus('Đang kiểm tra BE GET /studio/project/{id}…');
     try {
       const res = await fetch(`/api/studio/project/${encodeURIComponent(beVideoId.trim())}`);
+      const data = await res.json().catch(() => null);
+      const detail = (data as { detail?: string; ok?: boolean; error?: { code?: string; message?: string } } | null);
       if (res.ok) {
-        const data = await res.json().catch(() => null);
-        setBeProbeStatus(`BE Online (200): Tải thành công project ${beVideoId} — ${JSON.stringify(data).slice(0, 120)}`);
+        setBeProbeStatus(`BE Online (200): project ${beVideoId} tồn tại — ${JSON.stringify(data).slice(0, 160)}`);
       } else {
-        setBeProbeStatus(`BFF trả mã HTTP ${res.status}: Đang giữ đồng bộ trạng thái KANS 377 Scenario (${currentProject.id} · ${currentProject.revision}).`);
+        setBeProbeStatus(
+          `BE trả ${res.status} (kết quả thật, không fixture): ${detail?.detail ?? detail?.error?.message ?? 'unknown'} — G-STUDIO-01: chưa có project thật nào, tạo qua POST /studio/download hoặc /studio/submit.`
+        );
       }
     } catch {
-      setBeProbeStatus(`Local Bridge /api/studio đang ở chế độ Scenario — đồng bộ đầy đủ với ${currentProject.id} (${currentProject.revision}).`);
+      setBeProbeStatus('Không nối được BE :8770 — kiểm tra BE rồi thử lại (fail-closed, không dùng fixture thay).');
     }
   };
 

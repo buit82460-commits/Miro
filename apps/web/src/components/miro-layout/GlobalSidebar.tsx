@@ -173,7 +173,7 @@ export function GlobalSidebar({ mobile = false }: { mobile?: boolean }) {
           {/* Right controls: Badges, Favorite star, Expand chevron */}
           {!isCompact && (
             <div className="flex items-center gap-1 shrink-0 ml-1">
-              {item.id === 'nav-tasks' && runningTaskCount > 0 && (
+              {item.id === 'nav-tasks' && mounted && runningTaskCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#6E582C] text-[#FEFDFA] tabular-nums">
                   {runningTaskCount}
                 </span>
@@ -246,7 +246,7 @@ export function GlobalSidebar({ mobile = false }: { mobile?: boolean }) {
                     }`}
                   >
                     <span className="truncate">{child.label}</span>
-                    {child.id === 'tsk-approvals' && pendingApprovalCount > 0 ? (
+                    {child.id === 'tsk-approvals' && mounted && pendingApprovalCount > 0 ? (
                       <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-[#F7ECD5] text-[#6B4D12] border border-[#D4B26A]">
                         {pendingApprovalCount}
                       </span>
@@ -511,7 +511,10 @@ export function GlobalSidebar({ mobile = false }: { mobile?: boolean }) {
 
         {/* 2. FIVE IA v0.2 NAVIGATION GROUPS — collapse độc lập, mặc định chỉ mở group chứa route */}
         {IA_V02_NAV_GROUPS.map((group) => {
-          const isGroupCollapsed = collapsedGroups[group.id] ?? group.id !== activeGroupId;
+          const persisted = collapsedGroups[group.id];
+          const isGroupCollapsed = mounted
+            ? (persisted ?? group.id !== activeGroupId)
+            : group.id !== activeGroupId;
           return (
             <div key={group.id} className="space-y-1">
               {!isCompact && (

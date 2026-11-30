@@ -13,7 +13,8 @@ import {
   useBeWaitStop,
   useCreateBeTask,
 } from '@/hooks/data/useRuntime';
-import { RuntimeService } from '@/lib/services/runtime.service';
+import { RuntimeService, type BeTask } from '@/lib/services/runtime.service';
+import { useIdemKey } from "@/lib/api/idempotency";
 import {
   TactileButton,
   TactileInput,
@@ -34,6 +35,7 @@ function friendly(e: unknown): string {
 export function BeTaskOpsPanel({ defaultTaskId = '', compact = false }: { defaultTaskId?: string; compact?: boolean }) {
   const [taskId, setTaskId] = useState(defaultTaskId);
   const [prompt, setPrompt] = useState('');
+  const submitKey = useIdemKey('fe-ops');
   const [msg, setMsg] = useState('');
   const [msgErr, setMsgErr] = useState(false);
 
@@ -55,7 +57,7 @@ export function BeTaskOpsPanel({ defaultTaskId = '', compact = false }: { defaul
 
   const runMut = (
     label: string,
-    mutate: (v: string, o: { onSuccess: () => void; onError: (e: unknown) => void }) => void,
+    mutate: (v: string, o: { onSuccess: (r: BeTask) => void; onError: (e: unknown) => void }) => void,
   ) => {
     if (!taskId) {
       say('Chưa chọn BE task id — chọn trong danh sách hoặc nhập id.', true);
@@ -63,7 +65,20 @@ export function BeTaskOpsPanel({ defaultTaskId = '', compact = false }: { defaul
     }
     say('');
     mutate(taskId, {
-      onSuccess: () => say(`${label} thành công cho ${taskId}.`),
+      // F-RESTART-01: không tin message BE — đọc lại status thật rồi mới báo.
+      onSuccess: (r) => {
+        void detail.refetch().then((fresh) => {
+          const st = (fresh.data as BeTask | undefined)?.status ?? (r as BeTask)?.status;
+          if (label === 'Restart' && st === 'stopped') {
+            say(
+              `BE trả 200 nhưng task vẫn 'stopped' — restart không tạo run mới (G-RESTART-01, BE silent no-op). Không báo thành công giả; thử Resume hoặc tạo task mới.`,
+              true,
+            );
+            return;
+          }
+          say(`${label} thành công cho ${taskId} — trạng thái thật: ${st ?? 'unknown'}.`);
+        });
+      },
       onError: (e) => say(`${label} thất bại: ${friendly(e)}`, true),
     });
   };
@@ -132,12 +147,13 @@ export function BeTaskOpsPanel({ defaultTaskId = '', compact = false }: { defaul
             say('');
             create.mutate(
               {
-                request_id: `fe-${Date.now()}`,
+                request_id: submitKey.current(),
                 message: prompt.trim(),
                 videos: [{ title: prompt.trim().slice(0, 100), source: 'fe-task-ops' }],
               },
               {
                 onSuccess: (r) => {
+                  submitKey.rotate();
                   setTaskId(r.id);
                   setPrompt('');
                   say(`Đã tạo BE task ${r.id} (status ${r.status}).`);
