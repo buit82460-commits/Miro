@@ -347,3 +347,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - **CP-C2 (đề xuất, chờ session chính):** chạy `pytest tests/test_slice05_p0.py tests/test_slice05_p1.py` **trong worktree `C:/Miro-slice05`** rồi ghi kết quả ĐẠT/CHƯA vào entry mới — tuyệt đối không chạy BE slice05 khi chưa cô lập DB path (blocker hardcode `C:\Miro\var\tasks.db` đã ghi ở mục Runtime map).
 - **CP-C3 (đề xuất):** khi merge slice05 về, kiểm tra xung đột `SettingsPage.tsx` (section mới) + `AiWorkspacePage.tsx` (Conversation-first + fallback) với diff unmock FE-M1→M4 trên `C:/Miro`.
 - Trạng thái bàn giao: **doc updates xong, chưa commit, chưa push** (theo yêu cầu task).
+
+## Inventory nang luc Miro (commit 1b2a7a6) - 2026-11-30
+- Baseline: branch ui/port-prototype-v2 @ 85bc426. Chay 12 subagent song song + cross-domain + verification doc lap.
+- Ket qua: 30 file trong docs/research/miro-capability-inventory/ (15 tong hop + 14 bao cao agents + capabilities.json 133 items). Commit 1b2a7a6, CHUA push.
+- Luu y: cac bao cao la nghien cuu read-only tu source HEAD; khong sua code san pham, khong runtime verification live.
