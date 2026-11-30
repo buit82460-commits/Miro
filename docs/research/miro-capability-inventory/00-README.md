@@ -8,7 +8,7 @@
 
 | File | Vai trò | Độc giả chính |
 |---|---|---|
-| `01-MIRO-MASTER-PRODUCT-INVENTORY.md` | **Tài liệu quan trọng nhất** — Miro là gì, gồm hệ thống nào, ai dùng được gì, cái gì chạy thật / gate-blocked / chưa xong | Mọi người (đọc trước) |
+| `MIRO-MASTER-CAPABILITY-INVENTORY.md` | **Tài liệu reconciliation chính thức cấp sản phẩm** — 16 nhóm + Library + Conversation + Workflow 02 + 13 tổ hợp tương lai + use case + hiện trạng/giới hạn theo 8 chiều, kèm exact snapshot 4 baselines | Mọi người (đọc khi cần đối chiếu B0/B1/B2/B3) |
 | `02-MIRO-CAPABILITY-CATALOG.md` | Catalog hợp nhất, dedup, đếm capability duy nhất | PM / kiến trúc sư |
 | `03-MIRO-USER-FACING-FEATURES.md` | Tính năng nhìn từ phía user (BE-first vs mock) | Design / PO |
 | `04-MIRO-API-INVENTORY.md` | Đối chiếu routers thực tế trong `main.py` | BE dev |
@@ -28,7 +28,7 @@
 
 1. **Canonical owner:** mỗi capability chỉ đếm 1 lần tại báo cáo chủ sở hữu (bảng overlap ở `13-MIRO-INDEPENDENT-VERIFICATION.md` §3): task lifecycle → 06, browser gateway/eye/lease/bridge → 03, `miro/agent/` → 02, research 6 ops → 08, media-intel → 09, day-plan → 06, publish pipeline → 07+11, approval gate → 11, desktop → 04, connections → 07, studio → 09, workflow FE mock → 05, FE per-route → 12. Các báo cáo khác chỉ trích dẫn, không đếm lại.
 2. **Đơn vị đếm:** 1 capability = 1 hành vi hệ thống có thể gọi/quan sát độc lập (có entry point hoặc file+symbol riêng). UI label không có code tương ứng không được đếm.
-3. **Tổng số capability duy nhất: 133** (chi tiết ở `02-MIRO-CAPABILITY-CATALOG.md`).
+3. **Tổng số capability duy nhất: 133 (B0, giữ nguyên) + 33 baseline-gated (15 Library B1/B2 + 18 Conversation/LLM B3) = 166 IDs** (chi tiết ở `02-MIRO-CAPABILITY-CATALOG.md` §K–§L; machine-readable ở `capabilities.json`). 13 tổ hợp tương lai FC-01…13 là designed/researched, không đếm vào "có".
 
 ## Phân biệt gate-blocked vs hoạt động thật (đọc kỹ trước khi trích dẫn)
 

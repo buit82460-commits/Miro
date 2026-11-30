@@ -22,3 +22,5 @@ Phân loại: **verified** (code + caller + evidence) / **partial** (chạy mộ
 | UC-16 | Sinh ảnh/video bằng AI nội bộ | generation | diffusion nội bộ | absent + DENY có chủ ý | policy + engine ngoài | **chưa thể** (đúng ý đồ) | `media_intel:56-58,737-747` |
 | UC-17 | Webhook/notify/MCP/plugin | tích hợp ngoài | webhook/MCP-server/plugin | absent | thêm router | **chưa thể** | 07-§10 |
 | UC-18 | Multi-user + RBAC + approval bền | vận hành team | login/RBAC/persist approval | absent (RAM-only, no authN) | thiết kế auth + store | **chưa thể** | 11-§14 |
+
+**Reconciliation append (không đổi UC-01…18):** UC-19 Library read-only API (B1-LIB-01…07, verified-code, baseline B1) · UC-20 Library full CRUD scoped (B2-LIB-08…15, verified-code, baseline B2) · UC-21 Conversation + AI provider chat có budget (B3-CONV/SET/LLM, nhánh-riêng B3, pending verification, CHƯA integrated canonical). UC-15 cập nhật: absent ở canonical B0, P0/P1 có trên B3 (partial-nhánh-riêng).

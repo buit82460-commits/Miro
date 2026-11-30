@@ -28,6 +28,21 @@ Miro là **pipeline + deterministic dispatcher + revision gate, không phải ag
 
 Studio ~25 ops, AgentReach search/read, ReaderRouter, BrowserUseAdapter, ResearchProvider 6 hàm, LLM/Vision, Gateway navigate/lease, connections/scheduling/publishing — không ToolSpec nào wrap (02-G1–G8). Multimodal (`research/multimodal.py`) có test mock M1–M13 nhưng chưa wire production.
 
-## 6. Không tồn tại
+## 6. Không tồn tại (B0)
 
 Conversation/memory/session store, embedding/vector, model selection/routing/fallback, subagent/multi-agent/delegation, planning graph/DAG runtime (chi tiết 02-§9–§10, ma trận 02-§5).
+
+## 7. Đối chiếu A1–A6 với implementation mới nhất (reconciliation: B0 = B1 = B2)
+
+Xác minh phiên này (`difflib` B0↔B1, 2026-11-30): `agent/registry.py` (97 dòng), `executor.py` (103), `planner.py` (72), `router.py` (70) — **diff 0 dòng** (SHA256 khác chỉ do line-ending). Bảng 4 trạng thái:
+
+| Tool | Implemented | Callable | Integrated | Autonomously selected |
+|---|---|---|---|---|
+| A1 `editor.set_voice` (`registry.py:49-56`, mutating) | ✅ | ✅ (`executor.py:91` EditorMock/Remote) | ❌ mồ côi | ❌ template planner |
+| A2 `editor.cut` (`:57-64`, mutating) | ✅ | ✅ | ❌ | ❌ |
+| A3 `editor.preview` (`:65-72`) | ✅ | ✅ (`_run_readonly :77-89`) | ❌ | ❌ |
+| A4 `web.search` (`:73-80`) | ✅ | ⚠️ stub `{"items":[],"note":"no provider configured"}` (AgentReach thật tồn tại — G2) | ❌ | ❌ |
+| A5 `web.read` (`:81-88`) | ✅ | ⚠️ stub như A4 | ❌ | ❌ |
+| A6 `report.synthesize` (`:89-96`) | ✅ | ✅ (không LLM) | ❌ | ❌ |
+
+Kết luận headline giữ nguyên: production = deterministic dispatcher, không LLM trong vòng điều phối.

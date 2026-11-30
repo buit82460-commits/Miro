@@ -1,6 +1,9 @@
 # 14 — MIRO Source Coverage (trung thực)
 
-## Đã đọc trực tiếp (đủ evidence dòng)
+## Vùng đã đọc trực tiếp (đủ evidence dòng)
+
+- B0 baseline `85bc4267` (12 routers, không library): 01–12 như liệt kê cũ (giữ nguyên).
+- Reconciliation cross-baseline (phiên này, đọc trực tiếp): B1 `87b9bc9` (`main.py:172-184` 13 routers, `routers/library.py` 112 dòng / 7 GET, `agent/*` diff 0 vs B0, `docs/verify/be-e-antigravity-runtime.md:49,69`); B2 `c535ea9` (`main.py:151-163` 13 routers, `routers/library.py` 233 dòng / 15 ops); B3 `ac59ea3` (`conversations/router.py:13-14,29-167,178-213`, `llm/{types,fake,real,budget}.py`, `main.py:92-101,109-120` không library router; lịch sử `10d0e84 → 765ee5c → ac59ea3`).
 
 - 01: main/app/config/models/http_errors, storage/db+registry, tasks/*, permissions/store, agent/*, connections/*, scheduling/*, research service/router, health/schedule routers, desktop/gate, notepad_pilot (~28 files).
 - 02: agent/*, integrations (base/llm/vision/reader/agent_reach/browser_use), tasks/*, studio/handlers, research/*, tests agent/multimodal/integrations, FE AI surfaces.

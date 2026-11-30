@@ -9,5 +9,8 @@
 - `window_lease.py`: không tồn tại (glob `desktop/*` 6 file) — lỗi thuộc UI.
 - Ma trận SUPPORTED (07): hạ thành **code-ready, gate-blocked**; không dùng UI labels FE làm evidence; verify docs ≠ re-run.
 - Library hòa giải: **store/service IMPLEMENTED, không router BE**; FE mock + trace thật.
+- **Library recount (reconciliation, đọc code trực tiếp 2026-11-30):** B1 = **7 GET, 0 mutation** (`C:\Miro-accept87\...\routers\library.py` 112 dòng, `:53,64,74,85,95,105,110`); B2 = **15 ops = 8 GET + 7 mutation** (`C:\Miro-final\...\routers\library.py` 233 dòng, GET `:97,113,163,184,193,198,211,218` + mutation `:122,136,145,155,172,206,228`). **Phán xử: 8 GET + 7 mutation đúng; "7+8" SAI.**
+- **D-01 to-project: RUNTIME DEFECT REPORTED** — Runtime Reviewer tái hiện HTTP 500 `no event loop` trên B1 (`87b9bc9`); phiên này **chưa independently reproduce** (không chạy live), KHÔNG ghi đè snapshot cũ. Chi tiết: 11-§D, MASTER §9–10.
+- **Agent A1–A6:** B0=B1=B2 (`registry/executor/planner/router` diff 0 dòng, xác minh `difflib`); bảng 4 trạng thái implemented/callable/integrated/autonomously-selected ở 05-§7 + MASTER §4.
 - Không phát hiện RUNTIME VERIFIED gian dối; desktop 15 passed tin-có-điều-kiện (final không re-run).
 - Overlap dedup, lỗ hổng chéo (9 mục: Library wiring, `awaiting_review`, `worker-stopped`, `mock/verify-tab`, YT token, TikTok discover JARVIS, receipts/batches, capability-map zero-hit, launcher/workers) và đánh giá bao phủ từng báo cáo: giữ nguyên từ draft 14-§3–§5.

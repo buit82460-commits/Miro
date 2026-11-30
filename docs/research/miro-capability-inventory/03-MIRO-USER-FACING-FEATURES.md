@@ -16,7 +16,7 @@
 | `/research` | search/read/compare/video/channel/to-project | Hybrid | `/research/*` | sessions/findings mặc định scenario |
 | `/media-intelligence`, `/media` | probe BE + shots mẫu | Hybrid nghiêng-mock | `/studio/project\|media` metadata | frames/audio thật chưa có endpoint FE |
 | `/studio`, `/editor` | 9-stage pipeline + probe + render queue local | Hybrid nghiêng-mock | `GET /studio/project/{id}` | `POST submit/render/timeline/translate/revoice/beat/separate/download` FE chưa wire |
-| `/library` | duyệt assets, SHA, trace | Mock + trace thật | `/api/library` **404**; trace qua `/threads/history` + studio resolvers | relink/delete = luật FE-local |
+| `/library` | duyệt assets, SHA, trace | Mock + trace thật (B0: `/api/library` **404**; trace qua `/threads/history` + studio resolvers) | relink/delete = luật FE-local. **Reconciliation (B1/B2, BE-only):** B1 7 GET read-only, B2 15 ops — FE Functional Verification **pending update, chờ bàn giao, không chặn** |
 | `/knowledge`, `/skills`, `/activity` | 5-tier knowledge, candidates, validation, audit list | Mock 100% | — | không BFF |
 | `/integrations`, `/capabilities`, `/runtime`, `/settings`, `/overview` | verify accounts, registry clone/rollback, status poll, settings local | Hybrid (BE phần thật) | `/platforms*`, `/connections/accounts*`, `/tasks/runtime/status`, `/health`, `/settings/*` | `POST /connections/mock/verify-tab` cấm ở production UI |
 

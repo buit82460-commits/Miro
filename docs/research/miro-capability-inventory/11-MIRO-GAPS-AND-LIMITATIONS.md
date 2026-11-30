@@ -22,14 +22,20 @@
 | G16 | Approval RAM-only | `permissions/store.py`; UI đã ghi chú |
 | G17 | Không user login/RBAC | 11-§14.1/14.3 |
 | G18 | Notify chỉ FE poll, không webhook/push | 06-§12, 07-§10 |
-| G19 | Library không FTS/tag-search/phân trang/export | `store.py:82-83` full-scan |
+| G19 | Library không FTS/tag-search/phân trang/export | `store.py:82-83` full-scan (B2-LIB-* đã bổ sung filter tag/collection/q + limit; FTS/export vẫn thiếu → FC-08) |
 | G20 | Generation/VLM auto-run DENY (đúng ý đồ) | `media_intel:56-58,737-747,1087-1096` |
 
-## B. 8 domain sót (13-§4)
+## D. D-01 to-project — RUNTIME DEFECT REPORTED (reconciliation, không ghi đè snapshot cũ)
+
+- **Trạng thái:** Runtime Reviewer đã tái hiện **HTTP 500 `no event loop`** trên B1 (`87b9bc9`); **phiên reconciliation này chưa independently reproduce** (không chạy server/Browser/Bridge/LLM live). Ghi nhận đúng mức REPORTED, KHÔNG nâng thành xác minh độc lập, KHÔNG hạ thành tin đồn, KHÔNG ghi đè kết quả snapshot cũ.
+- **Phạm vi ảnh hưởng:** chuỗi handoff P15 (`research → to-project → task → publish`); ma trận 07-P15 và use case UC-05 giữ nguyên "đủ contract BE" ở tầng code, cộng thêm cờ runtime-defect-reported ở tầng vận hành B1.
+- **Điều kiện tiếp tục:** re-run có kiểm soát trên B1 (bind/port/env theo `be-e-antigravity-runtime.md` §1–2) + evidence tươi (log/status/receipt) trước khi đổi trạng thái.
+
+## E. 8 domain sót (13-§4, giữ nguyên)
 
 S1 authN/RBAC/multi-tenant (chỉ ghi "không có", chưa thiết kế); S2 webhook/MCP/plugin — đã đóng (KHÔNG tồn tại); S3 cost/billing/quota per-account (ngoài media quota + generation gate); S4 backup/restore/export + DR (`var/*.db/*.json` rủi ro mất); S5 responsive/a11y/i18n sâu (DESIGN_SYSTEM chưa đối chiếu); S6 metrics/tracing/log-infra + tamper-evidence; S7 `repos/*` reference-only — đã đóng; S8 E2E runtime verification — khoảng trống phương pháp chung.
 
-## C. Gap security (bổ sung từ 11-§14)
+## C. Gap security (bổ sung từ 11-§14, giữ nguyên)
 
 1. Không login/session/RBAC — `approved_by="user"` tự khai; ai gọi API cũng stop/approve được.
 2. Approval RAM-only — restart mất, phải duyệt lại; không expiry/multi-approver.

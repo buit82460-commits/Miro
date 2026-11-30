@@ -27,4 +27,5 @@ Mọi khái niệm workflow DAG/node/run/version-bound execution sống ở **fr
 | 15 | Persistence | BE ABSENT | không bảng/file workflow BE |
 
 **Creative Canvas / Workflow 02**: grep 0 hit — không tồn tại. **`repos/workflow/`**: reference-only (0 import từ `apps/`).
+**Reconciliation:** Workflow 02 + research candidates thuộc nhóm designed/researched, KHÔNG production-ready (MASTER §6, 13 tổ hợp tương lai FC-01…13 ở MASTER §7).
 **Cái chạy thật**: Threads publish pipeline, day-plan, Notepad pilot (pipeline chuyên biệt, không do workflow definition điều khiển).

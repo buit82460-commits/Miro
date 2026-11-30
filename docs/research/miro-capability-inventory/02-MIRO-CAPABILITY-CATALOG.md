@@ -57,3 +57,13 @@ G-01 actor verify (READ+WRITE); G-02 scope+revision gate; G-03 fingerprint-bound
 ## J. Frontend user-facing (15 entries, hybrid) — owner 12 (chi tiết ở 03)
 
 F-01 shell/nav; F-02 workspace chat + BE task; F-03 task center; F-04 live monitor; F-05 approvals; F-06 publishing dry-run; F-07 workflow builder (mock); F-08 schedules day-plan; F-09 browser/desktop observe (mock); F-10 research ops; F-11 media probe (nghiêng-mock); F-12 studio probe (nghiêng-mock); F-13 library (mock + trace thật); F-14 knowledge/skills/activity (mock); F-15 integrations/platforms/runtime/settings (BE thật).
+
+## K. Library M1 cross-baseline (15, append sau dedup — chỉ B1/B2, absent B0)
+
+B1-LIB-01 `GET /assets` (B1 `:53`) · B1-LIB-02 `GET /assets/{id}` (`:64`) · B1-LIB-03 `GET /assets/{id}/trace` (`:74`) · B1-LIB-04 `GET /collections` (`:85`) · B1-LIB-05 `GET /collections/{id}` (`:95`) · B1-LIB-06 `GET /trace/render/{id}` (`:105`) · B1-LIB-07 `GET /trace/post/{id}` (`:110`). B2-LIB-08 `POST /import` (`:122`) · B2-LIB-09 `POST tag` (`:136`) · B2-LIB-10 `POST untag` (`:145`) · B2-LIB-11 `POST archive` (`:155`) · B2-LIB-12 `DELETE /assets/{id}` (`:172`) · B2-LIB-13 `POST /collections` (`:206`) · B2-LIB-14 `POST /collections/{id}/assets` (`:228`) · B2-LIB-15 `GET /assets/{id}/safety` (`:163`, chỉ B2).
+
+## L. Conversation P0/P1 + LLM (18, append sau dedup — chỉ B3, CHƯA integrated canonical)
+
+B3-CONV-01 `POST /conversations` · B3-CONV-02 `GET /conversations` · B3-CONV-03 `GET /conversations/{id}` (history) · B3-CONV-04 `POST /{id}/messages` · B3-CONV-05 SSE stream turn · B3-CONV-06 `GET turn` · B3-CONV-07 `POST follow-up` · B3-CONV-08 `POST stop turn` · B3-CONV-09 `POST stop-all` (`router.py:29-167`). B3-SET-01 `GET /settings/ai-provider` · B3-SET-02 `GET presets` · B3-SET-03 `PUT /settings/ai-provider` · B3-SET-04 `POST test` · B3-SET-05 `GET capabilities` (`:178-213`). B3-LLM-01 provider abstraction (`llm/types.py:58`) · B3-LLM-02 FakeProvider (`fake.py:10`) · B3-LLM-03 RealAdapter (`real.py:25`) · B3-LLM-04 BudgetTracker (`budget.py:29`).
+
+**Tổng sau reconciliation: 133 (giữ nguyên, không renumber) + 33 (15 Library + 18 Conversation/LLM) = 166 IDs.** 13 tổ hợp tương lai FC-01…13 là designed/researched, không đếm vào "có".

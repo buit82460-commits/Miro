@@ -18,7 +18,7 @@
 | P11 | Runtime ↔ Security | NỐI THẬT (gate) + WRITE mặc định KHÓA | fail-closed đúng thiết kế |
 | P12 | Library ↔ Artifacts | NỐI (BE service) / ĐỨT (FE registry) | service + flow wiring có; router riêng không → FE mock + trace thật |
 | P13 | Execution ↔ Observability | NỐI (BE) / MOCK (audit stream FE) | events/journal thật; `KANS_AUDIT_EVENTS` scenario cứng |
-| P14 | Data ↔ Memory | ĐỨT | journal/artifacts tốt; không conversation/KB/long-term memory |
-| P15 | Research → Content → Publishing | NỐI THẬT (chuỗi handoff) | đủ contract BE; đầu vào search stub, to-project ít surface |
+| P14 | Data ↔ Memory | ĐỨT | journal/artifacts tốt; không conversation/KB/long-term memory (B3 có P0/P1 trên nhánh riêng, chưa integrated — xem MASTER §5) |
+| P15 | Research → Content → Publishing | NỐI THẬT (chuỗi handoff) | đủ contract BE; đầu vào search stub, to-project ít surface; **D-01 REPORTED** (xem 11-§D, 13) |
 
 Mâu thuẫn phán xử: C1 eye TikTok tin 03 (08 sai); C2 Threads publish — LivePage đấu dây / ThreadsPage path UNKNOWN, worker hiện read-only; C3 `agent/` 01+02 khớp (mồ côi); C4 WRITE-disabled = thiết kế không phải bug; C5 Library service CÓ / router KHÔNG; C6 `use_ai` chết vs LLM cho MT — hai luồng khác nhau, cùng đúng; C7 takeover khớp (chỉ stop/approve thật); C8 screenshot khớp theo domain; C9 multimodal khớp (chưa wire).

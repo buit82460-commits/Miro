@@ -1,1 +1,3223 @@
-{"baseline":{"branch":"ui/port-prototype-v2","head":"85bc426780c66887c518fdb241b19b0545dd73a4"},"count":133,"count_note":"133 unique capabilities per 02 catalog; this file lists canonical IDs with required fields (compact descriptions)","items":[{"aiExposure":"none","apiExposure":"GET /health /livez /readyz","confidence":"high","description":"Single FastAPI app, lifespan sweep/close, app.state wiring","domain":"core","entryPoint":"miro.main:app","evidence":{"file":"apps/backend/src/miro/main.py","symbol":"_lifespan"},"frontendExposure":"/runtime","id":"CORE-01","implementation":"main.py:23-215","name":"App lifecycle and state bootstrap","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /tasks, /tasks/run-message, /research/to-project","confidence":"high","description":"Idempotent submit by request_id fingerprint, dedupe active jobs, event timeline","domain":"core","entryPoint":"POST /tasks","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"submit"},"frontendExposure":"/tasks /tasks-live /workspace","id":"CORE-02","implementation":"tasks/service.py:149-179","name":"Idempotent submit, dedupe, events","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"indirect via submit/resume","confidence":"high","description":"Write-ahead steps with approval gate at apply and TRANSIENT retry","domain":"core","entryPoint":"TaskService.run","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"_step"},"frontendExposure":"events stream","id":"CORE-03","implementation":"tasks/service.py:188-274","name":"Write-ahead pipeline plus retry","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"orchestrator (no LLM)","apiExposure":"POST /tasks/run-message","confidence":"high","description":"Vietnamese keyword router to browser actor/search/video jobs","domain":"core","entryPoint":"POST /tasks/run-message","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"route_message"},"frontendExposure":"/tasks-live","id":"CORE-04","implementation":"tasks/service.py:276-457","name":"Natural-language browser dispatcher","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /tasks/{id}/{stop,worker-stopped,wait-stop,restart,resume}","confidence":"medium-high","description":"Two-phase stop with watchdog, liveness-guarded restart, snapshot-guarded resume","domain":"core","entryPoint":"POST /tasks/{id}/stop","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"request_stop"},"frontendExposure":"BeTaskOpsPanel","id":"CORE-05","implementation":"tasks/service.py:1000-1129","name":"Stop/restart/resume lifecycle","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"checked by mock executor","apiExposure":"POST /tasks/{id}/{approve,revoke}","confidence":"high","description":"Revision-gated grant/check/revoke per task item scope; RAM-only","domain":"core","entryPoint":"POST /tasks/{id}/approve","evidence":{"file":"apps/backend/src/miro/permissions/store.py","symbol":"PermissionStore.check"},"frontendExposure":"/approvals","id":"CORE-06","implementation":"permissions/store.py:31-58","name":"Revision-gated permission","status":"implemented-exposed-integrated-ram-only","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/connections/accounts CRUD + verify/pause/reconnect/revoke/default","confidence":"high","description":"One platform plus one profile binding, credential-ref-only, dual verify","domain":"core","entryPoint":"POST /connections/accounts","evidence":{"file":"apps/backend/src/miro/connections/service.py","symbol":"verify_via_browser"},"frontendExposure":"/integrations","id":"CORE-07","implementation":"connections/service.py","name":"Account/profile connection registry","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /schedule/ensure, GET /day-plan, PATCH status","confidence":"high","description":"Pure-function day-plan builder, carryover, cap, UNKNOWN slots, boot action","domain":"core","entryPoint":"POST /schedule/ensure","evidence":{"file":"apps/backend/src/miro/scheduling/schedule.py","symbol":"build_day_plan"},"frontendExposure":"/schedules","id":"CORE-08","implementation":"scheduling/schedule.py","name":"Day-plan scheduler","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"visible but unwired","apiExposure":"none","confidence":"high","description":"Tool registry, planner, regex router, executor on mock; no production wiring","domain":"core","entryPoint":"none","evidence":{"file":"apps/backend/src/miro/agent/registry.py","symbol":"default_registry"},"frontendExposure":"none","id":"CORE-09","implementation":"agent/registry.py:46-97","name":"Agent package (orphaned)","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"via research router","apiExposure":"POST /research/* (6 ops)","confidence":"high","description":"Provider-injected research orchestration, Null/MediaIntel providers","domain":"core","entryPoint":"POST /research/search","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"ResearchService"},"frontendExposure":"/research","id":"CORE-10","implementation":"research/service.py:26-109","name":"Research orchestration","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"GET /health /livez /readyz","confidence":"high","description":"Liveness/readiness probes plus unified error envelope","domain":"core","entryPoint":"GET /health","evidence":{"file":"apps/backend/src/miro/routers/health.py","symbol":"health"},"frontendExposure":"Doctor check","id":"CORE-11","implementation":"routers/health.py","name":"Health probes and error envelope","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /desktop/{init,act,transfer}","confidence":"high","description":"Epoch-gated Notepad desktop pilot workflow","domain":"core","entryPoint":"POST /desktop/act","evidence":{"file":"apps/backend/src/miro/workflows/notepad_pilot.py","symbol":"NotepadPilot"},"frontendExposure":"none (FE mock)","id":"CORE-12","implementation":"workflows/notepad_pilot.py","name":"Notepad pilot wiring","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"TaskService calls gateway (no LLM)","apiExposure":"none (BE-internal; tasks/research call)","confidence":"high","description":"Single CDP connect per batch to existing Chrome; no launch or reconnect loop","domain":"browser","entryPoint":"ManagedChromeSession.open","evidence":{"file":"apps/backend/src/miro/browser/runtime.py","symbol":"ManagedChromeSession"},"frontendExposure":"none","id":"B-01","implementation":"browser/runtime.py:202-213,495-554","name":"CDP session reuse-only","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (BE-internal)","confidence":"high","description":"Verify Profile 20 via chrome://version plus eye profile_path_record","domain":"browser","entryPoint":"bind_profile","evidence":{"file":"apps/backend/src/miro/browser/runtime.py","symbol":"bind_profile"},"frontendExposure":"none (FE label only)","id":"B-02","implementation":"browser/runtime.py:245-279","name":"Profile verify P20","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Rank and reuse single tab per platform; new tab forbidden by design","domain":"browser","entryPoint":"acquire_tab","evidence":{"file":"apps/backend/src/miro/browser/runtime.py","symbol":"acquire_tab"},"frontendExposure":"none","id":"B-03","implementation":"browser/runtime.py:339-429","name":"Tab acquire reuse-only","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"One resource one owner, fence counter, token auth, TTL 1-1800s","domain":"browser","entryPoint":"LeaseStore.acquire","evidence":{"file":"apps/backend/src/miro/browser/lease_store.py","symbol":"LeaseStore"},"frontendExposure":"none","id":"B-04","implementation":"browser/lease_store.py:34-107","name":"Single-owner lease","status":"implemented-integrated-tested","workflowExposure":"none"},{"aiExposure":"agent read path (multimodal)","apiExposure":"indirect via tasks-live evidence flag","confidence":"high","description":"Read via eye collectors to rea-eye evidence, TTL 300s, race-check","domain":"browser","entryPoint":"gateway.read_via_eye","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"read_via_eye"},"frontendExposure":"/tasks-live evidence flag","id":"B-05","implementation":"browser/gateway.py:198-271","name":"READ via eye","status":"implemented-integrated-tested","workflowExposure":"none"},{"aiExposure":"TaskService bridge calls","apiExposure":"none (loopback 127.0.0.1:18767)","confidence":"high","description":"Seven read specs plus navigate over extension bridge, TikTok allowlist","domain":"browser","entryPoint":"bridge_transport.read_via_bridge","evidence":{"file":"apps/backend/src/miro/browser/bridge_transport.py","symbol":"read_via_bridge"},"frontendExposure":"none","id":"B-06","implementation":"browser/bridge_transport.py:24-358","name":"Bridge transport","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"Act step of autonomous search","apiExposure":"none","confidence":"high","description":"Navigate with origin guard, protected-tab guard and post-verify","domain":"browser","entryPoint":"gateway.navigate_via_bridge","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"navigate_via_bridge"},"frontendExposure":"none","id":"B-07","implementation":"gateway.py:618-657; runtime.py:461-491","name":"Gated navigate","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Composer fill plus one click submit plus 3-channel ack; UNKNOWN never replay","domain":"browser","entryPoint":"LivePage.fill_composer/click_once_and_wait_ack","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"fill_composer"},"frontendExposure":"none","id":"B-08","implementation":"adapters/live.py:100-323","name":"Composer submit with ack","status":"implemented-partially-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Upload file into composer via set_input_files plus upload guard","domain":"browser","entryPoint":"LivePage.fill_composer","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"set_input_files"},"frontendExposure":"none","id":"B-09","implementation":"adapters/live.py:178-389","name":"Upload into composer","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"medium-high","description":"TikTok view/like/repost/comment/follow with eye verification, daily caps","domain":"browser","entryPoint":"LivePage._engage_tiktok","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"_engage_tiktok"},"frontendExposure":"none","id":"B-10","implementation":"adapters/live.py:548-753","name":"TikTok engage","status":"implemented-partially-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"medium-high","description":"Shopee product field fill (name/price/stock/desc/images)","domain":"browser","entryPoint":"LivePage._submit_shopee","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"_submit_shopee"},"frontendExposure":"none","id":"B-11","implementation":"adapters/live.py:522-541","name":"Shopee fill","status":"implemented","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"medium-high","description":"ChatGPT prompt send with streaming-done wait; Flow generate with poll","domain":"browser","entryPoint":"LivePage chatgpt/flow paths","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"chatgpt/flow"},"frontendExposure":"none","id":"B-12","implementation":"adapters/live.py:459-492","name":"ChatGPT/Flow browser adapters","status":"implemented","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"medium-high","description":"YouTube upload via Data API, not DOM click","domain":"browser","entryPoint":"youtube_api.upload_video","evidence":{"file":"apps/backend/src/miro/adapters/live.py","symbol":"youtube_api"},"frontendExposure":"none","id":"B-13","implementation":"adapters/live.py:484-492","name":"YouTube upload via API","status":"implemented-partially-integrated","workflowExposure":"none"},{"aiExposure":"blocked by default","apiExposure":"none","confidence":"high","description":"Trusted resolver plus auth/approval/actor/lease binding; resolver unwired so WRITE denied","domain":"browser","entryPoint":"gateway.write_via_adapter","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"check_write_gate"},"frontendExposure":"none","id":"B-14","implementation":"gateway.py:57-195,274-313","name":"WRITE gate (default disabled)","status":"implemented-gate-blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Verify actor before and after every WRITE; mismatch stops worker","domain":"browser","entryPoint":"gateway.check_write_gate","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"verify_actor"},"frontendExposure":"readiness chip","id":"B-15","implementation":"gateway.py:164-195; runtime.py:301-337","name":"Account-bound double verify","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"indirect via tasks-live","confidence":"high","description":"UNKNOWN held without replay; group reconcile one pass","domain":"browser","entryPoint":"ThreadsWorker.run_batch","evidence":{"file":"apps/backend/src/miro/threads/worker.py","symbol":"run_batch"},"frontendExposure":"/tasks-live UNKNOWN display","id":"B-16","implementation":"threads/worker.py:161-217","name":"UNKNOWN hold and reconcile","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"orchestrator (no LLM)","apiExposure":"via POST /tasks/run-message","confidence":"high","description":"Observe tabs, decide target, act navigate, verify; BUG-11 guard excludes Miro UI tabs","domain":"browser","entryPoint":"run_browser_autonomous_search","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"run_browser_autonomous_search"},"frontendExposure":"/tasks-live","id":"B-17","implementation":"tasks/service.py:771-998","name":"Autonomous search O-D-A-V","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"CLI only","confidence":"medium","description":"Read URL once via open/bind/acquire/read/release/disconnect CLI","domain":"browser","entryPoint":"live_chrome.read_url_once","evidence":{"file":"apps/backend/src/miro/browser/live_chrome.py","symbol":"read_url_once"},"frontendExposure":"none","id":"B-18","implementation":"browser/live_chrome.py:173-216","name":"CLI read_url_once","status":"implemented","workflowExposure":"none"},{"aiExposure":"none (agent loop unaware)","apiExposure":"POST /desktop/*","confidence":"high","description":"Resolve window title substring plus doc tab exactly-one match","domain":"desktop","entryPoint":"desktop.act","evidence":{"file":"apps/backend/src/miro/desktop/act.py","symbol":"act"},"frontendExposure":"/desktop (mock)","id":"D-01","implementation":"desktop/act.py:43-70","name":"Resolve window and doc","status":"implemented-exposed-integrated","workflowExposure":"Notepad pilot"},{"aiExposure":"none","apiExposure":"POST /desktop/act","confidence":"high","description":"Read textfield plus read-back value verification","domain":"desktop","entryPoint":"POST /desktop/act read","evidence":{"file":"apps/backend/src/miro/desktop/act.py","symbol":"act"},"frontendExposure":"none","id":"D-02","implementation":"desktop/act.py:158-174","name":"Read with read-back verify","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /desktop/act","confidence":"high","description":"Gated write/append with immutable receipt per run","domain":"desktop","entryPoint":"POST /desktop/act write","evidence":{"file":"apps/backend/src/miro/desktop/act.py","symbol":"act"},"frontendExposure":"none","id":"D-03","implementation":"desktop/act.py:181-217","name":"Gated write with receipt","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /desktop/{init,transfer}","confidence":"high","description":"Worker runs only when worker_epoch equals current epoch","domain":"desktop","entryPoint":"desktop.gate","evidence":{"file":"apps/backend/src/miro/desktop/gate.py","symbol":"gate"},"frontendExposure":"none","id":"D-04","implementation":"desktop/gate.py:70-98","name":"Epoch ownership gate","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Window-level cross-job lock with shared state dir","domain":"desktop","entryPoint":"dispatch_window","evidence":{"file":"apps/backend/src/miro/desktop/dispatch.py","symbol":"dispatch_window"},"frontendExposure":"none","id":"D-05","implementation":"desktop/dispatch.py:114-130","name":"Window cross-job lock","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Select-tab re-verify probing get_states up to 4 times","domain":"desktop","entryPoint":"ensure_selected_by_ref","evidence":{"file":"apps/backend/src/miro/desktop/act.py","symbol":"ensure_selected_by_ref"},"frontendExposure":"none","id":"D-06","implementation":"desktop/act.py:77-113","name":"Select-tab re-verify","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"read-only eye","apiExposure":"none","confidence":"high","description":"Read-only window list and doc tab records","domain":"desktop","entryPoint":"desktop_window_record/desktop_doc_record","evidence":{"file":"apps/backend/src/miro/eye/__init__.py","symbol":"desktop_window_record"},"frontendExposure":"none","id":"D-07","implementation":"eye/__init__.py:628-646","name":"Desktop eye records","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Once-only event handling with sha256 seen ids and deadline drop","domain":"desktop","entryPoint":"watcher.observe","evidence":{"file":"apps/backend/src/miro/desktop/watcher.py","symbol":"observe"},"frontendExposure":"none","id":"D-08","implementation":"desktop/watcher.py:42-89","name":"Watcher once-only deadline","status":"implemented-integrated-tested","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /desktop/*","confidence":"high","description":"Attach, focus re-verify, gated write, once-only react full pipeline","domain":"desktop","entryPoint":"run_notepad_pilot","evidence":{"file":"apps/backend/src/miro/workflows/notepad_pilot.py","symbol":"run_notepad_pilot"},"frontendExposure":"none","id":"D-09","implementation":"workflows/notepad_pilot.py","name":"Notepad pilot workflow","status":"implemented-exposed-integrated-tested","workflowExposure":"pilot itself"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Closed command allowlist with scrubbed env and state-dir ACL","domain":"desktop","entryPoint":"backend.run_cli","evidence":{"file":"apps/backend/src/miro/desktop/backend.py","symbol":"ALLOWED_COMMANDS"},"frontendExposure":"none","id":"D-10","implementation":"desktop/backend.py:30-78","name":"CLI allowlist and env hygiene","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Wrappers for snapshot/find/get value and click path","domain":"desktop","entryPoint":"backend wrappers","evidence":{"file":"apps/backend/src/miro/desktop/backend.py","symbol":"snapshot/find/get"},"frontendExposure":"none","id":"D-11","implementation":"desktop/backend.py:152-223","name":"Snapshot/find/get wrappers","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"visible (6 ToolSpecs)","apiExposure":"none","confidence":"high","description":"Vietnamese regex router to capability names; test-only usage","domain":"ai","entryPoint":"CapabilityRouter.route","evidence":{"file":"apps/backend/src/miro/agent/router.py","symbol":"CapabilityRouter"},"frontendExposure":"none","id":"AI-01","implementation":"agent/router.py:32-70","name":"Keyword capability router (sample)","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"visible","apiExposure":"none","confidence":"high","description":"Six ToolSpecs with inputs/outputs/mutating/scope","domain":"ai","entryPoint":"default_registry","evidence":{"file":"apps/backend/src/miro/agent/registry.py","symbol":"default_registry"},"frontendExposure":"none","id":"AI-02","implementation":"agent/registry.py:46-97","name":"Tool registry","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"visible","apiExposure":"none","confidence":"high","description":"Hardcoded 1-2 step plan templates with synthesize-last check","domain":"ai","entryPoint":"Planner.plan_for_route","evidence":{"file":"apps/backend/src/miro/agent/planner.py","symbol":"Planner"},"frontendExposure":"none","id":"AI-03","implementation":"agent/planner.py:35-73","name":"Template planner","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"visible","apiExposure":"none","confidence":"high","description":"Approval-gated execution on EditorRemote mock with receipts","domain":"ai","entryPoint":"AgentExecutor.run","evidence":{"file":"apps/backend/src/miro/agent/executor.py","symbol":"AgentExecutor"},"frontendExposure":"none","id":"AI-04","implementation":"agent/executor.py:49-103","name":"Mock executor","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"orchestrator itself (no LLM)","apiExposure":"POST /tasks/run-message","confidence":"high","description":"Production dispatcher: route, execute browser job, finalize with evidence","domain":"ai","entryPoint":"POST /tasks/run-message","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"run_task_message"},"frontendExposure":"/tasks-live /workspace","id":"AI-05","implementation":"tasks/service.py:374-457","name":"Production dispatcher","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"orchestrator (no LLM)","apiExposure":"via POST /tasks/run-message","confidence":"high","description":"Autonomous Observe-Decide-Act-Verify browser search","domain":"ai","entryPoint":"run_browser_autonomous_search","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"run_browser_autonomous_search"},"frontendExposure":"/tasks-live","id":"AI-06","implementation":"tasks/service.py:771-998","name":"Autonomous search","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"orchestrator (no LLM)","apiExposure":"via POST /tasks/run-message","confidence":"high","description":"Direct video URL research via MediaIntelProvider in thread","domain":"ai","entryPoint":"run_research_video_check","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"run_research_video_check"},"frontendExposure":"/tasks-live","id":"AI-07","implementation":"tasks/service.py:690-757","name":"Video research off-tab","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none (no caller)","apiExposure":"none","confidence":"high","description":"OpenAI-compatible text and frame wrappers with per-call key; no production caller","domain":"ai","entryPoint":"LlmProvider.complete/VisionProvider.describe_frame","evidence":{"file":"apps/backend/src/miro/integrations/llm_provider.py","symbol":"LlmProvider"},"frontendExposure":"static MODEL_OPTIONS labels","id":"AI-08","implementation":"integrations/llm_provider.py; vision_provider.py","name":"LLM/Vision providers","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"not via agent (via research path)","apiExposure":"none","confidence":"high","description":"Real exa search and jina read via isolated subprocess; executor stub ignores it","domain":"ai","entryPoint":"AgentReachAdapter.search/read","evidence":{"file":"apps/backend/src/miro/integrations/agent_reach.py","symbol":"AgentReachAdapter"},"frontendExposure":"none","id":"AI-09","implementation":"integrations/agent_reach.py:110-183","name":"AgentReach web adapter","status":"implemented-partially-integrated","workflowExposure":"none"},{"aiExposure":"agent-format text builder","apiExposure":"none","confidence":"high","description":"Eye plus media in one pass with anti-spoofing; test-called only","domain":"ai","entryPoint":"run_multimodal_task","evidence":{"file":"apps/backend/src/miro/research/multimodal.py","symbol":"run_multimodal_task"},"frontendExposure":"none","id":"AI-10","implementation":"research/multimodal.py:132-217","name":"Multimodal one-pass","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"FE mode label","apiExposure":"POST /research/search","confidence":"high","description":"Honest-empty stub returning empty list","domain":"research","entryPoint":"POST /research/search","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"NullProvider.search"},"frontendExposure":"/research web_search mode","id":"R-01","implementation":"research/service.py:26-31","name":"Web search stub","status":"implemented-exposed-stub","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /research/read","confidence":"high","description":"Read URL to SourcedResult; honest-empty when no provider","domain":"research","entryPoint":"POST /research/read","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"read_url"},"frontendExposure":"/research url_reader","id":"R-02","implementation":"research/service.py:55-60","name":"URL read","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /research/channel","confidence":"high","description":"Channel analysis with per-video frame counting","domain":"research","entryPoint":"POST /research/channel","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"analyze_channel"},"frontendExposure":"/research creator mode","id":"R-03","implementation":"research/service.py:63-76","name":"Channel analysis","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"via video-check","apiExposure":"POST /research/video","confidence":"high","description":"Single video analysis with frames gate; ephemeral pipeline when include_frames","domain":"research","entryPoint":"POST /research/video","evidence":{"file":"apps/backend/src/miro/research/media_provider.py","symbol":"video_detail"},"frontendExposure":"/research video mode","id":"R-04","implementation":"research/service.py:79-88; media_provider.py:181-197","name":"Video research","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /research/compare","confidence":"high","description":"Code-computed delta of counts and duration, zero LLM","domain":"research","entryPoint":"POST /research/compare","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"compare"},"frontendExposure":"/research comparison","id":"R-05","implementation":"research/service.py:91-109","name":"Two-video compare","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via R-04","confidence":"high","description":"Ephemeral yt-dlp download, native analyze, temp cleanup","domain":"research","entryPoint":"analyze_ephemeral","evidence":{"file":"apps/backend/src/miro/research/media_provider.py","symbol":"analyze_ephemeral"},"frontendExposure":"none","id":"R-06","implementation":"research/media_provider.py:90-143","name":"Ephemeral media pipeline","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"agent-format builder","apiExposure":"none (BE function)","confidence":"high","description":"Gateway eye plus URL anti-spoof plus ephemeral analysis; FE not calling","domain":"research","entryPoint":"run_multimodal_task","evidence":{"file":"apps/backend/src/miro/research/multimodal.py","symbol":"run_multimodal_task"},"frontendExposure":"none","id":"R-07","implementation":"research/multimodal.py:132-217","name":"Multimodal E2E","status":"implemented-tested-not-integrated","workflowExposure":"none"},{"aiExposure":"via R-04/R-10","apiExposure":"via POST /research/*","confidence":"high","description":"Structured shots, verdict, sha256, evidence level","domain":"research","entryPoint":"analyze_native","evidence":{"file":"apps/backend/src/miro/research/media_provider.py","symbol":"analyze_native"},"frontendExposure":"BE result panel","id":"R-08","implementation":"media_provider.py:111-143","name":"Structured media output","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Sequential batch with quota 200MB/1800s and temp lifecycle","domain":"research","entryPoint":"analyze_batch","evidence":{"file":"apps/backend/src/miro/research/media_provider.py","symbol":"analyze_batch"},"frontendExposure":"none","id":"R-09","implementation":"media_provider.py:146-160","name":"Batch plus quota","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"agent text builder","apiExposure":"via POST /research/*","confidence":"high","description":"Two hard-separated provenances rea-eye vs media-analysis with evidence levels","domain":"research","entryPoint":"EvidenceLevel/SourcedResult","evidence":{"file":"apps/backend/src/miro/research/models.py","symbol":"EvidenceLevel"},"frontendExposure":"E02 badges","id":"R-10","implementation":"research/models.py:13","name":"Evidence and provenance","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /research/to-project (202)","confidence":"high","description":"Handoff URL to task submit and auto-run","domain":"research","entryPoint":"POST /research/to-project","evidence":{"file":"apps/backend/src/miro/research/router.py","symbol":"to_project"},"frontendExposure":"BE to-project button","id":"R-11","implementation":"research/router.py:51-71","name":"To-project handoff","status":"implemented-exposed-integrated","workflowExposure":"research-to-task"},{"aiExposure":"none","apiExposure":"34 studio endpoints","confidence":"high","description":"Studio project model plus handlers plus store","domain":"studio-media","entryPoint":"StudioHandlers","evidence":{"file":"apps/backend/src/miro/studio/handlers.py","symbol":"StudioHandlers"},"frontendExposure":"/studio /editor","id":"M-01","implementation":"studio/handlers.py:44","name":"Studio project management","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /canvas/set /export/ladder /preview/frame","confidence":"high","description":"Canvas, fx filters, tracking reframe via ffmpeg","domain":"studio-media","entryPoint":"routers/studio canvas/fx","evidence":{"file":"apps/backend/src/miro/studio/canvas.py","symbol":"export_ladder"},"frontendExposure":"/editor","id":"M-02","implementation":"studio/canvas.py; fx.py; tracking.py","name":"Image/frame processing","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /render /render/final /editor/render /timeline/op","confidence":"high","description":"Eight-step local engine plus pipeline with cache markers and idempotent retry","domain":"studio-media","entryPoint":"POST /studio/render","evidence":{"file":"apps/backend/src/miro/studio/pipeline.py","symbol":"Pipeline"},"frontendExposure":"/studio (queue local)","id":"M-03","implementation":"studio/pipeline.py","name":"Video processing pipeline","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /audiofx/preview /beat /track","confidence":"high","description":"Audio filter, mix, LUFS, beat detect","domain":"studio-media","entryPoint":"routers/studio audiofx","evidence":{"file":"apps/backend/src/miro/studio/audio_fx.py","symbol":"audio_filter"},"frontendExposure":"/editor","id":"M-04","implementation":"studio/audio_fx.py","name":"Audio processing","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /separate","confidence":"medium-high","description":"Demucs CLI and UVR stems; missing lib gives clear error","domain":"studio-media","entryPoint":"separate_clip/stems_native","evidence":{"file":"apps/backend/src/miro/studio/separate.py","symbol":"separate_clip"},"frontendExposure":"none","id":"M-05","implementation":"studio/separate.py:44-77","name":"Voice separation","status":"implemented-conditional-lib","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /translate path","confidence":"medium-high","description":"Faster-whisper STT with VAD fallback; sherpa blocked","domain":"studio-media","entryPoint":"pipeline.transcribe","evidence":{"file":"apps/backend/src/miro/studio/pipeline.py","symbol":"transcribe"},"frontendExposure":"none","id":"M-06","implementation":"studio/pipeline.py:236-353","name":"Speech-to-text","status":"implemented-conditional-model","workflowExposure":"none"},{"aiExposure":"LLM used for MT only","apiExposure":"POST /translate","confidence":"medium-high","description":"LLM API plus local NLLB backends; missing key/model errors","domain":"studio-media","entryPoint":"translate_mt","evidence":{"file":"apps/backend/src/miro/studio/translate_mt.py","symbol":"translate_mt"},"frontendExposure":"none","id":"M-07","implementation":"studio/translate_mt.py","name":"Translation for dub","status":"implemented-conditional-key","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /revoice","confidence":"medium-high","description":"Dubtool TTS engine plus tone-sample fallback; real wav files","domain":"studio-media","entryPoint":"pipeline._synthesize_real","evidence":{"file":"apps/backend/src/miro/studio/pipeline.py","symbol":"_synthesize_real"},"frontendExposure":"none","id":"M-08","implementation":"studio/pipeline.py:420-472","name":"Dubbing/TTS","status":"implemented-conditional-engine","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST subtitles/captions import/export","confidence":"high","description":"SRT parse/export, whisper cues, OCR pixel overlay","domain":"studio-media","entryPoint":"captions/ocr_native","evidence":{"file":"apps/backend/src/miro/studio/captions.py","symbol":"parse_srt"},"frontendExposure":"/editor","id":"M-09","implementation":"studio/captions.py; media_intel ocr","name":"Subtitles/captions/OCR","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"analysis for agent text","apiExposure":"via research video path","confidence":"high","description":"Adapter-only analysis: probe, shots, survey, OCR, audio, stems, classify, moments","domain":"studio-media","entryPoint":"miro.media_intel","evidence":{"file":"apps/backend/src/miro/media_intel/__init__.py","symbol":"analyze_native"},"frontendExposure":"metadata probe only","id":"M-10","implementation":"media_intel/__init__.py C1-C6","name":"Media pipelines","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /plan (planning only)","confidence":"high","description":"Remake planning to intent.yaml plus spec; render denied by default","domain":"studio-media","entryPoint":"remake_plan_native","evidence":{"file":"apps/backend/src/miro/media_intel/__init__.py","symbol":"remake_plan_native"},"frontendExposure":"none","id":"M-11","implementation":"media_intel:709-734","name":"Video generation planning","status":"implemented-planning-only-denied","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (no library router)","confidence":"high","description":"Asset dedupe sha256 plus kind, tag, collection, relink, safe delete","domain":"studio-media","entryPoint":"LibraryService.import_asset","evidence":{"file":"apps/backend/src/miro/library/service.py","symbol":"import_asset"},"frontendExposure":"/library (mock + trace)","id":"M-12","implementation":"library/service.py; store.py","name":"Asset library","status":"implemented-partially-exposed","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /threads/*, /publications, /renders","confidence":"high","description":"Threads publisher port with media gate, journal, guard, reconcile","domain":"studio-media","entryPoint":"POST /threads/publish","evidence":{"file":"apps/backend/src/miro/publishing/publisher.py","symbol":"Publisher"},"frontendExposure":"/publishing BE-first","id":"M-13","implementation":"publishing/publisher.py","name":"Publishing pipeline","status":"implemented-exposed-integrated-gate-blocked-live","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /schedule/*","confidence":"high","description":"Day-plan slots plus reconcile without replay","domain":"studio-media","entryPoint":"POST /schedule/ensure","evidence":{"file":"apps/backend/src/miro/scheduling/schedule.py","symbol":"due_slots"},"frontendExposure":"/schedules","id":"M-14","implementation":"scheduling/schedule.py","name":"Scheduled publishing","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via publisher","confidence":"high","description":"Post text plus one media with 500 chars and media gate; code-ready gate-blocked","domain":"platform","entryPoint":"adapters/threads","evidence":{"file":"apps/backend/src/miro/adapters/threads.py","symbol":"threads"},"frontendExposure":"/publishing","id":"P-01","implementation":"adapters/threads.py; core.py SPECS","name":"Threads publish","status":"implemented-gate-blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via publisher","confidence":"high","description":"Reel upload with Next twice and Public audience; comment/draft unported","domain":"platform","entryPoint":"adapters/facebook","evidence":{"file":"apps/backend/src/miro/adapters/facebook.py","symbol":"facebook"},"frontendExposure":"/publishing (502 honest)","id":"P-02","implementation":"adapters/facebook.py","name":"Facebook publish","status":"implemented-gate-blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via publisher","confidence":"high","description":"Studio upload with draft staging plus engage actions with caps","domain":"platform","entryPoint":"adapters/tiktok","evidence":{"file":"apps/backend/src/miro/adapters/tiktok.py","symbol":"tiktok"},"frontendExposure":"/publishing (502 honest)","id":"P-03","implementation":"adapters/tiktok.py","name":"TikTok publish","status":"implemented-gate-blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via publisher","confidence":"high","description":"Reel creation with API response verify; no draft/audience/edit","domain":"platform","entryPoint":"adapters/instagram","evidence":{"file":"apps/backend/src/miro/adapters/instagram.py","symbol":"instagram"},"frontendExposure":"registry only","id":"P-04","implementation":"adapters/instagram.py","name":"Instagram publish","status":"implemented-gate-blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via youtube_api","confidence":"high","description":"Full CRUD via Data API with schedule and token refresh; token file outside repo","domain":"platform","entryPoint":"youtube_api.upload_video","evidence":{"file":"apps/backend/src/miro/adapters/youtube_api.py","symbol":"upload_video"},"frontendExposure":"degraded card","id":"P-05","implementation":"adapters/youtube_api.py","name":"YouTube API publish","status":"implemented-integrated-conditional-token","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Orders read plus research; live publish blocked on seller onboarding 1/5","domain":"platform","entryPoint":"adapters/shopee","evidence":{"file":"apps/backend/src/miro/adapters/shopee.py","symbol":"validate_product"},"frontendExposure":"registry","id":"P-06","implementation":"adapters/shopee.py","name":"Shopee (blocked)","status":"blocked","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Read-only recon; posting unsupported pending live profile evidence","domain":"platform","entryPoint":"adapters/vlance","evidence":{"file":"apps/backend/src/miro/adapters/vlance.py","symbol":"job_for"},"frontendExposure":"none","id":"P-07","implementation":"adapters/vlance.py","name":"Freelance recon","status":"read-only-unsupported-post","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (browser adapter)","confidence":"high","description":"Full conversation CRUD via Profile 20 CDP with streaming-done wait","domain":"platform","entryPoint":"adapters/chatgpt","evidence":{"file":"apps/backend/src/miro/adapters/chatgpt.py","symbol":"chatgpt"},"frontendExposure":"provider card","id":"P-08","implementation":"adapters/chatgpt.py","name":"ChatGPT browser adapter","status":"implemented","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (browser adapter)","confidence":"high","description":"Prompt generate with render poll up to 600s plus mp4 download","domain":"platform","entryPoint":"adapters/flow","evidence":{"file":"apps/backend/src/miro/adapters/flow.py","symbol":"flow"},"frontendExposure":"provider card","id":"P-09","implementation":"adapters/flow.py","name":"Flow browser adapter","status":"implemented","workflowExposure":"none"},{"aiExposure":"not via agent","apiExposure":"none","confidence":"high","description":"Exa search plus jina read via isolated subprocess","domain":"platform","entryPoint":"AgentReachAdapter","evidence":{"file":"apps/backend/src/miro/integrations/agent_reach.py","symbol":"AgentReachAdapter"},"frontendExposure":"none","id":"P-10","implementation":"integrations/agent_reach.py","name":"AgentReach provider","status":"implemented","workflowExposure":"none"},{"aiExposure":"via research path","apiExposure":"none","confidence":"high","description":"REA vs local reader with policy deny and audit log","domain":"platform","entryPoint":"ReaderRouter","evidence":{"file":"apps/backend/src/miro/integrations/reader.py","symbol":"ReaderRouter"},"frontendExposure":"none","id":"P-11","implementation":"integrations/reader.py","name":"Reader REA/Local","status":"implemented","workflowExposure":"none"},{"aiExposure":"no caller","apiExposure":"none","confidence":"high","description":"OpenAI-compatible chat and frame wrappers, per-call key","domain":"platform","entryPoint":"LlmProvider/VisionProvider","evidence":{"file":"apps/backend/src/miro/integrations/llm_provider.py","symbol":"LlmProvider"},"frontendExposure":"static labels","id":"P-12","implementation":"integrations/llm_provider.py","name":"LLM/Vision providers","status":"implemented-not-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"PyPasser plus standby solvers; solve only when confirmed","domain":"platform","entryPoint":"CaptchaSolver","evidence":{"file":"apps/backend/src/miro/integrations/captcha.py","symbol":"CaptchaSolver"},"frontendExposure":"none","id":"P-13","implementation":"integrations/captcha.py","name":"Captcha solver","status":"implemented-manual-only","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Existing-CDP tabs bind/read plus automate with lease; outside gateway","domain":"platform","entryPoint":"BrowserUseAdapter","evidence":{"file":"apps/backend/src/miro/integrations/browser_use.py","symbol":"BrowserUseAdapter"},"frontendExposure":"none","id":"P-14","implementation":"integrations/browser_use.py","name":"Browser-use adapter","status":"implemented-not-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/connections/*","confidence":"high","description":"Account CRUD with state machine and defaults for 8 platforms","domain":"platform","entryPoint":"POST /connections/accounts","evidence":{"file":"apps/backend/src/miro/connections/service.py","symbol":"ConnectionsService"},"frontendExposure":"/integrations /settings","id":"P-15","implementation":"connections/service.py","name":"Connections service","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/platforms*","confidence":"high","description":"Registry snapshot with versioned upsert, clone, rollback and cap patch","domain":"platform","entryPoint":"GET /platforms","evidence":{"file":"apps/backend/src/miro/platforms/registry.py","symbol":"registry"},"frontendExposure":"/integrations /settings/platforms","id":"P-16","implementation":"platforms/registry.py","name":"Platform store","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"indirect via tasks","confidence":"high","description":"Append-only SQLite journal of task events with idempotent sequence","domain":"data","entryPoint":"TaskStore","evidence":{"file":"apps/backend/src/miro/storage/db.py","symbol":"TaskStore"},"frontendExposure":"/tasks events","id":"T-01","implementation":"storage/db.py","name":"Task journal","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/renders /publications","confidence":"high","description":"Idempotent render and publication stores surviving restart","domain":"data","entryPoint":"RenderStore/PublicationStore","evidence":{"file":"apps/backend/src/miro/storage/registry.py","symbol":"RenderStore"},"frontendExposure":"/publishing history","id":"T-02","implementation":"storage/registry.py","name":"Render/publication stores","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (no router)","confidence":"high","description":"SQLite library with sha256 dedupe","domain":"data","entryPoint":"LibraryStore","evidence":{"file":"apps/backend/src/miro/library/store.py","symbol":"LibraryStore"},"frontendExposure":"/library (mock)","id":"T-03","implementation":"library/store.py","name":"Library store","status":"implemented-not-exposed","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via /threads/history","confidence":"high","description":"Two-way asset render post trace","domain":"data","entryPoint":"trace_asset/trace_render/trace_post","evidence":{"file":"apps/backend/src/miro/library/service.py","symbol":"trace_asset"},"frontendExposure":"/library trace","id":"T-04","implementation":"library/service.py:192-211","name":"Asset trace","status":"implemented-partially-exposed","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Tag, collection, relink, safe delete with usage report","domain":"data","entryPoint":"LibraryService","evidence":{"file":"apps/backend/src/miro/library/service.py","symbol":"delete_safety_report"},"frontendExposure":"FE-local rules","id":"T-05","implementation":"library/service.py:81-180","name":"Library curation","status":"implemented-not-exposed","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Auto tags from media analysis without removing manual tags","domain":"data","entryPoint":"auto_tag_from_analysis","evidence":{"file":"apps/backend/src/miro/library/service.py","symbol":"auto_tag_from_analysis"},"frontendExposure":"none","id":"T-06","implementation":"library/service.py:220-263","name":"Auto-tag mi:*","status":"implemented","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/projects/*","confidence":"high","description":"Project json with revision guard and work dir","domain":"data","entryPoint":"load_project/save_project","evidence":{"file":"apps/backend/src/miro/studio/pipeline.py","symbol":"load_project"},"frontendExposure":"/studio probe","id":"T-07","implementation":"studio/pipeline.py:906-952","name":"Studio project persistence","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Fingerprint idempotency plus single slot plus contamination lock","domain":"data","entryPoint":"IdempotentStore","evidence":{"file":"apps/backend/src/miro/studio/store.py","symbol":"IdempotentStore"},"frontendExposure":"none","id":"T-08","implementation":"studio/store.py","name":"Idempotency and isolation","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Per-job media workspaces with quota and stale sweep","domain":"data","entryPoint":"new_job_workspace","evidence":{"file":"apps/backend/src/miro/media_intel/__init__.py","symbol":"new_job_workspace"},"frontendExposure":"none","id":"T-09","implementation":"media_intel:231-369","name":"Media workspaces","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"minimal agent memory","apiExposure":"none","confidence":"high","description":"Append-only corrections jsonl as the only long-lived memory","domain":"data","entryPoint":"record_correction","evidence":{"file":"apps/backend/src/miro/media_intel/__init__.py","symbol":"record_correction"},"frontendExposure":"none","id":"T-10","implementation":"media_intel:958-994","name":"Correction memory","status":"implemented","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /research/*","confidence":"high","description":"Stateless research results with handoff to task","domain":"data","entryPoint":"SourcedResult","evidence":{"file":"apps/backend/src/miro/research/service.py","symbol":"SourcedResult"},"frontendExposure":"/research","id":"T-11","implementation":"research/service.py","name":"Stateless research results","status":"implemented-exposed-integrated","workflowExposure":"research-to-task"},{"aiExposure":"none","apiExposure":"indirect via gateway","confidence":"high","description":"Mandatory actor verify before any gateway READ or WRITE","domain":"security","entryPoint":"check_write_gate/read_via_eye","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"check_write_gate"},"frontendExposure":"readiness chip","id":"G-01","implementation":"browser/gateway.py:57-195","name":"Actor verify","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"mock executor checks","apiExposure":"POST approve/revoke","confidence":"high","description":"Scope plus revision gate on every mutation edge","domain":"security","entryPoint":"PermissionStore.check","evidence":{"file":"apps/backend/src/miro/permissions/store.py","symbol":"check"},"frontendExposure":"/approvals","id":"G-02","implementation":"permissions/store.py:47-58","name":"Scope and revision gate","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /threads/approve","confidence":"high","description":"Intent fingerprint binding checked at publish edge","domain":"security","entryPoint":"check_approval","evidence":{"file":"apps/backend/src/miro/threads/flow.py","symbol":"check_approval"},"frontendExposure":"fingerprint chip","id":"G-03","implementation":"threads/flow.py:45-117","name":"Fingerprint-bound approval","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST revoke endpoints","confidence":"high","description":"Revoke approval to block further mutation","domain":"security","entryPoint":"PermissionStore.revoke","evidence":{"file":"apps/backend/src/miro/permissions/store.py","symbol":"revoke"},"frontendExposure":"revoke button","id":"G-04","implementation":"permissions/store.py","name":"Revoke approval","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Generation and VLM auto-run denied without task approval","domain":"security","entryPoint":"require_generation_approval","evidence":{"file":"apps/backend/src/miro/media_intel/__init__.py","symbol":"require_generation_approval"},"frontendExposure":"none (gap)","id":"G-05","implementation":"media_intel:1087-1096","name":"Generation cost gate","status":"implemented-denied-by-default","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST stop/wait-stop","confidence":"high","description":"Two-phase stop with watchdog forcing STOPPED","domain":"security","entryPoint":"request_stop/wait_stop","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"request_stop"},"frontendExposure":"BeTaskOpsPanel","id":"G-06","implementation":"tasks/service.py:1000-1050","name":"Stop with watchdog","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST resume/restart","confidence":"high","description":"Ownership and snapshot guarded resume and restart","domain":"security","entryPoint":"resume/restart","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"resume"},"frontendExposure":"BeTaskOpsPanel","id":"G-07","implementation":"tasks/service.py:1069-1129","name":"Safe resume/restart","status":"implemented-exposed-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"via events","confidence":"high","description":"Evidence must be rea-eye, fresh within 300s, bound to tab and instance","domain":"security","entryPoint":"check_evidence","evidence":{"file":"apps/backend/src/miro/browser/gateway.py","symbol":"check_evidence"},"frontendExposure":"Evidence Inspector","id":"G-08","implementation":"browser/gateway.py:19-54","name":"Evidence freshness and binding","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"POST /threads/reconcile","confidence":"high","description":"Receipt verify plus read-only reconcile, never replay UNKNOWN","domain":"security","entryPoint":"verify_receipt/reconcile","evidence":{"file":"apps/backend/src/miro/publishing/publisher.py","symbol":"verify_receipt"},"frontendExposure":"reconcile tab","id":"G-09","implementation":"publishing/publisher.py:497-670","name":"Receipt verify and reconcile","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Duplicate guard plus atomic claim against TOCTOU","domain":"security","entryPoint":"guard_duplicate/claim_attempt","evidence":{"file":"apps/backend/src/miro/publishing/publisher.py","symbol":"guard_duplicate"},"frontendExposure":"UNRECONCILED badge","id":"G-10","implementation":"publishing/publisher.py:421-456","name":"Duplicate guard","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Fence and token validated lease with TTL","domain":"security","entryPoint":"LeaseStore.validate","evidence":{"file":"apps/backend/src/miro/browser/lease_store.py","symbol":"validate"},"frontendExposure":"fresh lease chip","id":"G-11","implementation":"browser/lease_store.py","name":"Lease fence and token","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Desktop epoch ownership denying stale workers","domain":"security","entryPoint":"desktop.gate","evidence":{"file":"apps/backend/src/miro/desktop/gate.py","symbol":"gate"},"frontendExposure":"none","id":"G-12","implementation":"desktop/gate.py:56-98","name":"Desktop epoch gate","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none (internal)","confidence":"high","description":"Secret reject plus sha-only journal without raw text","domain":"security","entryPoint":"check_secret_text","evidence":{"file":"apps/backend/src/miro/threads/flow.py","symbol":"check_secret_text"},"frontendExposure":"none","id":"G-13","implementation":"threads/flow.py:30-76","name":"Secret reject and redaction","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"GET /tasks/runtime/status","confidence":"high","description":"Backend key separation with redacted runtime status","domain":"security","entryPoint":"runtime_status","evidence":{"file":"apps/backend/src/miro/tasks/router.py","symbol":"runtime_status"},"frontendExposure":"runtime panel","id":"G-14","implementation":"tasks/router.py:62-91","name":"Credential separation","status":"implemented-integrated","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"GET /tasks/{id}/events","confidence":"high","description":"Task events plus JSONL audit as basic tamper-visible log","domain":"security","entryPoint":"TaskStore.events/AuditLog","evidence":{"file":"apps/backend/src/miro/tasks/service.py","symbol":"_emit"},"frontendExposure":"/activity (partial mock)","id":"G-15","implementation":"tasks/service.py:109-124","name":"Audit logs","status":"implemented-partially-exposed","workflowExposure":"none"},{"aiExposure":"demo chat (no BE)","apiExposure":"none","confidence":"high","description":"Sidebar, palette, drawers, banners; counts are mock","domain":"frontend","entryPoint":"AppShell","evidence":{"file":"apps/web/src/components/miro-layout/AppShell.tsx","symbol":"AppShell"},"frontendExposure":"all routes","id":"F-01","implementation":"AppShell.tsx","name":"App shell","status":"implemented-ui","workflowExposure":"none"},{"aiExposure":"demo composer plus BE task ops","apiExposure":"POST /api/tasks","confidence":"high","description":"Chat plus strategy select plus BE task create and read","domain":"frontend","entryPoint":"AiWorkspacePage","evidence":{"file":"apps/web/src/features/ai-workspace/AiWorkspacePage.tsx","symbol":"AiWorkspacePage"},"frontendExposure":"/workspace","id":"F-02","implementation":"AiWorkspacePage.tsx","name":"AI Workspace","status":"hybrid","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/tasks/*","confidence":"high","description":"Task center with stop, resume, restart, approve and events","domain":"frontend","entryPoint":"TasksPage/BeTaskOpsPanel","evidence":{"file":"apps/web/src/features/tasks/TasksPage.tsx","symbol":"TasksPage"},"frontendExposure":"/tasks","id":"F-03","implementation":"TasksPage.tsx","name":"Task Center","status":"hybrid","workflowExposure":"none"},{"aiExposure":"local takeover only","apiExposure":"stop/wait-stop/resume/restart","confidence":"high","description":"Live monitor with BE flow and local takeover banner","domain":"frontend","entryPoint":"LiveWorkspacePage","evidence":{"file":"apps/web/src/features/live/LiveWorkspacePage.tsx","symbol":"LiveWorkspacePage"},"frontendExposure":"/live /tasks-live","id":"F-04","implementation":"LiveWorkspacePage.tsx","name":"Live monitor","status":"hybrid","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"approve/revoke plus threads approve","confidence":"high","description":"Approval queue with BE approve and scenario labels","domain":"frontend","entryPoint":"ApprovalCenterPage","evidence":{"file":"apps/web/src/features/approvals/ApprovalCenterPage.tsx","symbol":"ApprovalCenterPage"},"frontendExposure":"/approvals","id":"F-05","implementation":"ApprovalCenterPage.tsx","name":"Approval Center","status":"hybrid","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/threads/* /renders /publications /schedule/*","confidence":"high","description":"Threads dry-run publish with reconcile, history and day-plan","domain":"frontend","entryPoint":"PublishingPage","evidence":{"file":"apps/web/src/features/publishing/PublishingPage.tsx","symbol":"PublishingPage"},"frontendExposure":"/publishing","id":"F-06","implementation":"PublishingPage.tsx","name":"Publishing flow","status":"be-first-live","workflowExposure":"publish"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"ReactFlow builder with node library and mock runs","domain":"frontend","entryPoint":"WorkflowsPage","evidence":{"file":"apps/web/src/features/workflows/WorkflowsPage.tsx","symbol":"WorkflowsPage"},"frontendExposure":"/workflows","id":"F-07","implementation":"WorkflowsPage.tsx","name":"Workflow builder","status":"mock","workflowExposure":"mock-only"},{"aiExposure":"none","apiExposure":"/api/schedule/*","confidence":"high","description":"Day-plan ensure, load and pause with calendar demo","domain":"frontend","entryPoint":"SchedulesPage","evidence":{"file":"apps/web/src/features/schedules/SchedulesPage.tsx","symbol":"SchedulesPage"},"frontendExposure":"/schedules","id":"F-08","implementation":"SchedulesPage.tsx","name":"Schedules","status":"hybrid","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Profile and desktop observation with local eye-tool stubs","domain":"frontend","entryPoint":"BrowserPage","evidence":{"file":"apps/web/src/features/browser/BrowserPage.tsx","symbol":"BrowserPage"},"frontendExposure":"/browser /desktop","id":"F-09","implementation":"BrowserPage.tsx","name":"Browser/Desktop observe","status":"mock","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/research/*","confidence":"high","description":"Research operations with BE calls and scenario sessions","domain":"frontend","entryPoint":"ResearchPage","evidence":{"file":"apps/backend/src/miro/research/router.py","symbol":"research router"},"frontendExposure":"/research","id":"F-10","implementation":"ResearchPage.tsx","name":"Research ops","status":"hybrid","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/studio/project|media","confidence":"high","description":"Media probe with sample shots timeline","domain":"frontend","entryPoint":"MediaIntelligencePage","evidence":{"file":"apps/web/src/features/media-intelligence/MediaIntelligencePage.tsx","symbol":"MediaIntelligencePage"},"frontendExposure":"/media-intelligence /media","id":"F-11","implementation":"MediaIntelligencePage.tsx","name":"Media probe","status":"hybrid-mock-leaning","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"GET /api/studio/project/{id}","confidence":"high","description":"Studio probe with local render queue and sample stages","domain":"frontend","entryPoint":"CreativeStudioWorkspace","evidence":{"file":"apps/web/src/features/studio/CreativeStudioWorkspace.tsx","symbol":"CreativeStudioWorkspace"},"frontendExposure":"/studio /editor","id":"F-12","implementation":"CreativeStudioWorkspace.tsx","name":"Studio probe","status":"hybrid-mock-leaning","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/library 404; trace via threads-history","confidence":"high","description":"Asset browser with trace; registry rules are FE-local","domain":"frontend","entryPoint":"LibraryPage","evidence":{"file":"apps/web/src/features/library/LibraryPage.tsx","symbol":"LibraryPage"},"frontendExposure":"/library","id":"F-13","implementation":"LibraryPage.tsx","name":"Library browser","status":"mock-plus-true-trace","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"none","confidence":"high","description":"Knowledge tiers, skills, validation and audit list without BE","domain":"frontend","entryPoint":"KnowledgePage/ActivityPage","evidence":{"file":"apps/web/src/features/knowledge/KnowledgePage.tsx","symbol":"KnowledgePage"},"frontendExposure":"/knowledge /skills /activity","id":"F-14","implementation":"KnowledgePage.tsx","name":"Knowledge/Skills","status":"mock","workflowExposure":"none"},{"aiExposure":"none","apiExposure":"/api/platforms* /connections/* /tasks/runtime/status /health","confidence":"high","description":"Platform registry, account verify, runtime status and local settings","domain":"frontend","entryPoint":"IntegrationsPage/CapabilitiesPage","evidence":{"file":"apps/web/src/features/integrations/IntegrationsPage.tsx","symbol":"IntegrationsPage"},"frontendExposure":"/integrations /capabilities /runtime /settings","id":"F-15","implementation":"IntegrationsPage.tsx","name":"System and integrations","status":"hybrid","workflowExposure":"none"}]}
+{
+ "baseline": {
+  "branch": "ui/port-prototype-v2",
+  "head": "85bc426780c66887c518fdb241b19b0545dd73a4"
+ },
+ "count": 166,
+ "count_note": "166 unique capabilities: 133 B0 canonical (unchanged, no renumber) + 33 baseline-gated append (15 library B1/B2 + 18 conversation/LLM B3); future combos FC-01..13 designed only, not counted",
+ "items": [
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "GET /health /livez /readyz",
+   "confidence": "high",
+   "description": "Single FastAPI app, lifespan sweep/close, app.state wiring",
+   "domain": "core",
+   "entryPoint": "miro.main:app",
+   "evidence": {
+    "file": "apps/backend/src/miro/main.py",
+    "symbol": "_lifespan"
+   },
+   "frontendExposure": "/runtime",
+   "id": "CORE-01",
+   "implementation": "main.py:23-215",
+   "name": "App lifecycle and state bootstrap",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /tasks, /tasks/run-message, /research/to-project",
+   "confidence": "high",
+   "description": "Idempotent submit by request_id fingerprint, dedupe active jobs, event timeline",
+   "domain": "core",
+   "entryPoint": "POST /tasks",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "submit"
+   },
+   "frontendExposure": "/tasks /tasks-live /workspace",
+   "id": "CORE-02",
+   "implementation": "tasks/service.py:149-179",
+   "name": "Idempotent submit, dedupe, events",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "indirect via submit/resume",
+   "confidence": "high",
+   "description": "Write-ahead steps with approval gate at apply and TRANSIENT retry",
+   "domain": "core",
+   "entryPoint": "TaskService.run",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "_step"
+   },
+   "frontendExposure": "events stream",
+   "id": "CORE-03",
+   "implementation": "tasks/service.py:188-274",
+   "name": "Write-ahead pipeline plus retry",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "orchestrator (no LLM)",
+   "apiExposure": "POST /tasks/run-message",
+   "confidence": "high",
+   "description": "Vietnamese keyword router to browser actor/search/video jobs",
+   "domain": "core",
+   "entryPoint": "POST /tasks/run-message",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "route_message"
+   },
+   "frontendExposure": "/tasks-live",
+   "id": "CORE-04",
+   "implementation": "tasks/service.py:276-457",
+   "name": "Natural-language browser dispatcher",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /tasks/{id}/{stop,worker-stopped,wait-stop,restart,resume}",
+   "confidence": "medium-high",
+   "description": "Two-phase stop with watchdog, liveness-guarded restart, snapshot-guarded resume",
+   "domain": "core",
+   "entryPoint": "POST /tasks/{id}/stop",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "request_stop"
+   },
+   "frontendExposure": "BeTaskOpsPanel",
+   "id": "CORE-05",
+   "implementation": "tasks/service.py:1000-1129",
+   "name": "Stop/restart/resume lifecycle",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "checked by mock executor",
+   "apiExposure": "POST /tasks/{id}/{approve,revoke}",
+   "confidence": "high",
+   "description": "Revision-gated grant/check/revoke per task item scope; RAM-only",
+   "domain": "core",
+   "entryPoint": "POST /tasks/{id}/approve",
+   "evidence": {
+    "file": "apps/backend/src/miro/permissions/store.py",
+    "symbol": "PermissionStore.check"
+   },
+   "frontendExposure": "/approvals",
+   "id": "CORE-06",
+   "implementation": "permissions/store.py:31-58",
+   "name": "Revision-gated permission",
+   "status": "implemented-exposed-integrated-ram-only",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/connections/accounts CRUD + verify/pause/reconnect/revoke/default",
+   "confidence": "high",
+   "description": "One platform plus one profile binding, credential-ref-only, dual verify",
+   "domain": "core",
+   "entryPoint": "POST /connections/accounts",
+   "evidence": {
+    "file": "apps/backend/src/miro/connections/service.py",
+    "symbol": "verify_via_browser"
+   },
+   "frontendExposure": "/integrations",
+   "id": "CORE-07",
+   "implementation": "connections/service.py",
+   "name": "Account/profile connection registry",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /schedule/ensure, GET /day-plan, PATCH status",
+   "confidence": "high",
+   "description": "Pure-function day-plan builder, carryover, cap, UNKNOWN slots, boot action",
+   "domain": "core",
+   "entryPoint": "POST /schedule/ensure",
+   "evidence": {
+    "file": "apps/backend/src/miro/scheduling/schedule.py",
+    "symbol": "build_day_plan"
+   },
+   "frontendExposure": "/schedules",
+   "id": "CORE-08",
+   "implementation": "scheduling/schedule.py",
+   "name": "Day-plan scheduler",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "visible but unwired",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Tool registry, planner, regex router, executor on mock; no production wiring",
+   "domain": "core",
+   "entryPoint": "none",
+   "evidence": {
+    "file": "apps/backend/src/miro/agent/registry.py",
+    "symbol": "default_registry"
+   },
+   "frontendExposure": "none",
+   "id": "CORE-09",
+   "implementation": "agent/registry.py:46-97",
+   "name": "Agent package (orphaned)",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "via research router",
+   "apiExposure": "POST /research/* (6 ops)",
+   "confidence": "high",
+   "description": "Provider-injected research orchestration, Null/MediaIntel providers",
+   "domain": "core",
+   "entryPoint": "POST /research/search",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "ResearchService"
+   },
+   "frontendExposure": "/research",
+   "id": "CORE-10",
+   "implementation": "research/service.py:26-109",
+   "name": "Research orchestration",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "GET /health /livez /readyz",
+   "confidence": "high",
+   "description": "Liveness/readiness probes plus unified error envelope",
+   "domain": "core",
+   "entryPoint": "GET /health",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/health.py",
+    "symbol": "health"
+   },
+   "frontendExposure": "Doctor check",
+   "id": "CORE-11",
+   "implementation": "routers/health.py",
+   "name": "Health probes and error envelope",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /desktop/{init,act,transfer}",
+   "confidence": "high",
+   "description": "Epoch-gated Notepad desktop pilot workflow",
+   "domain": "core",
+   "entryPoint": "POST /desktop/act",
+   "evidence": {
+    "file": "apps/backend/src/miro/workflows/notepad_pilot.py",
+    "symbol": "NotepadPilot"
+   },
+   "frontendExposure": "none (FE mock)",
+   "id": "CORE-12",
+   "implementation": "workflows/notepad_pilot.py",
+   "name": "Notepad pilot wiring",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "TaskService calls gateway (no LLM)",
+   "apiExposure": "none (BE-internal; tasks/research call)",
+   "confidence": "high",
+   "description": "Single CDP connect per batch to existing Chrome; no launch or reconnect loop",
+   "domain": "browser",
+   "entryPoint": "ManagedChromeSession.open",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/runtime.py",
+    "symbol": "ManagedChromeSession"
+   },
+   "frontendExposure": "none",
+   "id": "B-01",
+   "implementation": "browser/runtime.py:202-213,495-554",
+   "name": "CDP session reuse-only",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (BE-internal)",
+   "confidence": "high",
+   "description": "Verify Profile 20 via chrome://version plus eye profile_path_record",
+   "domain": "browser",
+   "entryPoint": "bind_profile",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/runtime.py",
+    "symbol": "bind_profile"
+   },
+   "frontendExposure": "none (FE label only)",
+   "id": "B-02",
+   "implementation": "browser/runtime.py:245-279",
+   "name": "Profile verify P20",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Rank and reuse single tab per platform; new tab forbidden by design",
+   "domain": "browser",
+   "entryPoint": "acquire_tab",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/runtime.py",
+    "symbol": "acquire_tab"
+   },
+   "frontendExposure": "none",
+   "id": "B-03",
+   "implementation": "browser/runtime.py:339-429",
+   "name": "Tab acquire reuse-only",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "One resource one owner, fence counter, token auth, TTL 1-1800s",
+   "domain": "browser",
+   "entryPoint": "LeaseStore.acquire",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/lease_store.py",
+    "symbol": "LeaseStore"
+   },
+   "frontendExposure": "none",
+   "id": "B-04",
+   "implementation": "browser/lease_store.py:34-107",
+   "name": "Single-owner lease",
+   "status": "implemented-integrated-tested",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "agent read path (multimodal)",
+   "apiExposure": "indirect via tasks-live evidence flag",
+   "confidence": "high",
+   "description": "Read via eye collectors to rea-eye evidence, TTL 300s, race-check",
+   "domain": "browser",
+   "entryPoint": "gateway.read_via_eye",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "read_via_eye"
+   },
+   "frontendExposure": "/tasks-live evidence flag",
+   "id": "B-05",
+   "implementation": "browser/gateway.py:198-271",
+   "name": "READ via eye",
+   "status": "implemented-integrated-tested",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "TaskService bridge calls",
+   "apiExposure": "none (loopback 127.0.0.1:18767)",
+   "confidence": "high",
+   "description": "Seven read specs plus navigate over extension bridge, TikTok allowlist",
+   "domain": "browser",
+   "entryPoint": "bridge_transport.read_via_bridge",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/bridge_transport.py",
+    "symbol": "read_via_bridge"
+   },
+   "frontendExposure": "none",
+   "id": "B-06",
+   "implementation": "browser/bridge_transport.py:24-358",
+   "name": "Bridge transport",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "Act step of autonomous search",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Navigate with origin guard, protected-tab guard and post-verify",
+   "domain": "browser",
+   "entryPoint": "gateway.navigate_via_bridge",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "navigate_via_bridge"
+   },
+   "frontendExposure": "none",
+   "id": "B-07",
+   "implementation": "gateway.py:618-657; runtime.py:461-491",
+   "name": "Gated navigate",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Composer fill plus one click submit plus 3-channel ack; UNKNOWN never replay",
+   "domain": "browser",
+   "entryPoint": "LivePage.fill_composer/click_once_and_wait_ack",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "fill_composer"
+   },
+   "frontendExposure": "none",
+   "id": "B-08",
+   "implementation": "adapters/live.py:100-323",
+   "name": "Composer submit with ack",
+   "status": "implemented-partially-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Upload file into composer via set_input_files plus upload guard",
+   "domain": "browser",
+   "entryPoint": "LivePage.fill_composer",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "set_input_files"
+   },
+   "frontendExposure": "none",
+   "id": "B-09",
+   "implementation": "adapters/live.py:178-389",
+   "name": "Upload into composer",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "medium-high",
+   "description": "TikTok view/like/repost/comment/follow with eye verification, daily caps",
+   "domain": "browser",
+   "entryPoint": "LivePage._engage_tiktok",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "_engage_tiktok"
+   },
+   "frontendExposure": "none",
+   "id": "B-10",
+   "implementation": "adapters/live.py:548-753",
+   "name": "TikTok engage",
+   "status": "implemented-partially-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "medium-high",
+   "description": "Shopee product field fill (name/price/stock/desc/images)",
+   "domain": "browser",
+   "entryPoint": "LivePage._submit_shopee",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "_submit_shopee"
+   },
+   "frontendExposure": "none",
+   "id": "B-11",
+   "implementation": "adapters/live.py:522-541",
+   "name": "Shopee fill",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "medium-high",
+   "description": "ChatGPT prompt send with streaming-done wait; Flow generate with poll",
+   "domain": "browser",
+   "entryPoint": "LivePage chatgpt/flow paths",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "chatgpt/flow"
+   },
+   "frontendExposure": "none",
+   "id": "B-12",
+   "implementation": "adapters/live.py:459-492",
+   "name": "ChatGPT/Flow browser adapters",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "medium-high",
+   "description": "YouTube upload via Data API, not DOM click",
+   "domain": "browser",
+   "entryPoint": "youtube_api.upload_video",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/live.py",
+    "symbol": "youtube_api"
+   },
+   "frontendExposure": "none",
+   "id": "B-13",
+   "implementation": "adapters/live.py:484-492",
+   "name": "YouTube upload via API",
+   "status": "implemented-partially-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "blocked by default",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Trusted resolver plus auth/approval/actor/lease binding; resolver unwired so WRITE denied",
+   "domain": "browser",
+   "entryPoint": "gateway.write_via_adapter",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "check_write_gate"
+   },
+   "frontendExposure": "none",
+   "id": "B-14",
+   "implementation": "gateway.py:57-195,274-313",
+   "name": "WRITE gate (default disabled)",
+   "status": "implemented-gate-blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Verify actor before and after every WRITE; mismatch stops worker",
+   "domain": "browser",
+   "entryPoint": "gateway.check_write_gate",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "verify_actor"
+   },
+   "frontendExposure": "readiness chip",
+   "id": "B-15",
+   "implementation": "gateway.py:164-195; runtime.py:301-337",
+   "name": "Account-bound double verify",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "indirect via tasks-live",
+   "confidence": "high",
+   "description": "UNKNOWN held without replay; group reconcile one pass",
+   "domain": "browser",
+   "entryPoint": "ThreadsWorker.run_batch",
+   "evidence": {
+    "file": "apps/backend/src/miro/threads/worker.py",
+    "symbol": "run_batch"
+   },
+   "frontendExposure": "/tasks-live UNKNOWN display",
+   "id": "B-16",
+   "implementation": "threads/worker.py:161-217",
+   "name": "UNKNOWN hold and reconcile",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "orchestrator (no LLM)",
+   "apiExposure": "via POST /tasks/run-message",
+   "confidence": "high",
+   "description": "Observe tabs, decide target, act navigate, verify; BUG-11 guard excludes Miro UI tabs",
+   "domain": "browser",
+   "entryPoint": "run_browser_autonomous_search",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "run_browser_autonomous_search"
+   },
+   "frontendExposure": "/tasks-live",
+   "id": "B-17",
+   "implementation": "tasks/service.py:771-998",
+   "name": "Autonomous search O-D-A-V",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "CLI only",
+   "confidence": "medium",
+   "description": "Read URL once via open/bind/acquire/read/release/disconnect CLI",
+   "domain": "browser",
+   "entryPoint": "live_chrome.read_url_once",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/live_chrome.py",
+    "symbol": "read_url_once"
+   },
+   "frontendExposure": "none",
+   "id": "B-18",
+   "implementation": "browser/live_chrome.py:173-216",
+   "name": "CLI read_url_once",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none (agent loop unaware)",
+   "apiExposure": "POST /desktop/*",
+   "confidence": "high",
+   "description": "Resolve window title substring plus doc tab exactly-one match",
+   "domain": "desktop",
+   "entryPoint": "desktop.act",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/act.py",
+    "symbol": "act"
+   },
+   "frontendExposure": "/desktop (mock)",
+   "id": "D-01",
+   "implementation": "desktop/act.py:43-70",
+   "name": "Resolve window and doc",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "Notepad pilot"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /desktop/act",
+   "confidence": "high",
+   "description": "Read textfield plus read-back value verification",
+   "domain": "desktop",
+   "entryPoint": "POST /desktop/act read",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/act.py",
+    "symbol": "act"
+   },
+   "frontendExposure": "none",
+   "id": "D-02",
+   "implementation": "desktop/act.py:158-174",
+   "name": "Read with read-back verify",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /desktop/act",
+   "confidence": "high",
+   "description": "Gated write/append with immutable receipt per run",
+   "domain": "desktop",
+   "entryPoint": "POST /desktop/act write",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/act.py",
+    "symbol": "act"
+   },
+   "frontendExposure": "none",
+   "id": "D-03",
+   "implementation": "desktop/act.py:181-217",
+   "name": "Gated write with receipt",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /desktop/{init,transfer}",
+   "confidence": "high",
+   "description": "Worker runs only when worker_epoch equals current epoch",
+   "domain": "desktop",
+   "entryPoint": "desktop.gate",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/gate.py",
+    "symbol": "gate"
+   },
+   "frontendExposure": "none",
+   "id": "D-04",
+   "implementation": "desktop/gate.py:70-98",
+   "name": "Epoch ownership gate",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Window-level cross-job lock with shared state dir",
+   "domain": "desktop",
+   "entryPoint": "dispatch_window",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/dispatch.py",
+    "symbol": "dispatch_window"
+   },
+   "frontendExposure": "none",
+   "id": "D-05",
+   "implementation": "desktop/dispatch.py:114-130",
+   "name": "Window cross-job lock",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Select-tab re-verify probing get_states up to 4 times",
+   "domain": "desktop",
+   "entryPoint": "ensure_selected_by_ref",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/act.py",
+    "symbol": "ensure_selected_by_ref"
+   },
+   "frontendExposure": "none",
+   "id": "D-06",
+   "implementation": "desktop/act.py:77-113",
+   "name": "Select-tab re-verify",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "read-only eye",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Read-only window list and doc tab records",
+   "domain": "desktop",
+   "entryPoint": "desktop_window_record/desktop_doc_record",
+   "evidence": {
+    "file": "apps/backend/src/miro/eye/__init__.py",
+    "symbol": "desktop_window_record"
+   },
+   "frontendExposure": "none",
+   "id": "D-07",
+   "implementation": "eye/__init__.py:628-646",
+   "name": "Desktop eye records",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Once-only event handling with sha256 seen ids and deadline drop",
+   "domain": "desktop",
+   "entryPoint": "watcher.observe",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/watcher.py",
+    "symbol": "observe"
+   },
+   "frontendExposure": "none",
+   "id": "D-08",
+   "implementation": "desktop/watcher.py:42-89",
+   "name": "Watcher once-only deadline",
+   "status": "implemented-integrated-tested",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /desktop/*",
+   "confidence": "high",
+   "description": "Attach, focus re-verify, gated write, once-only react full pipeline",
+   "domain": "desktop",
+   "entryPoint": "run_notepad_pilot",
+   "evidence": {
+    "file": "apps/backend/src/miro/workflows/notepad_pilot.py",
+    "symbol": "run_notepad_pilot"
+   },
+   "frontendExposure": "none",
+   "id": "D-09",
+   "implementation": "workflows/notepad_pilot.py",
+   "name": "Notepad pilot workflow",
+   "status": "implemented-exposed-integrated-tested",
+   "workflowExposure": "pilot itself"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Closed command allowlist with scrubbed env and state-dir ACL",
+   "domain": "desktop",
+   "entryPoint": "backend.run_cli",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/backend.py",
+    "symbol": "ALLOWED_COMMANDS"
+   },
+   "frontendExposure": "none",
+   "id": "D-10",
+   "implementation": "desktop/backend.py:30-78",
+   "name": "CLI allowlist and env hygiene",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Wrappers for snapshot/find/get value and click path",
+   "domain": "desktop",
+   "entryPoint": "backend wrappers",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/backend.py",
+    "symbol": "snapshot/find/get"
+   },
+   "frontendExposure": "none",
+   "id": "D-11",
+   "implementation": "desktop/backend.py:152-223",
+   "name": "Snapshot/find/get wrappers",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "visible (6 ToolSpecs)",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Vietnamese regex router to capability names; test-only usage",
+   "domain": "ai",
+   "entryPoint": "CapabilityRouter.route",
+   "evidence": {
+    "file": "apps/backend/src/miro/agent/router.py",
+    "symbol": "CapabilityRouter"
+   },
+   "frontendExposure": "none",
+   "id": "AI-01",
+   "implementation": "agent/router.py:32-70",
+   "name": "Keyword capability router (sample)",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "visible",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Six ToolSpecs with inputs/outputs/mutating/scope",
+   "domain": "ai",
+   "entryPoint": "default_registry",
+   "evidence": {
+    "file": "apps/backend/src/miro/agent/registry.py",
+    "symbol": "default_registry"
+   },
+   "frontendExposure": "none",
+   "id": "AI-02",
+   "implementation": "agent/registry.py:46-97",
+   "name": "Tool registry",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "visible",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Hardcoded 1-2 step plan templates with synthesize-last check",
+   "domain": "ai",
+   "entryPoint": "Planner.plan_for_route",
+   "evidence": {
+    "file": "apps/backend/src/miro/agent/planner.py",
+    "symbol": "Planner"
+   },
+   "frontendExposure": "none",
+   "id": "AI-03",
+   "implementation": "agent/planner.py:35-73",
+   "name": "Template planner",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "visible",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Approval-gated execution on EditorRemote mock with receipts",
+   "domain": "ai",
+   "entryPoint": "AgentExecutor.run",
+   "evidence": {
+    "file": "apps/backend/src/miro/agent/executor.py",
+    "symbol": "AgentExecutor"
+   },
+   "frontendExposure": "none",
+   "id": "AI-04",
+   "implementation": "agent/executor.py:49-103",
+   "name": "Mock executor",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "orchestrator itself (no LLM)",
+   "apiExposure": "POST /tasks/run-message",
+   "confidence": "high",
+   "description": "Production dispatcher: route, execute browser job, finalize with evidence",
+   "domain": "ai",
+   "entryPoint": "POST /tasks/run-message",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "run_task_message"
+   },
+   "frontendExposure": "/tasks-live /workspace",
+   "id": "AI-05",
+   "implementation": "tasks/service.py:374-457",
+   "name": "Production dispatcher",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "orchestrator (no LLM)",
+   "apiExposure": "via POST /tasks/run-message",
+   "confidence": "high",
+   "description": "Autonomous Observe-Decide-Act-Verify browser search",
+   "domain": "ai",
+   "entryPoint": "run_browser_autonomous_search",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "run_browser_autonomous_search"
+   },
+   "frontendExposure": "/tasks-live",
+   "id": "AI-06",
+   "implementation": "tasks/service.py:771-998",
+   "name": "Autonomous search",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "orchestrator (no LLM)",
+   "apiExposure": "via POST /tasks/run-message",
+   "confidence": "high",
+   "description": "Direct video URL research via MediaIntelProvider in thread",
+   "domain": "ai",
+   "entryPoint": "run_research_video_check",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "run_research_video_check"
+   },
+   "frontendExposure": "/tasks-live",
+   "id": "AI-07",
+   "implementation": "tasks/service.py:690-757",
+   "name": "Video research off-tab",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none (no caller)",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "OpenAI-compatible text and frame wrappers with per-call key; no production caller",
+   "domain": "ai",
+   "entryPoint": "LlmProvider.complete/VisionProvider.describe_frame",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/llm_provider.py",
+    "symbol": "LlmProvider"
+   },
+   "frontendExposure": "static MODEL_OPTIONS labels",
+   "id": "AI-08",
+   "implementation": "integrations/llm_provider.py; vision_provider.py",
+   "name": "LLM/Vision providers",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "not via agent (via research path)",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Real exa search and jina read via isolated subprocess; executor stub ignores it",
+   "domain": "ai",
+   "entryPoint": "AgentReachAdapter.search/read",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/agent_reach.py",
+    "symbol": "AgentReachAdapter"
+   },
+   "frontendExposure": "none",
+   "id": "AI-09",
+   "implementation": "integrations/agent_reach.py:110-183",
+   "name": "AgentReach web adapter",
+   "status": "implemented-partially-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "agent-format text builder",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Eye plus media in one pass with anti-spoofing; test-called only",
+   "domain": "ai",
+   "entryPoint": "run_multimodal_task",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/multimodal.py",
+    "symbol": "run_multimodal_task"
+   },
+   "frontendExposure": "none",
+   "id": "AI-10",
+   "implementation": "research/multimodal.py:132-217",
+   "name": "Multimodal one-pass",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "FE mode label",
+   "apiExposure": "POST /research/search",
+   "confidence": "high",
+   "description": "Honest-empty stub returning empty list",
+   "domain": "research",
+   "entryPoint": "POST /research/search",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "NullProvider.search"
+   },
+   "frontendExposure": "/research web_search mode",
+   "id": "R-01",
+   "implementation": "research/service.py:26-31",
+   "name": "Web search stub",
+   "status": "implemented-exposed-stub",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /research/read",
+   "confidence": "high",
+   "description": "Read URL to SourcedResult; honest-empty when no provider",
+   "domain": "research",
+   "entryPoint": "POST /research/read",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "read_url"
+   },
+   "frontendExposure": "/research url_reader",
+   "id": "R-02",
+   "implementation": "research/service.py:55-60",
+   "name": "URL read",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /research/channel",
+   "confidence": "high",
+   "description": "Channel analysis with per-video frame counting",
+   "domain": "research",
+   "entryPoint": "POST /research/channel",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "analyze_channel"
+   },
+   "frontendExposure": "/research creator mode",
+   "id": "R-03",
+   "implementation": "research/service.py:63-76",
+   "name": "Channel analysis",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "via video-check",
+   "apiExposure": "POST /research/video",
+   "confidence": "high",
+   "description": "Single video analysis with frames gate; ephemeral pipeline when include_frames",
+   "domain": "research",
+   "entryPoint": "POST /research/video",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/media_provider.py",
+    "symbol": "video_detail"
+   },
+   "frontendExposure": "/research video mode",
+   "id": "R-04",
+   "implementation": "research/service.py:79-88; media_provider.py:181-197",
+   "name": "Video research",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /research/compare",
+   "confidence": "high",
+   "description": "Code-computed delta of counts and duration, zero LLM",
+   "domain": "research",
+   "entryPoint": "POST /research/compare",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "compare"
+   },
+   "frontendExposure": "/research comparison",
+   "id": "R-05",
+   "implementation": "research/service.py:91-109",
+   "name": "Two-video compare",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via R-04",
+   "confidence": "high",
+   "description": "Ephemeral yt-dlp download, native analyze, temp cleanup",
+   "domain": "research",
+   "entryPoint": "analyze_ephemeral",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/media_provider.py",
+    "symbol": "analyze_ephemeral"
+   },
+   "frontendExposure": "none",
+   "id": "R-06",
+   "implementation": "research/media_provider.py:90-143",
+   "name": "Ephemeral media pipeline",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "agent-format builder",
+   "apiExposure": "none (BE function)",
+   "confidence": "high",
+   "description": "Gateway eye plus URL anti-spoof plus ephemeral analysis; FE not calling",
+   "domain": "research",
+   "entryPoint": "run_multimodal_task",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/multimodal.py",
+    "symbol": "run_multimodal_task"
+   },
+   "frontendExposure": "none",
+   "id": "R-07",
+   "implementation": "research/multimodal.py:132-217",
+   "name": "Multimodal E2E",
+   "status": "implemented-tested-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "via R-04/R-10",
+   "apiExposure": "via POST /research/*",
+   "confidence": "high",
+   "description": "Structured shots, verdict, sha256, evidence level",
+   "domain": "research",
+   "entryPoint": "analyze_native",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/media_provider.py",
+    "symbol": "analyze_native"
+   },
+   "frontendExposure": "BE result panel",
+   "id": "R-08",
+   "implementation": "media_provider.py:111-143",
+   "name": "Structured media output",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Sequential batch with quota 200MB/1800s and temp lifecycle",
+   "domain": "research",
+   "entryPoint": "analyze_batch",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/media_provider.py",
+    "symbol": "analyze_batch"
+   },
+   "frontendExposure": "none",
+   "id": "R-09",
+   "implementation": "media_provider.py:146-160",
+   "name": "Batch plus quota",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "agent text builder",
+   "apiExposure": "via POST /research/*",
+   "confidence": "high",
+   "description": "Two hard-separated provenances rea-eye vs media-analysis with evidence levels",
+   "domain": "research",
+   "entryPoint": "EvidenceLevel/SourcedResult",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/models.py",
+    "symbol": "EvidenceLevel"
+   },
+   "frontendExposure": "E02 badges",
+   "id": "R-10",
+   "implementation": "research/models.py:13",
+   "name": "Evidence and provenance",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /research/to-project (202)",
+   "confidence": "high",
+   "description": "Handoff URL to task submit and auto-run",
+   "domain": "research",
+   "entryPoint": "POST /research/to-project",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/router.py",
+    "symbol": "to_project"
+   },
+   "frontendExposure": "BE to-project button",
+   "id": "R-11",
+   "implementation": "research/router.py:51-71",
+   "name": "To-project handoff",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "research-to-task"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "34 studio endpoints",
+   "confidence": "high",
+   "description": "Studio project model plus handlers plus store",
+   "domain": "studio-media",
+   "entryPoint": "StudioHandlers",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/handlers.py",
+    "symbol": "StudioHandlers"
+   },
+   "frontendExposure": "/studio /editor",
+   "id": "M-01",
+   "implementation": "studio/handlers.py:44",
+   "name": "Studio project management",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /canvas/set /export/ladder /preview/frame",
+   "confidence": "high",
+   "description": "Canvas, fx filters, tracking reframe via ffmpeg",
+   "domain": "studio-media",
+   "entryPoint": "routers/studio canvas/fx",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/canvas.py",
+    "symbol": "export_ladder"
+   },
+   "frontendExposure": "/editor",
+   "id": "M-02",
+   "implementation": "studio/canvas.py; fx.py; tracking.py",
+   "name": "Image/frame processing",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /render /render/final /editor/render /timeline/op",
+   "confidence": "high",
+   "description": "Eight-step local engine plus pipeline with cache markers and idempotent retry",
+   "domain": "studio-media",
+   "entryPoint": "POST /studio/render",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/pipeline.py",
+    "symbol": "Pipeline"
+   },
+   "frontendExposure": "/studio (queue local)",
+   "id": "M-03",
+   "implementation": "studio/pipeline.py",
+   "name": "Video processing pipeline",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /audiofx/preview /beat /track",
+   "confidence": "high",
+   "description": "Audio filter, mix, LUFS, beat detect",
+   "domain": "studio-media",
+   "entryPoint": "routers/studio audiofx",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/audio_fx.py",
+    "symbol": "audio_filter"
+   },
+   "frontendExposure": "/editor",
+   "id": "M-04",
+   "implementation": "studio/audio_fx.py",
+   "name": "Audio processing",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /separate",
+   "confidence": "medium-high",
+   "description": "Demucs CLI and UVR stems; missing lib gives clear error",
+   "domain": "studio-media",
+   "entryPoint": "separate_clip/stems_native",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/separate.py",
+    "symbol": "separate_clip"
+   },
+   "frontendExposure": "none",
+   "id": "M-05",
+   "implementation": "studio/separate.py:44-77",
+   "name": "Voice separation",
+   "status": "implemented-conditional-lib",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /translate path",
+   "confidence": "medium-high",
+   "description": "Faster-whisper STT with VAD fallback; sherpa blocked",
+   "domain": "studio-media",
+   "entryPoint": "pipeline.transcribe",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/pipeline.py",
+    "symbol": "transcribe"
+   },
+   "frontendExposure": "none",
+   "id": "M-06",
+   "implementation": "studio/pipeline.py:236-353",
+   "name": "Speech-to-text",
+   "status": "implemented-conditional-model",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "LLM used for MT only",
+   "apiExposure": "POST /translate",
+   "confidence": "medium-high",
+   "description": "LLM API plus local NLLB backends; missing key/model errors",
+   "domain": "studio-media",
+   "entryPoint": "translate_mt",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/translate_mt.py",
+    "symbol": "translate_mt"
+   },
+   "frontendExposure": "none",
+   "id": "M-07",
+   "implementation": "studio/translate_mt.py",
+   "name": "Translation for dub",
+   "status": "implemented-conditional-key",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /revoice",
+   "confidence": "medium-high",
+   "description": "Dubtool TTS engine plus tone-sample fallback; real wav files",
+   "domain": "studio-media",
+   "entryPoint": "pipeline._synthesize_real",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/pipeline.py",
+    "symbol": "_synthesize_real"
+   },
+   "frontendExposure": "none",
+   "id": "M-08",
+   "implementation": "studio/pipeline.py:420-472",
+   "name": "Dubbing/TTS",
+   "status": "implemented-conditional-engine",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST subtitles/captions import/export",
+   "confidence": "high",
+   "description": "SRT parse/export, whisper cues, OCR pixel overlay",
+   "domain": "studio-media",
+   "entryPoint": "captions/ocr_native",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/captions.py",
+    "symbol": "parse_srt"
+   },
+   "frontendExposure": "/editor",
+   "id": "M-09",
+   "implementation": "studio/captions.py; media_intel ocr",
+   "name": "Subtitles/captions/OCR",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "analysis for agent text",
+   "apiExposure": "via research video path",
+   "confidence": "high",
+   "description": "Adapter-only analysis: probe, shots, survey, OCR, audio, stems, classify, moments",
+   "domain": "studio-media",
+   "entryPoint": "miro.media_intel",
+   "evidence": {
+    "file": "apps/backend/src/miro/media_intel/__init__.py",
+    "symbol": "analyze_native"
+   },
+   "frontendExposure": "metadata probe only",
+   "id": "M-10",
+   "implementation": "media_intel/__init__.py C1-C6",
+   "name": "Media pipelines",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /plan (planning only)",
+   "confidence": "high",
+   "description": "Remake planning to intent.yaml plus spec; render denied by default",
+   "domain": "studio-media",
+   "entryPoint": "remake_plan_native",
+   "evidence": {
+    "file": "apps/backend/src/miro/media_intel/__init__.py",
+    "symbol": "remake_plan_native"
+   },
+   "frontendExposure": "none",
+   "id": "M-11",
+   "implementation": "media_intel:709-734",
+   "name": "Video generation planning",
+   "status": "implemented-planning-only-denied",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (no library router)",
+   "confidence": "high",
+   "description": "Asset dedupe sha256 plus kind, tag, collection, relink, safe delete",
+   "domain": "studio-media",
+   "entryPoint": "LibraryService.import_asset",
+   "evidence": {
+    "file": "apps/backend/src/miro/library/service.py",
+    "symbol": "import_asset"
+   },
+   "frontendExposure": "/library (mock + trace)",
+   "id": "M-12",
+   "implementation": "library/service.py; store.py",
+   "name": "Asset library",
+   "status": "implemented-partially-exposed",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /threads/*, /publications, /renders",
+   "confidence": "high",
+   "description": "Threads publisher port with media gate, journal, guard, reconcile",
+   "domain": "studio-media",
+   "entryPoint": "POST /threads/publish",
+   "evidence": {
+    "file": "apps/backend/src/miro/publishing/publisher.py",
+    "symbol": "Publisher"
+   },
+   "frontendExposure": "/publishing BE-first",
+   "id": "M-13",
+   "implementation": "publishing/publisher.py",
+   "name": "Publishing pipeline",
+   "status": "implemented-exposed-integrated-gate-blocked-live",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /schedule/*",
+   "confidence": "high",
+   "description": "Day-plan slots plus reconcile without replay",
+   "domain": "studio-media",
+   "entryPoint": "POST /schedule/ensure",
+   "evidence": {
+    "file": "apps/backend/src/miro/scheduling/schedule.py",
+    "symbol": "due_slots"
+   },
+   "frontendExposure": "/schedules",
+   "id": "M-14",
+   "implementation": "scheduling/schedule.py",
+   "name": "Scheduled publishing",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via publisher",
+   "confidence": "high",
+   "description": "Post text plus one media with 500 chars and media gate; code-ready gate-blocked",
+   "domain": "platform",
+   "entryPoint": "adapters/threads",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/threads.py",
+    "symbol": "threads"
+   },
+   "frontendExposure": "/publishing",
+   "id": "P-01",
+   "implementation": "adapters/threads.py; core.py SPECS",
+   "name": "Threads publish",
+   "status": "implemented-gate-blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via publisher",
+   "confidence": "high",
+   "description": "Reel upload with Next twice and Public audience; comment/draft unported",
+   "domain": "platform",
+   "entryPoint": "adapters/facebook",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/facebook.py",
+    "symbol": "facebook"
+   },
+   "frontendExposure": "/publishing (502 honest)",
+   "id": "P-02",
+   "implementation": "adapters/facebook.py",
+   "name": "Facebook publish",
+   "status": "implemented-gate-blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via publisher",
+   "confidence": "high",
+   "description": "Studio upload with draft staging plus engage actions with caps",
+   "domain": "platform",
+   "entryPoint": "adapters/tiktok",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/tiktok.py",
+    "symbol": "tiktok"
+   },
+   "frontendExposure": "/publishing (502 honest)",
+   "id": "P-03",
+   "implementation": "adapters/tiktok.py",
+   "name": "TikTok publish",
+   "status": "implemented-gate-blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via publisher",
+   "confidence": "high",
+   "description": "Reel creation with API response verify; no draft/audience/edit",
+   "domain": "platform",
+   "entryPoint": "adapters/instagram",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/instagram.py",
+    "symbol": "instagram"
+   },
+   "frontendExposure": "registry only",
+   "id": "P-04",
+   "implementation": "adapters/instagram.py",
+   "name": "Instagram publish",
+   "status": "implemented-gate-blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via youtube_api",
+   "confidence": "high",
+   "description": "Full CRUD via Data API with schedule and token refresh; token file outside repo",
+   "domain": "platform",
+   "entryPoint": "youtube_api.upload_video",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/youtube_api.py",
+    "symbol": "upload_video"
+   },
+   "frontendExposure": "degraded card",
+   "id": "P-05",
+   "implementation": "adapters/youtube_api.py",
+   "name": "YouTube API publish",
+   "status": "implemented-integrated-conditional-token",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Orders read plus research; live publish blocked on seller onboarding 1/5",
+   "domain": "platform",
+   "entryPoint": "adapters/shopee",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/shopee.py",
+    "symbol": "validate_product"
+   },
+   "frontendExposure": "registry",
+   "id": "P-06",
+   "implementation": "adapters/shopee.py",
+   "name": "Shopee (blocked)",
+   "status": "blocked",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Read-only recon; posting unsupported pending live profile evidence",
+   "domain": "platform",
+   "entryPoint": "adapters/vlance",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/vlance.py",
+    "symbol": "job_for"
+   },
+   "frontendExposure": "none",
+   "id": "P-07",
+   "implementation": "adapters/vlance.py",
+   "name": "Freelance recon",
+   "status": "read-only-unsupported-post",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (browser adapter)",
+   "confidence": "high",
+   "description": "Full conversation CRUD via Profile 20 CDP with streaming-done wait",
+   "domain": "platform",
+   "entryPoint": "adapters/chatgpt",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/chatgpt.py",
+    "symbol": "chatgpt"
+   },
+   "frontendExposure": "provider card",
+   "id": "P-08",
+   "implementation": "adapters/chatgpt.py",
+   "name": "ChatGPT browser adapter",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (browser adapter)",
+   "confidence": "high",
+   "description": "Prompt generate with render poll up to 600s plus mp4 download",
+   "domain": "platform",
+   "entryPoint": "adapters/flow",
+   "evidence": {
+    "file": "apps/backend/src/miro/adapters/flow.py",
+    "symbol": "flow"
+   },
+   "frontendExposure": "provider card",
+   "id": "P-09",
+   "implementation": "adapters/flow.py",
+   "name": "Flow browser adapter",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "not via agent",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Exa search plus jina read via isolated subprocess",
+   "domain": "platform",
+   "entryPoint": "AgentReachAdapter",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/agent_reach.py",
+    "symbol": "AgentReachAdapter"
+   },
+   "frontendExposure": "none",
+   "id": "P-10",
+   "implementation": "integrations/agent_reach.py",
+   "name": "AgentReach provider",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "via research path",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "REA vs local reader with policy deny and audit log",
+   "domain": "platform",
+   "entryPoint": "ReaderRouter",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/reader.py",
+    "symbol": "ReaderRouter"
+   },
+   "frontendExposure": "none",
+   "id": "P-11",
+   "implementation": "integrations/reader.py",
+   "name": "Reader REA/Local",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "no caller",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "OpenAI-compatible chat and frame wrappers, per-call key",
+   "domain": "platform",
+   "entryPoint": "LlmProvider/VisionProvider",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/llm_provider.py",
+    "symbol": "LlmProvider"
+   },
+   "frontendExposure": "static labels",
+   "id": "P-12",
+   "implementation": "integrations/llm_provider.py",
+   "name": "LLM/Vision providers",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "PyPasser plus standby solvers; solve only when confirmed",
+   "domain": "platform",
+   "entryPoint": "CaptchaSolver",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/captcha.py",
+    "symbol": "CaptchaSolver"
+   },
+   "frontendExposure": "none",
+   "id": "P-13",
+   "implementation": "integrations/captcha.py",
+   "name": "Captcha solver",
+   "status": "implemented-manual-only",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Existing-CDP tabs bind/read plus automate with lease; outside gateway",
+   "domain": "platform",
+   "entryPoint": "BrowserUseAdapter",
+   "evidence": {
+    "file": "apps/backend/src/miro/integrations/browser_use.py",
+    "symbol": "BrowserUseAdapter"
+   },
+   "frontendExposure": "none",
+   "id": "P-14",
+   "implementation": "integrations/browser_use.py",
+   "name": "Browser-use adapter",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/connections/*",
+   "confidence": "high",
+   "description": "Account CRUD with state machine and defaults for 8 platforms",
+   "domain": "platform",
+   "entryPoint": "POST /connections/accounts",
+   "evidence": {
+    "file": "apps/backend/src/miro/connections/service.py",
+    "symbol": "ConnectionsService"
+   },
+   "frontendExposure": "/integrations /settings",
+   "id": "P-15",
+   "implementation": "connections/service.py",
+   "name": "Connections service",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/platforms*",
+   "confidence": "high",
+   "description": "Registry snapshot with versioned upsert, clone, rollback and cap patch",
+   "domain": "platform",
+   "entryPoint": "GET /platforms",
+   "evidence": {
+    "file": "apps/backend/src/miro/platforms/registry.py",
+    "symbol": "registry"
+   },
+   "frontendExposure": "/integrations /settings/platforms",
+   "id": "P-16",
+   "implementation": "platforms/registry.py",
+   "name": "Platform store",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "indirect via tasks",
+   "confidence": "high",
+   "description": "Append-only SQLite journal of task events with idempotent sequence",
+   "domain": "data",
+   "entryPoint": "TaskStore",
+   "evidence": {
+    "file": "apps/backend/src/miro/storage/db.py",
+    "symbol": "TaskStore"
+   },
+   "frontendExposure": "/tasks events",
+   "id": "T-01",
+   "implementation": "storage/db.py",
+   "name": "Task journal",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/renders /publications",
+   "confidence": "high",
+   "description": "Idempotent render and publication stores surviving restart",
+   "domain": "data",
+   "entryPoint": "RenderStore/PublicationStore",
+   "evidence": {
+    "file": "apps/backend/src/miro/storage/registry.py",
+    "symbol": "RenderStore"
+   },
+   "frontendExposure": "/publishing history",
+   "id": "T-02",
+   "implementation": "storage/registry.py",
+   "name": "Render/publication stores",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (no router)",
+   "confidence": "high",
+   "description": "SQLite library with sha256 dedupe",
+   "domain": "data",
+   "entryPoint": "LibraryStore",
+   "evidence": {
+    "file": "apps/backend/src/miro/library/store.py",
+    "symbol": "LibraryStore"
+   },
+   "frontendExposure": "/library (mock)",
+   "id": "T-03",
+   "implementation": "library/store.py",
+   "name": "Library store",
+   "status": "implemented-not-exposed",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via /threads/history",
+   "confidence": "high",
+   "description": "Two-way asset render post trace",
+   "domain": "data",
+   "entryPoint": "trace_asset/trace_render/trace_post",
+   "evidence": {
+    "file": "apps/backend/src/miro/library/service.py",
+    "symbol": "trace_asset"
+   },
+   "frontendExposure": "/library trace",
+   "id": "T-04",
+   "implementation": "library/service.py:192-211",
+   "name": "Asset trace",
+   "status": "implemented-partially-exposed",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Tag, collection, relink, safe delete with usage report",
+   "domain": "data",
+   "entryPoint": "LibraryService",
+   "evidence": {
+    "file": "apps/backend/src/miro/library/service.py",
+    "symbol": "delete_safety_report"
+   },
+   "frontendExposure": "FE-local rules",
+   "id": "T-05",
+   "implementation": "library/service.py:81-180",
+   "name": "Library curation",
+   "status": "implemented-not-exposed",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Auto tags from media analysis without removing manual tags",
+   "domain": "data",
+   "entryPoint": "auto_tag_from_analysis",
+   "evidence": {
+    "file": "apps/backend/src/miro/library/service.py",
+    "symbol": "auto_tag_from_analysis"
+   },
+   "frontendExposure": "none",
+   "id": "T-06",
+   "implementation": "library/service.py:220-263",
+   "name": "Auto-tag mi:*",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/projects/*",
+   "confidence": "high",
+   "description": "Project json with revision guard and work dir",
+   "domain": "data",
+   "entryPoint": "load_project/save_project",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/pipeline.py",
+    "symbol": "load_project"
+   },
+   "frontendExposure": "/studio probe",
+   "id": "T-07",
+   "implementation": "studio/pipeline.py:906-952",
+   "name": "Studio project persistence",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Fingerprint idempotency plus single slot plus contamination lock",
+   "domain": "data",
+   "entryPoint": "IdempotentStore",
+   "evidence": {
+    "file": "apps/backend/src/miro/studio/store.py",
+    "symbol": "IdempotentStore"
+   },
+   "frontendExposure": "none",
+   "id": "T-08",
+   "implementation": "studio/store.py",
+   "name": "Idempotency and isolation",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Per-job media workspaces with quota and stale sweep",
+   "domain": "data",
+   "entryPoint": "new_job_workspace",
+   "evidence": {
+    "file": "apps/backend/src/miro/media_intel/__init__.py",
+    "symbol": "new_job_workspace"
+   },
+   "frontendExposure": "none",
+   "id": "T-09",
+   "implementation": "media_intel:231-369",
+   "name": "Media workspaces",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "minimal agent memory",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Append-only corrections jsonl as the only long-lived memory",
+   "domain": "data",
+   "entryPoint": "record_correction",
+   "evidence": {
+    "file": "apps/backend/src/miro/media_intel/__init__.py",
+    "symbol": "record_correction"
+   },
+   "frontendExposure": "none",
+   "id": "T-10",
+   "implementation": "media_intel:958-994",
+   "name": "Correction memory",
+   "status": "implemented",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /research/*",
+   "confidence": "high",
+   "description": "Stateless research results with handoff to task",
+   "domain": "data",
+   "entryPoint": "SourcedResult",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/service.py",
+    "symbol": "SourcedResult"
+   },
+   "frontendExposure": "/research",
+   "id": "T-11",
+   "implementation": "research/service.py",
+   "name": "Stateless research results",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "research-to-task"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "indirect via gateway",
+   "confidence": "high",
+   "description": "Mandatory actor verify before any gateway READ or WRITE",
+   "domain": "security",
+   "entryPoint": "check_write_gate/read_via_eye",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "check_write_gate"
+   },
+   "frontendExposure": "readiness chip",
+   "id": "G-01",
+   "implementation": "browser/gateway.py:57-195",
+   "name": "Actor verify",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "mock executor checks",
+   "apiExposure": "POST approve/revoke",
+   "confidence": "high",
+   "description": "Scope plus revision gate on every mutation edge",
+   "domain": "security",
+   "entryPoint": "PermissionStore.check",
+   "evidence": {
+    "file": "apps/backend/src/miro/permissions/store.py",
+    "symbol": "check"
+   },
+   "frontendExposure": "/approvals",
+   "id": "G-02",
+   "implementation": "permissions/store.py:47-58",
+   "name": "Scope and revision gate",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /threads/approve",
+   "confidence": "high",
+   "description": "Intent fingerprint binding checked at publish edge",
+   "domain": "security",
+   "entryPoint": "check_approval",
+   "evidence": {
+    "file": "apps/backend/src/miro/threads/flow.py",
+    "symbol": "check_approval"
+   },
+   "frontendExposure": "fingerprint chip",
+   "id": "G-03",
+   "implementation": "threads/flow.py:45-117",
+   "name": "Fingerprint-bound approval",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST revoke endpoints",
+   "confidence": "high",
+   "description": "Revoke approval to block further mutation",
+   "domain": "security",
+   "entryPoint": "PermissionStore.revoke",
+   "evidence": {
+    "file": "apps/backend/src/miro/permissions/store.py",
+    "symbol": "revoke"
+   },
+   "frontendExposure": "revoke button",
+   "id": "G-04",
+   "implementation": "permissions/store.py",
+   "name": "Revoke approval",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Generation and VLM auto-run denied without task approval",
+   "domain": "security",
+   "entryPoint": "require_generation_approval",
+   "evidence": {
+    "file": "apps/backend/src/miro/media_intel/__init__.py",
+    "symbol": "require_generation_approval"
+   },
+   "frontendExposure": "none (gap)",
+   "id": "G-05",
+   "implementation": "media_intel:1087-1096",
+   "name": "Generation cost gate",
+   "status": "implemented-denied-by-default",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST stop/wait-stop",
+   "confidence": "high",
+   "description": "Two-phase stop with watchdog forcing STOPPED",
+   "domain": "security",
+   "entryPoint": "request_stop/wait_stop",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "request_stop"
+   },
+   "frontendExposure": "BeTaskOpsPanel",
+   "id": "G-06",
+   "implementation": "tasks/service.py:1000-1050",
+   "name": "Stop with watchdog",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST resume/restart",
+   "confidence": "high",
+   "description": "Ownership and snapshot guarded resume and restart",
+   "domain": "security",
+   "entryPoint": "resume/restart",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "resume"
+   },
+   "frontendExposure": "BeTaskOpsPanel",
+   "id": "G-07",
+   "implementation": "tasks/service.py:1069-1129",
+   "name": "Safe resume/restart",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "via events",
+   "confidence": "high",
+   "description": "Evidence must be rea-eye, fresh within 300s, bound to tab and instance",
+   "domain": "security",
+   "entryPoint": "check_evidence",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/gateway.py",
+    "symbol": "check_evidence"
+   },
+   "frontendExposure": "Evidence Inspector",
+   "id": "G-08",
+   "implementation": "browser/gateway.py:19-54",
+   "name": "Evidence freshness and binding",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "POST /threads/reconcile",
+   "confidence": "high",
+   "description": "Receipt verify plus read-only reconcile, never replay UNKNOWN",
+   "domain": "security",
+   "entryPoint": "verify_receipt/reconcile",
+   "evidence": {
+    "file": "apps/backend/src/miro/publishing/publisher.py",
+    "symbol": "verify_receipt"
+   },
+   "frontendExposure": "reconcile tab",
+   "id": "G-09",
+   "implementation": "publishing/publisher.py:497-670",
+   "name": "Receipt verify and reconcile",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Duplicate guard plus atomic claim against TOCTOU",
+   "domain": "security",
+   "entryPoint": "guard_duplicate/claim_attempt",
+   "evidence": {
+    "file": "apps/backend/src/miro/publishing/publisher.py",
+    "symbol": "guard_duplicate"
+   },
+   "frontendExposure": "UNRECONCILED badge",
+   "id": "G-10",
+   "implementation": "publishing/publisher.py:421-456",
+   "name": "Duplicate guard",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Fence and token validated lease with TTL",
+   "domain": "security",
+   "entryPoint": "LeaseStore.validate",
+   "evidence": {
+    "file": "apps/backend/src/miro/browser/lease_store.py",
+    "symbol": "validate"
+   },
+   "frontendExposure": "fresh lease chip",
+   "id": "G-11",
+   "implementation": "browser/lease_store.py",
+   "name": "Lease fence and token",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Desktop epoch ownership denying stale workers",
+   "domain": "security",
+   "entryPoint": "desktop.gate",
+   "evidence": {
+    "file": "apps/backend/src/miro/desktop/gate.py",
+    "symbol": "gate"
+   },
+   "frontendExposure": "none",
+   "id": "G-12",
+   "implementation": "desktop/gate.py:56-98",
+   "name": "Desktop epoch gate",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none (internal)",
+   "confidence": "high",
+   "description": "Secret reject plus sha-only journal without raw text",
+   "domain": "security",
+   "entryPoint": "check_secret_text",
+   "evidence": {
+    "file": "apps/backend/src/miro/threads/flow.py",
+    "symbol": "check_secret_text"
+   },
+   "frontendExposure": "none",
+   "id": "G-13",
+   "implementation": "threads/flow.py:30-76",
+   "name": "Secret reject and redaction",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "GET /tasks/runtime/status",
+   "confidence": "high",
+   "description": "Backend key separation with redacted runtime status",
+   "domain": "security",
+   "entryPoint": "runtime_status",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/router.py",
+    "symbol": "runtime_status"
+   },
+   "frontendExposure": "runtime panel",
+   "id": "G-14",
+   "implementation": "tasks/router.py:62-91",
+   "name": "Credential separation",
+   "status": "implemented-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "GET /tasks/{id}/events",
+   "confidence": "high",
+   "description": "Task events plus JSONL audit as basic tamper-visible log",
+   "domain": "security",
+   "entryPoint": "TaskStore.events/AuditLog",
+   "evidence": {
+    "file": "apps/backend/src/miro/tasks/service.py",
+    "symbol": "_emit"
+   },
+   "frontendExposure": "/activity (partial mock)",
+   "id": "G-15",
+   "implementation": "tasks/service.py:109-124",
+   "name": "Audit logs",
+   "status": "implemented-partially-exposed",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "demo chat (no BE)",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Sidebar, palette, drawers, banners; counts are mock",
+   "domain": "frontend",
+   "entryPoint": "AppShell",
+   "evidence": {
+    "file": "apps/web/src/components/miro-layout/AppShell.tsx",
+    "symbol": "AppShell"
+   },
+   "frontendExposure": "all routes",
+   "id": "F-01",
+   "implementation": "AppShell.tsx",
+   "name": "App shell",
+   "status": "implemented-ui",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "demo composer plus BE task ops",
+   "apiExposure": "POST /api/tasks",
+   "confidence": "high",
+   "description": "Chat plus strategy select plus BE task create and read",
+   "domain": "frontend",
+   "entryPoint": "AiWorkspacePage",
+   "evidence": {
+    "file": "apps/web/src/features/ai-workspace/AiWorkspacePage.tsx",
+    "symbol": "AiWorkspacePage"
+   },
+   "frontendExposure": "/workspace",
+   "id": "F-02",
+   "implementation": "AiWorkspacePage.tsx",
+   "name": "AI Workspace",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/tasks/*",
+   "confidence": "high",
+   "description": "Task center with stop, resume, restart, approve and events",
+   "domain": "frontend",
+   "entryPoint": "TasksPage/BeTaskOpsPanel",
+   "evidence": {
+    "file": "apps/web/src/features/tasks/TasksPage.tsx",
+    "symbol": "TasksPage"
+   },
+   "frontendExposure": "/tasks",
+   "id": "F-03",
+   "implementation": "TasksPage.tsx",
+   "name": "Task Center",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "local takeover only",
+   "apiExposure": "stop/wait-stop/resume/restart",
+   "confidence": "high",
+   "description": "Live monitor with BE flow and local takeover banner",
+   "domain": "frontend",
+   "entryPoint": "LiveWorkspacePage",
+   "evidence": {
+    "file": "apps/web/src/features/live/LiveWorkspacePage.tsx",
+    "symbol": "LiveWorkspacePage"
+   },
+   "frontendExposure": "/live /tasks-live",
+   "id": "F-04",
+   "implementation": "LiveWorkspacePage.tsx",
+   "name": "Live monitor",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "approve/revoke plus threads approve",
+   "confidence": "high",
+   "description": "Approval queue with BE approve and scenario labels",
+   "domain": "frontend",
+   "entryPoint": "ApprovalCenterPage",
+   "evidence": {
+    "file": "apps/web/src/features/approvals/ApprovalCenterPage.tsx",
+    "symbol": "ApprovalCenterPage"
+   },
+   "frontendExposure": "/approvals",
+   "id": "F-05",
+   "implementation": "ApprovalCenterPage.tsx",
+   "name": "Approval Center",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/threads/* /renders /publications /schedule/*",
+   "confidence": "high",
+   "description": "Threads dry-run publish with reconcile, history and day-plan",
+   "domain": "frontend",
+   "entryPoint": "PublishingPage",
+   "evidence": {
+    "file": "apps/web/src/features/publishing/PublishingPage.tsx",
+    "symbol": "PublishingPage"
+   },
+   "frontendExposure": "/publishing",
+   "id": "F-06",
+   "implementation": "PublishingPage.tsx",
+   "name": "Publishing flow",
+   "status": "be-first-live",
+   "workflowExposure": "publish"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "ReactFlow builder with node library and mock runs",
+   "domain": "frontend",
+   "entryPoint": "WorkflowsPage",
+   "evidence": {
+    "file": "apps/web/src/features/workflows/WorkflowsPage.tsx",
+    "symbol": "WorkflowsPage"
+   },
+   "frontendExposure": "/workflows",
+   "id": "F-07",
+   "implementation": "WorkflowsPage.tsx",
+   "name": "Workflow builder",
+   "status": "mock",
+   "workflowExposure": "mock-only"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/schedule/*",
+   "confidence": "high",
+   "description": "Day-plan ensure, load and pause with calendar demo",
+   "domain": "frontend",
+   "entryPoint": "SchedulesPage",
+   "evidence": {
+    "file": "apps/web/src/features/schedules/SchedulesPage.tsx",
+    "symbol": "SchedulesPage"
+   },
+   "frontendExposure": "/schedules",
+   "id": "F-08",
+   "implementation": "SchedulesPage.tsx",
+   "name": "Schedules",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Profile and desktop observation with local eye-tool stubs",
+   "domain": "frontend",
+   "entryPoint": "BrowserPage",
+   "evidence": {
+    "file": "apps/web/src/features/browser/BrowserPage.tsx",
+    "symbol": "BrowserPage"
+   },
+   "frontendExposure": "/browser /desktop",
+   "id": "F-09",
+   "implementation": "BrowserPage.tsx",
+   "name": "Browser/Desktop observe",
+   "status": "mock",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/research/*",
+   "confidence": "high",
+   "description": "Research operations with BE calls and scenario sessions",
+   "domain": "frontend",
+   "entryPoint": "ResearchPage",
+   "evidence": {
+    "file": "apps/backend/src/miro/research/router.py",
+    "symbol": "research router"
+   },
+   "frontendExposure": "/research",
+   "id": "F-10",
+   "implementation": "ResearchPage.tsx",
+   "name": "Research ops",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/studio/project|media",
+   "confidence": "high",
+   "description": "Media probe with sample shots timeline",
+   "domain": "frontend",
+   "entryPoint": "MediaIntelligencePage",
+   "evidence": {
+    "file": "apps/web/src/features/media-intelligence/MediaIntelligencePage.tsx",
+    "symbol": "MediaIntelligencePage"
+   },
+   "frontendExposure": "/media-intelligence /media",
+   "id": "F-11",
+   "implementation": "MediaIntelligencePage.tsx",
+   "name": "Media probe",
+   "status": "hybrid-mock-leaning",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "GET /api/studio/project/{id}",
+   "confidence": "high",
+   "description": "Studio probe with local render queue and sample stages",
+   "domain": "frontend",
+   "entryPoint": "CreativeStudioWorkspace",
+   "evidence": {
+    "file": "apps/web/src/features/studio/CreativeStudioWorkspace.tsx",
+    "symbol": "CreativeStudioWorkspace"
+   },
+   "frontendExposure": "/studio /editor",
+   "id": "F-12",
+   "implementation": "CreativeStudioWorkspace.tsx",
+   "name": "Studio probe",
+   "status": "hybrid-mock-leaning",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/library 404; trace via threads-history",
+   "confidence": "high",
+   "description": "Asset browser with trace; registry rules are FE-local",
+   "domain": "frontend",
+   "entryPoint": "LibraryPage",
+   "evidence": {
+    "file": "apps/web/src/features/library/LibraryPage.tsx",
+    "symbol": "LibraryPage"
+   },
+   "frontendExposure": "/library",
+   "id": "F-13",
+   "implementation": "LibraryPage.tsx",
+   "name": "Library browser",
+   "status": "mock-plus-true-trace",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Knowledge tiers, skills, validation and audit list without BE",
+   "domain": "frontend",
+   "entryPoint": "KnowledgePage/ActivityPage",
+   "evidence": {
+    "file": "apps/web/src/features/knowledge/KnowledgePage.tsx",
+    "symbol": "KnowledgePage"
+   },
+   "frontendExposure": "/knowledge /skills /activity",
+   "id": "F-14",
+   "implementation": "KnowledgePage.tsx",
+   "name": "Knowledge/Skills",
+   "status": "mock",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B0",
+   "aiExposure": "none",
+   "apiExposure": "/api/platforms* /connections/* /tasks/runtime/status /health",
+   "confidence": "high",
+   "description": "Platform registry, account verify, runtime status and local settings",
+   "domain": "frontend",
+   "entryPoint": "IntegrationsPage/CapabilitiesPage",
+   "evidence": {
+    "file": "apps/web/src/features/integrations/IntegrationsPage.tsx",
+    "symbol": "IntegrationsPage"
+   },
+   "frontendExposure": "/integrations /capabilities /runtime /settings",
+   "id": "F-15",
+   "implementation": "IntegrationsPage.tsx",
+   "name": "System and integrations",
+   "status": "hybrid",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/assets",
+   "confidence": "high",
+   "description": "List assets basename-sanitized limit clamp",
+   "domain": "library",
+   "entryPoint": "GET /library/assets",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 53,
+    "symbol": "list_assets"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-01",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET /library/assets",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/assets/{asset_id}",
+   "confidence": "high",
+   "description": "Asset detail 404",
+   "domain": "library",
+   "entryPoint": "GET /library/assets/{asset_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 64,
+    "symbol": "get_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-02",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET /library/assets/id",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/assets/{asset_id}/trace",
+   "confidence": "high",
+   "description": "Asset trace KeyError-404",
+   "domain": "library",
+   "entryPoint": "GET /library/assets/{asset_id}/trace",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 74,
+    "symbol": "trace_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-03",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET asset trace",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/collections",
+   "confidence": "high",
+   "description": "List collections via store db",
+   "domain": "library",
+   "entryPoint": "GET /library/collections",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 85,
+    "symbol": "list_collections"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-04",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET /library/collections",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/collections/{collection_id}",
+   "confidence": "high",
+   "description": "Collection detail 404",
+   "domain": "library",
+   "entryPoint": "GET /library/collections/{collection_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 95,
+    "symbol": "get_collection"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-05",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET /library/collections/id",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/trace/render/{render_id}",
+   "confidence": "high",
+   "description": "Render trace",
+   "domain": "library",
+   "entryPoint": "GET /library/trace/render/{render_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 105,
+    "symbol": "trace_render"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-06",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET trace render",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B1",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/trace/post/{publication_id}",
+   "confidence": "high",
+   "description": "Post trace",
+   "domain": "library",
+   "entryPoint": "GET /library/trace/post/{publication_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 110,
+    "symbol": "trace_post"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B1-LIB-07",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET trace post",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/import",
+   "confidence": "high",
+   "description": "Local-path-only import fs_root-scoped 201/404/422",
+   "domain": "library",
+   "entryPoint": "POST /library/import",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 122,
+    "symbol": "import_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-08",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST /library/import",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/assets/{asset_id}/tag",
+   "confidence": "high",
+   "description": "Tag asset",
+   "domain": "library",
+   "entryPoint": "POST /library/assets/{id}/tag",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 136,
+    "symbol": "tag_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-09",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST tag asset",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/assets/{asset_id}/untag",
+   "confidence": "high",
+   "description": "Untag asset",
+   "domain": "library",
+   "entryPoint": "POST /library/assets/{asset_id}/untag",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 145,
+    "symbol": "untag_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-10",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST untag asset",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/assets/{asset_id}/archive",
+   "confidence": "high",
+   "description": "Archive asset",
+   "domain": "library",
+   "entryPoint": "POST /library/assets/{asset_id}/archive",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 154,
+    "symbol": "archive_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-11",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST archive asset",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "DELETE /library/assets/{asset_id}",
+   "confidence": "high",
+   "description": "Delete asset force flag 409",
+   "domain": "library",
+   "entryPoint": "DELETE /library/assets/{asset_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 172,
+    "symbol": "delete_asset"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-12",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "DELETE asset",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/collections",
+   "confidence": "high",
+   "description": "Create collection 201",
+   "domain": "library",
+   "entryPoint": "POST /library/collections",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 206,
+    "symbol": "create_collection"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-13",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST collections",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "POST /library/collections/{collection_id}/assets",
+   "confidence": "high",
+   "description": "Add asset to collection",
+   "domain": "library",
+   "entryPoint": "POST /library/collections/{id}/assets",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 227,
+    "symbol": "add_to_collection"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-14",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "POST add to collection",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B2",
+   "aiExposure": "none",
+   "apiExposure": "GET /library/assets/{asset_id}/safety",
+   "confidence": "high",
+   "description": "Read-only delete safety report B2-only",
+   "domain": "library",
+   "entryPoint": "GET /library/assets/{id}/safety",
+   "evidence": {
+    "file": "apps/backend/src/miro/routers/library.py",
+    "line": 163,
+    "symbol": "delete_safety"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B2-LIB-15",
+   "implementation": "apps/backend/src/miro/routers/library.py",
+   "name": "GET delete safety",
+   "status": "implemented-exposed-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST /conversations",
+   "confidence": "high",
+   "description": "Create conversation B3-only",
+   "domain": "conversation",
+   "entryPoint": "POST /conversations",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 29,
+    "symbol": "create_conversation"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-01",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST /conversations",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET /conversations",
+   "confidence": "high",
+   "description": "List conversations",
+   "domain": "conversation",
+   "entryPoint": "GET /conversations",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 38,
+    "symbol": "list_conversations"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-02",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET /conversations",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET /conversations/{conv_id}",
+   "confidence": "high",
+   "description": "Conversation history",
+   "domain": "conversation",
+   "entryPoint": "GET /conversations/{conv_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 43,
+    "symbol": "get_history"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-03",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET history",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST /conversations/{conv_id}/messages",
+   "confidence": "high",
+   "description": "Post message schedule loop",
+   "domain": "conversation",
+   "entryPoint": "POST /conversations/{conv_id}/messages",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 51,
+    "symbol": "post_message"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-04",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST message",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET stream",
+   "confidence": "high",
+   "description": "Stream turn SSE",
+   "domain": "conversation",
+   "entryPoint": "GET /conversations/{id}/turns/{turn_id}/stream",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 121,
+    "symbol": "stream_turn"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-05",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "SSE stream turn",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET turn",
+   "confidence": "high",
+   "description": "Get turn",
+   "domain": "conversation",
+   "entryPoint": "GET /conversations/{id}/turns/{turn_id}",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 140,
+    "symbol": "get_turn"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-06",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET turn",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST follow-up",
+   "confidence": "high",
+   "description": "Follow-up message",
+   "domain": "conversation",
+   "entryPoint": "POST /conversations/{id}/follow-up",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 148,
+    "symbol": "follow_up"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-07",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST follow-up",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST stop",
+   "confidence": "high",
+   "description": "Stop turn",
+   "domain": "conversation",
+   "entryPoint": "POST /conversations/{id}/turns/{turn_id}/stop",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 158,
+    "symbol": "stop_turn"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-08",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST stop turn",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST stop-all",
+   "confidence": "high",
+   "description": "Stop all turns",
+   "domain": "conversation",
+   "entryPoint": "POST /conversations/{id}/stop-all",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 166,
+    "symbol": "stop_all"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-CONV-09",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST stop-all",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET /settings/ai-provider",
+   "confidence": "high",
+   "description": "Get AI provider config",
+   "domain": "conversation",
+   "entryPoint": "GET /settings/ai-provider",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 178,
+    "symbol": "get_ai_provider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-SET-01",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET ai-provider",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET presets",
+   "confidence": "high",
+   "description": "Provider presets",
+   "domain": "conversation",
+   "entryPoint": "GET /settings/ai-provider/presets",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 183,
+    "symbol": "get_ai_provider_presets"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-SET-02",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET presets",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "PUT /settings/ai-provider",
+   "confidence": "high",
+   "description": "Persist provider config",
+   "domain": "conversation",
+   "entryPoint": "PUT /settings/ai-provider",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 188,
+    "symbol": "put_ai_provider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-SET-03",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "PUT ai-provider",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "POST test",
+   "confidence": "high",
+   "description": "Test provider",
+   "domain": "conversation",
+   "entryPoint": "POST /settings/ai-provider/test",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 208,
+    "symbol": "test_ai_provider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-SET-04",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "POST ai-provider test",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "GET capabilities",
+   "confidence": "high",
+   "description": "Provider capabilities",
+   "domain": "conversation",
+   "entryPoint": "GET /settings/ai-provider/capabilities",
+   "evidence": {
+    "file": "apps/backend/src/miro/conversations/router.py",
+    "line": 213,
+    "symbol": "probe_ai_provider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-SET-05",
+   "implementation": "apps/backend/src/miro/conversations/router.py",
+   "name": "GET capabilities",
+   "status": "implemented-exposed-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Provider interface chat/probe",
+   "domain": "conversation",
+   "entryPoint": "miro.llm.types.LLMProvider",
+   "evidence": {
+    "file": "apps/backend/src/miro/llm/types.py",
+    "line": 58,
+    "symbol": "LLMProvider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-LLM-01",
+   "implementation": "apps/backend/src/miro/llm/types.py",
+   "name": "LLMProvider abstraction",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Deterministic fake provider",
+   "domain": "conversation",
+   "entryPoint": "miro.llm.fake.FakeProvider",
+   "evidence": {
+    "file": "apps/backend/src/miro/llm/fake.py",
+    "line": 10,
+    "symbol": "FakeProvider"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-LLM-02",
+   "implementation": "apps/backend/src/miro/llm/fake.py",
+   "name": "FakeProvider",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "HTTP LLM adapter",
+   "domain": "conversation",
+   "entryPoint": "miro.llm.real.RealAdapter",
+   "evidence": {
+    "file": "apps/backend/src/miro/llm/real.py",
+    "line": 25,
+    "symbol": "RealAdapter"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-LLM-03",
+   "implementation": "apps/backend/src/miro/llm/real.py",
+   "name": "RealAdapter",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  },
+  {
+   "baseline": "B3",
+   "aiExposure": "none",
+   "apiExposure": "none",
+   "confidence": "high",
+   "description": "Budget guard steps/tokens",
+   "domain": "conversation",
+   "entryPoint": "miro.llm.budget.BudgetTracker",
+   "evidence": {
+    "file": "apps/backend/src/miro/llm/budget.py",
+    "line": 29,
+    "symbol": "BudgetTracker"
+   },
+   "frontendExposure": "pending verification",
+   "id": "B3-LLM-04",
+   "implementation": "apps/backend/src/miro/llm/budget.py",
+   "name": "BudgetTracker",
+   "status": "implemented-not-integrated",
+   "workflowExposure": "none"
+  }
+ ],
+ "baselines": {
+  "B0": {
+   "repo": "C:\\Miro",
+   "ref": "ui/port-prototype-v2",
+   "head": "85bc426780c66887c518fdb241b19b0545dd73a4",
+   "routers": 12
+  },
+  "B1": {
+   "repo": "C:\\Miro-accept87",
+   "ref": "detached",
+   "head": "87b9bc9af52dad75191491cf2b98842d0c9d4d2c",
+   "routers": 13
+  },
+  "B2": {
+   "repo": "C:\\Miro-final",
+   "ref": "detached",
+   "head": "c535ea90101273125446364a9dd747ed460a3fd3",
+   "routers": 13
+  },
+  "B3": {
+   "repo": "C:\\Miro-slice05",
+   "ref": "slice05/p0-p1",
+   "head": "ac59ea3a1ee9f810ebe79a1431ee5309e48683af",
+   "routers": 14
+  }
+ }
+}
