@@ -397,3 +397,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - Commit 349c532: Track A coverage (4829 files kiem ke, rebuilt index, count 173 = 150 STATIC + 18 TEST + 4 DOC + 1 BLOCKED, granularity audit) + Track C reuse 173/173 (56 DIRECT/30 EMBEDDED/13 EXT/17 ADAPTER/11 COMPOSITION/4 PKG/24 FE/6 ISOLATED/12 REF_ONLY, import 811/847 OK) + PoC A-E all PASS + security 0095.
 - Track B WS33: ~3330 backend PASS + 4050 FE cases (full rstest, 0 failures); 18 TEST (0006/0010/0011 new); failures phan loai trung thuc (F-PROD-01/F-TEST-01+02/F-ENV-01+02).
 - Verdict: CONDITIONAL ACCEPT 13/14 (PARTIAL: 0116/0108/0141 child inventory). Commit research-only, CHUA push.
+
+## WS-D intel (chua push) - 2026-11-30
+- Commits 47f0489 + 6c3828a + 5075ae0 + 89163cc: AGENTS.md Project Intelligence + coord SSoT (claim O_EXCL + epoch + atomic_save) + history projection read-only + schedule lock/defer + approval SQLite persist + backfill P0-P5 idempotent 17 events.
+- Tests: 7/7 ws-d PASS (isolated tmp dirs) + regression 22 PASS (schedule caller/p1/wiring, tasks). UAT: 8 PASS, 3 PARTIAL, 3 NOT_RUN (01/10/11) — chi tiet docs/project-intel/uat-results.md.
+- SSoT C:\Miro\var\coord (ngoai repo); KHONG push (cho user/Checker duyet).
