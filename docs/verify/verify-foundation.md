@@ -364,3 +364,9 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - Runtime round 2: venv doc lap, 197 unit tests PASSED, 4 TEST_VERIFIED. Round 3: langchain/langgraph, ~300+ assertions PASS, 8 TEST_VERIFIED, 2 failures that (followup artifact-retention) + 10 feishu-timeout Windows + 1 flaky teardown.
 - Audit doc lap: 1 MAJOR dao nguoc (reload_boundary.py ton tai that 174 dong), 7 MINOR da sua docs.
 - Commit c613d5d chi add repos/_research/deer-flow (tru _env), khong cuon file Miro do. CHUA push.\
+\
+## DeerFlow Atlas round 4 WS26 (commit e56fe52) - 2026-11-30
+- Root-cause: 2 followup failures = test-fixture bug (ghi sai journal, run_id=uuid4), khong phai product settle logic. Feishu 10 timeouts = test-env Windows (event-loop cham), khong phai product. mcp pin recommendation: harness/pyproject.toml thieu upper-bound (chi langchain-mcp-adapters>=0.2.2 transitive, can mcp>=1.13,<2) - chi ghi, khong sua.
+- Loader/registry suites: T01 340/341 (1 fail thieu langchain-mcp-adapters, T03 rerun 8/8 PASS xac nhan), T02 165 PASS 1 skip. Tong loader/registry 513 PASS.
+- Migration suites T04: 352 PASSED, 58 skipped (PG auto-skip), exit 0, 5m16s. DF-CAP-0049 len TEST_VERIFIED.
+- Tong: 89 caps, 11 TEST_VERIFIED (partial), 0 PARTIAL/UNKNOWN static, 2 failures that da phan tich xong. Commit e56fe52, CHUA push.\
