@@ -386,3 +386,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - 7 mui A-G vet toan bo ~1314 PROD files con lai: middlewares 58 + config 70, runtime 40 + extensions 26, memory/models/tools/skills ~77, gateway 61 + persistence/community/misc ~390, FE core 196 + components 287 + app 37, migrations 67 + scripts/wizard.
 - Merge dedup nghiem: raw ~600 IDs -> 18 caps tong hop 0106-0123 (runs-events, runtime-primitives, extension-host/api, memory/models/tools/skills internals, gateway-auth/routers/channels/scheduler/persistence/community/platform rest, FE core/components rest, migrations-scripts). Ton trong 6 COVERED, drop proposals trung.
 - Tong: 123 caps unique (103 STATIC incl 14 TEST partial + 5 DOC + 1 BLOCKED). Commit research-only, CHUA push.\
+\
+## DeerFlow WS31+WS32 (chua push) - 2026-11-30
+- WS31A-D khoan tung ham 18 caps tong hop: 53 de xuat -> 50 caps moi 0124-0173 + 3 supplement (0057/0017/0042). Tong 173 unique: 153 STATIC (15 TEST partial) + 4 DOC + 1 BLOCKED.
+- WS32 round 6: pptx 26 PASS, skills full 807 PASS/4 fail symlink (UNSOLVABLE-ON-WINDOWS, WinError 1314), redis T03 50 PASS + T06 27 PASS (BLOCKED DONG), FE sample 7 cases 0 failures (rstest), 8 deselected = live-Redis filter.
+- Commit research-only, CHUA push.\
