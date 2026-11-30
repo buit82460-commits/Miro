@@ -375,3 +375,9 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - Team B mu (36 TB-xxx, 16 domains) + machine audit (AST 61.342 vs 54.647 claimed, 65.9pct TEST, 4131 files chua WS evidence) + differential (20 MATCH/15 PARTIAL/1 MISSING) + red team 31 findings (3 HIGH, 13 MEDIUM, 6 LOW).
 - Corrections: 6 caps moi 0090-0095 (checkpoint surgery, trace context, Helm, eval, operator replay, RCE-by-config); sua 24->23 skills, 9->8 sandbox, 54.647 breakdown prod ~13k, 226 rows taxonomy note, 2 dup. 95 caps unique: 78 STATIC + 11 TEST + 5 DOC + 1 BLOCKED.
 - Verdict: tin cay CAO cho doi chieu, khong chac chan tuyet doi. CHUA push.\
+\
+## DeerFlow rounds 5-6 (chua push) - 2026-11-30
+- WS27: skills 643 PASS/4 fail env symlink, subsystems A 199 PASS/3 fail thieu redis, B 211 PASS, C 33 PASS; frontend BLOCKED (no node_modules), redis-stream BLOCKED (no redis pkg). Tong moi ~1086 PASS. 11->14 TEST_VERIFIED (0004/0017/0043 moi).
+- WS28: 8/8 subsystem ANSWERED (scope-vs-authz, redis matrix, dedupe, tool priority, plugin-MCP, reflection, goal/journal, sandbox/tools 169KB dinh chinh).
+- WS29 sweep: 1324 PROD files chua body-read (miss that), 2780 non-capability xac nhan; 10 file doc mau -> 10 caps moi 0096-0105. Tong 105 caps unique.
+- Commit research-only, CHUA push.\
