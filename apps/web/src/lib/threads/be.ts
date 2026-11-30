@@ -1,8 +1,13 @@
 // FE-B · helper gọi BE thật từ BFF (server-side).
 // BE local-only, default http://127.0.0.1:8770 (contract §10).
+// C9: override qua NEXT_PUBLIC_API_BASE (fallback MIRO_BE_BASE).
 // Không bao giờ tự suy posted: BE unreachable → { reachable: false } để
 // caller báo lỗi BE_UNREACHABLE, không bịa dữ liệu, không chế receipt "posted".
-const BE_BASE = (process.env.MIRO_BE_BASE ?? "http://127.0.0.1:8770").replace(/\/+$/, "");
+const BE_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE ??
+  process.env.MIRO_BE_BASE ??
+  "http://127.0.0.1:8770"
+).replace(/\/+$/, "");
 
 export type BeCallOk<T> = { reachable: true; status: number; data: T };
 export type BeCallMiss = { reachable: false; status: 0; data: null; error: string };

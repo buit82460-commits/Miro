@@ -50,6 +50,77 @@ export const LibraryService = {
   list(): Promise<FullProject[]> {
     return api.get<FullProject[]>(`${PREFIX}/library`);
   },
+  // FE-INT-D: trace asset<->render<->post qua BE threads store (SQLite persistent).
+  // Can ca publication_id + render_id hop le; id gia -> BE 500 (endpoint ton tai).
+  traceHistory(publicationId: string, renderId: string): Promise<FullProject> {
+    return api.get<FullProject>(
+      `${PREFIX}/threads/history?publication_id=${encodeURIComponent(publicationId)}&render_id=${encodeURIComponent(renderId)}`,
+    );
+  },
+};
+
+// FE-INT-D: Research operations that BE that (POST /research/*).
+// BE so huu state; NullProvider (mac dinh) tra metadata cuc bo trung thuc,
+// MediaIntelProvider (neu BE nap duoc) phan tich frames that qua miro/media_intel.
+export type ResearchSourcedResult = {
+  kind: string;
+  summary: string;
+  items: Record<string, unknown>[];
+  sources: string[];
+  fetched_at: string;
+  evidence: "metadata_only" | "frames_analyzed";
+  [key: string]: unknown;
+};
+
+export const ResearchService = {
+  search(query: string, limit = 10): Promise<ResearchSourcedResult> {
+    return api.post<ResearchSourcedResult>(`${PREFIX}/research/search`, { query, limit });
+  },
+  read(url: string): Promise<ResearchSourcedResult> {
+    return api.post<ResearchSourcedResult>(`${PREFIX}/research/read`, { url });
+  },
+  channel(channelUrl: string, maxVideos = 10): Promise<ResearchSourcedResult> {
+    return api.post<ResearchSourcedResult>(`${PREFIX}/research/channel`, {
+      channel_url: channelUrl,
+      max_videos: maxVideos,
+    });
+  },
+  video(url: string, includeFrames = false): Promise<ResearchSourcedResult> {
+    return api.post<ResearchSourcedResult>(`${PREFIX}/research/video`, {
+      url,
+      include_frames: includeFrames,
+    });
+  },
+  compare(urlA: string, urlB: string, includeFrames = false): Promise<ResearchSourcedResult> {
+    return api.post<ResearchSourcedResult>(`${PREFIX}/research/compare`, {
+      url_a: urlA,
+      url_b: urlB,
+      include_frames: includeFrames,
+    });
+  },
+  toProject(input: { request_id: string; title: string; source_url: string; transcript?: string }): Promise<FullProject> {
+    return api.post<FullProject>(`${PREFIX}/research/to-project`, {
+      transcript: "",
+      ...input,
+    });
+  },
+};
+
+// FE-INT-D: Media Intelligence that — phan tich video qua BE
+// (POST /research/video + include_frames=true -> MediaIntelProvider dung
+// miro/media_intel: tai -> phan tich -> xoa sach temp, chi giu text/provenance).
+// Ket qua chi de hieu noi dung (provenance media-analysis), KHONG phai
+// Evidence ghi (rea-eye). Level 5 VLM van can approval gate, khong auto-run.
+export const MediaIntelService = {
+  analyzeVideo(url: string, includeFrames = true): Promise<ResearchSourcedResult> {
+    return ResearchService.video(url, includeFrames);
+  },
+  studioProject(videoId: string): Promise<FullProject> {
+    return api.get<FullProject>(`${PREFIX}/studio/project/${encodeURIComponent(videoId)}`);
+  },
+  studioMedia(videoId: string): Promise<FullProject> {
+    return api.get<FullProject>(`${PREFIX}/studio/media/${encodeURIComponent(videoId)}`);
+  },
 };
 
 export const PublishService = {

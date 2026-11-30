@@ -1,6 +1,12 @@
 // BFF → BE proxy dùng chung. BE sở hữu state; BFF chỉ forward status/body.
 // Khi BE không reachable: caller tự fallback fixture (projects) hoặc báo lỗi rõ.
-export const BE_BASE = (process.env.MIRO_BE_BASE ?? "http://localhost:8770").replace(/\/+$/, "");
+// C9: base-url server-side duy nhất http://127.0.0.1:8770 (literal IPv4, tránh
+// resolve localhost → ::1); browser-side CHỈ gọi /api/* tương đối.
+export const BE_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE ??
+  process.env.MIRO_BE_BASE ??
+  "http://127.0.0.1:8770"
+).replace(/\/+$/, "");
 
 type ProxyOpts = {
   method?: string;

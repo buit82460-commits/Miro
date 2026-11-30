@@ -1,12 +1,14 @@
 import { beFetch, beForward, beUnavailable, pickParams } from "@/lib/be-proxy";
 import { getStore, nextId, now, ok, pushHistory } from "@/lib/fixtures/store";
 
-// GET /api/tasks — compat alias BE GET /tasks (read-only). Fallback fixture.
+// GET /api/tasks — compat alias BE GET /tasks (read-only).
+// WP-B.3 Fixture Fallback: khi BE down → 503 fail-closed, KHÔNG trả fixture như dữ liệu BE thật.
+// UI hiển thị degraded state theo contract (BeTaskOpsPanel đã xử lý list.isError).
 export async function GET(req: Request) {
   const q = pickParams(new URL(req.url), ["limit"]);
   const be = await beFetch(`/tasks${q}`);
   if (be.ok) return beForward(be.status, be.body);
-  return ok(getStore().tasks);
+  return beUnavailable();
 }
 
 // POST /api/tasks — tao task that: BE POST /tasks 202 (+fire-and-forget run).
@@ -17,7 +19,8 @@ export async function POST(req: Request) {
   const be = await beFetch("/tasks", { method: "POST", body: JSON.stringify(body) });
   if (be.ok) return beForward(be.status, be.body);
 
-  // Fallback fixture (BE down): giu shape cu, khong bia trang thai BE.
+  // Fallback Demo local (BE down): trả task demo kèm nhãn rõ — KHÔNG phải BE task thật.
+  // UI phải hiển thị "Demo local" và không dùng id này gọi BE detail/events.
   const message = typeof body.message === "string" ? body.message : "";
   if (!message.trim() || message.length > 4000) {
     return Response.json(
@@ -31,6 +34,8 @@ export async function POST(req: Request) {
     status: "queued" as const,
     revision: 1,
     updated_at: now(),
+    demo_local: true,
+    be_task: false,
   };
   getStore().tasks.unshift(task);
   pushHistory("create", `tạo ${task.id} (fixture, BE unreachable)`);

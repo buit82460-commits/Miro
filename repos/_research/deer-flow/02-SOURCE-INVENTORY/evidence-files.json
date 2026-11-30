@@ -1,0 +1,2343 @@
+{
+ "backend/langgraph.json": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/agents/factory.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/agents/lead_agent/agent.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/models/factory.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/models/selection.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/subagents/executor.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/subagents/runtime.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/tools/tools.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/runs/worker.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/stream_modes.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/checkpoint_mode.py": [
+  "WS01",
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/context_compaction.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/scheduler/runtime.py": [
+  "WS01"
+ ],
+ "backend/app/subagent_batches/service.py": [
+  "WS01",
+  "WS10"
+ ],
+ "backend/app/mcp_tasks/service.py": [
+  "WS01",
+  "WS08",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/AGENTS.md": [
+  "WS01",
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/tools/AGENTS.md": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/subagents/batch_service.py": [
+  "WS01",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/subagents/batch_runtime.py": [
+  "WS01",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/subagents/batch_lease.py": [
+  "WS01",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/subagents/acceptance_checks.py": [
+  "WS01"
+ ],
+ "backend/tests/test_subagent_executor.py": [
+  "WS01"
+ ],
+ "frontend/src/core/models/AGENTS.md": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/models/claude_provider.py": [
+  "WS01",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/models/openai_codex_provider.py": [
+  "WS01",
+  "WS08"
+ ],
+ "backend/tests/test_vllm_provider.py": [
+  "WS01",
+  "WS08"
+ ],
+ "backend/tests/test_mindie_provider.py": [
+  "WS01",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/tools/builtins/tool_search.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/tools/builtins/clarification_tool.py": [
+  "WS01"
+ ],
+ "AGENTS.md": [
+  "WS01",
+  "WS02",
+  "WS03",
+  "WS04",
+  "WS07",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/memory_middleware.py": [
+  "WS01"
+ ],
+ "backend/tests/test_dynamic_context_middleware.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/summarization_middleware.py": [
+  "WS01",
+  "WS05"
+ ],
+ "backend/tests/test_durable_context_middleware.py": [
+  "WS01",
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/runs/manager.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/AGENTS.md": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/agents/thread_state.py": [
+  "WS01",
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/checkpoint_state.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/journal.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/scheduler/schedules.py": [
+  "WS01",
+  "WS10"
+ ],
+ "backend/app/scheduler/service.py": [
+  "WS01",
+  "WS08",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/runtime/goal_progress.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/goal_synthesis.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/tools/conversation.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/client_context.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/runtime/user_context.py": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/subagents/AGENTS.md": [
+  "WS01"
+ ],
+ "backend/packages/harness/deerflow/tools/builtins/invoke_acp_agent_tool.py": [
+  "WS01"
+ ],
+ "backend/tests/test_harness_boundary.py": [
+  "WS01",
+  "WS02",
+  "WS03",
+  "WS05",
+  "WS07"
+ ],
+ "backend/app/gateway/app.py": [
+  "WS02",
+  "WS04",
+  "WS05",
+  "WS06",
+  "WS10"
+ ],
+ "backend/app/gateway/deps.py": [
+  "WS02",
+  "WS10"
+ ],
+ "backend/app/gateway/sse_headers.py": [
+  "WS02",
+  "WS03"
+ ],
+ "backend/app/gateway/auth_middleware.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/request_path.py": [
+  "WS02"
+ ],
+ "backend/tests/test_csrf_middleware.py": [
+  "WS02"
+ ],
+ "backend/tests/test_trace_middleware.py": [
+  "WS02"
+ ],
+ "backend/tests/test_internal_auth.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/auth_disabled.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/authz.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/persistent_writes.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/AGENTS.md": [
+  "WS02",
+  "WS05"
+ ],
+ "backend/app/gateway/routers/AGENTS.md": [
+  "WS02"
+ ],
+ "backend/app/gateway/routers/threads.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/runs.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/thread_runs.py": [
+  "WS02",
+  "WS06",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/assistants_compat.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/routers/auth.py": [
+  "WS02",
+  "WS06",
+  "WS08"
+ ],
+ "backend/app/gateway/routers/admin_users.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/user_preferences.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/routers/channel_connections.py": [
+  "WS02"
+ ],
+ "backend/tests/test_channels.py": [
+  "WS02"
+ ],
+ "backend/tests/test_im_notification_preferences.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/github_webhooks.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/app/gateway/routers/browser.py": [
+  "WS02",
+  "WS04",
+  "WS06"
+ ],
+ "backend/app/gateway/browser_capability.py": [
+  "WS02",
+  "WS04"
+ ],
+ "backend/app/gateway/langgraph_studio.py": [
+  "WS02"
+ ],
+ "backend/tests/test_langgraph_auth.py": [
+  "WS02"
+ ],
+ "backend/app/channels/AGENTS.md": [
+  "WS02"
+ ],
+ "backend/app/channels/base.py": [
+  "WS02"
+ ],
+ "backend/app/channels/service.py": [
+  "WS02"
+ ],
+ "backend/app/channels/manager.py": [
+  "WS02",
+  "WS03",
+  "WS05",
+  "WS08",
+  "WS11"
+ ],
+ "backend/app/channels/message_bus.py": [
+  "WS02"
+ ],
+ "backend/app/channels/capabilities.py": [
+  "WS02"
+ ],
+ "backend/app/channels/telegram.py": [
+  "WS02"
+ ],
+ "backend/app/channels/feishu.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/tests/test_feishu_card_interaction.py": [
+  "WS02"
+ ],
+ "backend/app/channels/feishu_run_policy.py": [
+  "WS02"
+ ],
+ "backend/app/channels/wecom.py": [
+  "WS02"
+ ],
+ "backend/app/channels/wechat.py": [
+  "WS02"
+ ],
+ "backend/tests/test_wechat_qr_login.py": [
+  "WS02"
+ ],
+ "backend/app/channels/discord.py": [
+  "WS02"
+ ],
+ "backend/app/channels/slack.py": [
+  "WS02"
+ ],
+ "backend/app/channels/dingtalk.py": [
+  "WS02"
+ ],
+ "backend/app/channels/qq.py": [
+  "WS02"
+ ],
+ "backend/app/channels/buzz.py": [
+  "WS02"
+ ],
+ "backend/tests/test_buzz_nostr.py": [
+  "WS02"
+ ],
+ "backend/tests/test_buzz_seen_events.py": [
+  "WS02"
+ ],
+ "backend/app/channels/buzz_run_policy.py": [
+  "WS02"
+ ],
+ "backend/app/channels/github.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/app/channels/store.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/app/channels/dedupe_store.py": [
+  "WS02"
+ ],
+ "backend/app/channels/runtime_config_store.py": [
+  "WS02"
+ ],
+ "backend/app/channels/run_policy.py": [
+  "WS02",
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_allowed_users.py": [
+  "WS02"
+ ],
+ "backend/app/channels/commands.py": [
+  "WS02"
+ ],
+ "backend/app/channels/connection_identity.py": [
+  "WS02"
+ ],
+ "backend/app/channels/credential_staging.py": [
+  "WS02"
+ ],
+ "backend/tests/test_goal_status.py": [
+  "WS02"
+ ],
+ "backend/app/channels/leadership.py": [
+  "WS02"
+ ],
+ "backend/tests/test_notification_groups.py": [
+  "WS02"
+ ],
+ "backend/app/channels/reply_locale.py": [
+  "WS02",
+  "WS05"
+ ],
+ "backend/app/channels/inbound_files.py": [
+  "WS02"
+ ],
+ "backend/app/channels/sandbox_files.py": [
+  "WS02"
+ ],
+ "backend/tests/test_github_app_auth.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/tests/test_github_dispatcher.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/tests/test_github_identity.py": [
+  "WS02",
+  "WS04",
+  "WS08",
+  "WS10"
+ ],
+ "backend/tests/test_github_prompts.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/tests/test_github_registry.py": [
+  "WS02",
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_github_triggers.py": [
+  "WS02",
+  "WS08"
+ ],
+ "contracts/run_event_stream_contract.json": [
+  "WS02",
+  "WS05",
+  "WS07",
+  "WS08"
+ ],
+ "backend/docs/RUN_EVENT_STREAM.md": [
+  "WS02",
+  "WS05"
+ ],
+ "frontend/src/core/threads/hooks.ts": [
+  "WS02",
+  "WS06"
+ ],
+ "frontend/tests/e2e/chat.spec.ts": [
+  "WS02"
+ ],
+ "frontend/src/AGENTS.md": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/tests/test_channel_capabilities.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/csrf_middleware.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/internal_auth.py": [
+  "WS02"
+ ],
+ "backend/tests/test_workflow_gateway_acceptance.py": [
+  "WS02"
+ ],
+ "frontend/src/core/mcp/hooks.ts": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/github/dispatcher.py": [
+  "WS02"
+ ],
+ "backend/tests/test_github_channel.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/capabilities.py": [
+  "WS02",
+  "WS08"
+ ],
+ "backend/tests/test_qq_channel_live.py": [
+  "WS02",
+  "WS07"
+ ],
+ "backend/app/gateway/path_utils.py": [
+  "WS02"
+ ],
+ "backend/tests/test_checkpoint_lineage.py": [
+  "WS02"
+ ],
+ "backend/app/channels/buzz_nostr.py": [
+  "WS02"
+ ],
+ "backend/docs/IM_CHANNEL_CONNECTIONS.md": [
+  "WS02"
+ ],
+ "backend/app/channels/feishu_card_interaction.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/routers/console.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/coordination.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/features.py": [
+  "WS02",
+  "WS06",
+  "WS08",
+  "WS10"
+ ],
+ "backend/app/gateway/routers/integrations.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/suggestions.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/app/gateway/routers/input_polish.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/tests/test_voice_input.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/routers/thread_activity.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/tests/test_skill_mutations.py": [
+  "WS02",
+  "WS03",
+  "WS06"
+ ],
+ "backend/tests/test_artifact_archive.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/share_snapshot.py": [
+  "WS02",
+  "WS05"
+ ],
+ "backend/app/gateway/share_fork.py": [
+  "WS02",
+  "WS05"
+ ],
+ "backend/tests/test_skill_export.py": [
+  "WS02",
+  "WS03",
+  "WS08"
+ ],
+ "backend/app/gateway/model_discovery.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/context_usage.py": [
+  "WS02",
+  "WS05"
+ ],
+ "backend/app/gateway/hitl_approval.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/coordination_workers.py": [
+  "WS02"
+ ],
+ "backend/app/gateway/coordinator_agent.py": [
+  "WS02"
+ ],
+ "backend/tests/test_extension_agent_runs.py": [
+  "WS02",
+  "WS03",
+  "WS08"
+ ],
+ "backend/app/gateway/extension_artifacts.py": [
+  "WS02",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/channels.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/tests/test_slack_channel_connections.py": [
+  "WS02",
+  "WS06"
+ ],
+ "backend/tests/test_mcp_agent_auth.py": [
+  "WS02",
+  "WS03",
+  "WS06",
+  "WS08"
+ ],
+ "backend/app/gateway/routers/mcp_user_oauth.py": [
+  "WS02",
+  "WS06",
+  "WS08"
+ ],
+ "backend/app/gateway/routers/mcp_tasks.py": [
+  "WS02",
+  "WS06",
+  "WS08",
+  "WS10"
+ ],
+ "backend/app/gateway/services.py": [
+  "WS02"
+ ],
+ "backend/docs/AUTH_DESIGN.md": [
+  "WS02"
+ ],
+ "backend/docs/THREAD_LIFECYCLE.md": [
+  "WS02",
+  "WS10"
+ ],
+ "extensions_config.example.json": [
+  "WS03",
+  "WS07"
+ ],
+ "backend/app/__init__.py": [
+  "WS03",
+  "WS04",
+  "WS08"
+ ],
+ "tests/skills/skill_loader.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/stack.py": [
+  "WS03"
+ ],
+ "backend/tests/test_extension_injection.py": [
+  "WS03"
+ ],
+ "backend/tests/test_extension_ordering.py": [
+  "WS03"
+ ],
+ "backend/scripts/record_gateway.py": [
+  "WS03",
+  "WS08",
+  "WS11"
+ ],
+ "backend/tests/test_plugin_tools.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/config/extensions_config.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/config/AGENTS.md": [
+  "WS03",
+  "WS07"
+ ],
+ ".pre-commit-config.yaml": [
+  "WS03",
+  "WS05",
+  "WS07",
+  "WS11"
+ ],
+ "backend/tests/test_exa_tools.py": [
+  "WS03",
+  "WS04",
+  "WS05",
+  "WS08",
+  "WS11"
+ ],
+ "backend/tests/test_qq_lifecycle.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_session_pool.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_custom_interceptors.py": [
+  "WS03"
+ ],
+ "backend/tests/test_client.py": [
+  "WS03",
+  "WS05"
+ ],
+ "backend/tests/test_mcp_cache.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/AGENTS.md": [
+  "WS03"
+ ],
+ "backend/tests/test_model_catalog.py": [
+  "WS03",
+  "WS08"
+ ],
+ "skills/AGENTS.md": [
+  "WS03"
+ ],
+ "skills/public/bootstrap/SKILL.md": [
+  "WS03"
+ ],
+ "backend/pyproject.toml": [
+  "WS03",
+  "WS07"
+ ],
+ "backend/AGENTS.md": [
+  "WS03",
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/extensions/AGENTS.md": [
+  "WS03"
+ ],
+ "backend/tests/test_helm_contracts.py": [
+  "WS03",
+  "WS07",
+  "WS08"
+ ],
+ "backend/app/gateway/routers/plugins.py": [
+  "WS03",
+  "WS06",
+  "WS08"
+ ],
+ "backend/tests/test_mcp_cache_tool_assembly.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_auth.py": [
+  "WS03"
+ ],
+ "backend/tests/test_todo_compaction.py": [
+  "WS03"
+ ],
+ "backend/tests/test_completed_run_evidence.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/host_capabilities.py": [
+  "WS03"
+ ],
+ "backend/tests/test_extension_model_invocation.py": [
+  "WS03"
+ ],
+ "backend/packages/extension-api/deerflow_extension_api/placement.py": [
+  "WS03"
+ ],
+ "backend/tests/test_tool_provenance.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/blocking_io/test_sandbox_release.py": [
+  "WS03",
+  "WS04",
+  "WS08"
+ ],
+ "backend/packages/extension-api/deerflow_extension_api/runtime_bridge.py": [
+  "WS03"
+ ],
+ "scripts/wizard/steps/search.py": [
+  "WS03",
+  "WS04",
+  "WS06"
+ ],
+ "backend/tests/test_agents_router_model_settings.py": [
+  "WS03"
+ ],
+ "backend/tests/test_tui_view_state.py": [
+  "WS03",
+  "WS05",
+  "WS08"
+ ],
+ "backend/tests/test_extension_host_access.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/model_access.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/model_schema_worker.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/anchors.py": [
+  "WS03"
+ ],
+ "backend/tests/test_owner_isolation.py": [
+  "WS03"
+ ],
+ "scripts/sync_extension_documentation.py": [
+  "WS03",
+  "WS08",
+  "WS11"
+ ],
+ "scripts/_detector_cli.py": [
+  "WS03",
+  "WS08",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/extensions/notify.py": [
+  "WS03"
+ ],
+ "backend/tests/test_browser_assets.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/tasks/models.py": [
+  "WS03",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/mcp/tasks/runtime.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/tasks/driver.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/tasks/ordinary.py": [
+  "WS03",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/mcp/config_normalization.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_context_headers.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_oauth.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/oauth_store.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/browser_oauth.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_user_scoped_auth.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/user_config.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/personal_network.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/personal_access.py": [
+  "WS03"
+ ],
+ "backend/tests/test_mcp_task_tool_caller.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/user_tools.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/tools/types.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/storage/skill_storage.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/storage/local_skill_storage.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/storage/user_scoped_skill_storage.py": [
+  "WS03"
+ ],
+ "tests/skills/test_skill_creator_frontmatter.py": [
+  "WS03"
+ ],
+ "backend/tests/test_feishu_parser.py": [
+  "WS03"
+ ],
+ "backend/tests/test_skills_validation.py": [
+  "WS03"
+ ],
+ "backend/tests/test_skills_installer.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_skill_projection.py": [
+  "WS03",
+  "WS10"
+ ],
+ "backend/tests/test_skill_permissions.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_skill_describe.py": [
+  "WS03"
+ ],
+ "backend/tests/test_jina_diagnostics.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/slash.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/tests/test_skill_package_paths.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/package_files.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/skillscan/orchestrator.py": [
+  "WS03"
+ ],
+ "backend/app/gateway/run_models.py": [
+  "WS03",
+  "WS08",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/skills/history_lock.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/mutation_lock.py": [
+  "WS03"
+ ],
+ "backend/tests/test_security_scanner.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/skills/security_static_scanner.py": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/extensions/loader.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/tools.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/interceptors.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/mcp/lifecycle.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/types.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/frontmatter.py": [
+  "WS03"
+ ],
+ "backend/tests/test_user_scoped_skill_storage.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/catalog.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/projection.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/browser_assets.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/package_paths.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/cli.py": [
+  "WS03"
+ ],
+ "examples/README.md": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/extensions/__init__.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/skills/mutations/service.py": [
+  "WS03"
+ ],
+ "backend/tests/test_skill_mutation_topology.py": [
+  "WS03"
+ ],
+ "backend/tests/test_make_clean_guard.py": [
+  "WS03"
+ ],
+ "backend/tests/test_skill_sdk_enrollment.py": [
+  "WS03"
+ ],
+ "docs/skill-evolution-host.md": [
+  "WS03",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/config/reload_boundary.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/agents/lead_agent/prompt.py": [
+  "WS03"
+ ],
+ "backend/packages/harness/deerflow/community/browser_automation/__init__.py": [
+  "WS04"
+ ],
+ "backend/tests/test_tui_session.py": [
+  "WS04",
+  "WS08"
+ ],
+ "backend/tests/test_browser_egress.py": [
+  "WS04"
+ ],
+ "docker/provisioner/app.py": [
+  "WS04",
+  "WS06",
+  "WS08",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/community/browserless/tools.py": [
+  "WS04"
+ ],
+ "backend/tests/test_browserless_client.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/community/crawl4ai/tools.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/community/browserless/browserless_client.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/sandbox.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/sandbox_provider.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/middleware.py": [
+  "WS04"
+ ],
+ "backend/tests/test_acquire_serialization.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/env_policy.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/download.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/artifact_snapshot.py": [
+  "WS04",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/sandbox/command_scope.py": [
+  "WS04"
+ ],
+ "backend/tests/test_browser_screenshot_no_overwrite.py": [
+  "WS04"
+ ],
+ "backend/tests/test_sandbox_prewarm.py": [
+  "WS04"
+ ],
+ "backend/tests/test_sandbox_path_patterns.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/read_file_contract.py": [
+  "WS04"
+ ],
+ "backend/tests/test_remote_list_dir.py": [
+  "WS04"
+ ],
+ "backend/tests/test_remote_search.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/file_operation_lock.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/security.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/tools.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/local/local_sandbox_provider.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/local/local_sandbox.py": [
+  "WS04"
+ ],
+ "backend/tests/replay_provider.py": [
+  "WS04",
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/community/aio_sandbox/AGENTS.md": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/community/vefaas_sandbox/provider.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/sandbox/AGENTS.md": [
+  "WS04"
+ ],
+ "docker/AGENTS.md": [
+  "WS04",
+  "WS07",
+  "WS11"
+ ],
+ "docker/docker-compose-dev.yaml": [
+  "WS04",
+  "WS07"
+ ],
+ "docker/dev-entrypoint.sh": [
+  "WS04"
+ ],
+ "backend/extension_test_fixtures/browser_asset_gateway.py": [
+  "WS04"
+ ],
+ "backend/packages/harness/deerflow/community/browser_automation/session.py": [
+  "WS04"
+ ],
+ "backend/tests/test_aio_sandbox.py": [
+  "WS04"
+ ],
+ "backend/tests/test_aio_sandbox_provider.py": [
+  "WS04"
+ ],
+ "backend/tests/test_auth_middleware.py": [
+  "WS04",
+  "WS08"
+ ],
+ "backend/tests/test_sandbox_tools_security.py": [
+  "WS04"
+ ],
+ "README.md": [
+  "WS05"
+ ],
+ "docs/agent-service-topology.md": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/AGENTS.md": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/durable_context_middleware.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/goal_state.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/task_continuity/state.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/summarization_hook.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/task_continuity/archive.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/config/summarization_config.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/manager.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/tools.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/judging.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/backends/deermem/deer_mem.py": [
+  "WS05"
+ ],
+ "backend/app/gateway/config.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/knowledge/contract.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/knowledge/providers.py": [
+  "WS05"
+ ],
+ "backend/tests/test_bench_sandbox_resources.py": [
+  "WS05"
+ ],
+ "backend/tests/test_thread_archive.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/config/task_continuity_config.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/goal.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/projects/context.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/projects/memory.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/projects/documents.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/tests/test_project_summaries.py": [
+  "WS05",
+  "WS08"
+ ],
+ "backend/tests/test_project_trash.py": [
+  "WS05",
+  "WS08",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/config/projects_config.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/artifact_capture_middleware.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/artifact_resolution_middleware.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/tools/artifact_registry.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/storage/contract.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/storage/manager.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/app/gateway/artifact_archive.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/app/gateway/upload_ingestion.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/app/gateway/conversation_reader.py": [
+  "WS05"
+ ],
+ "backend/tests/test_conversation_access.py": [
+  "WS05"
+ ],
+ "backend/app/gateway/history_seed.py": [
+  "WS05"
+ ],
+ "backend/tests/test_persistence_bootstrap.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/checkpoint_history.py": [
+  "WS05"
+ ],
+ "backend/tests/test_checkpoint_patches.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/persistence/thread_meta/model.py": [
+  "WS05"
+ ],
+ "backend/tests/test_agent_store_sql.py": [
+  "WS05",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/agents/task_continuity/AGENTS.md": [
+  "WS05"
+ ],
+ "frontend/src/core/memory/AGENTS.md": [
+  "WS05"
+ ],
+ "backend/scripts/migrate_memory_markdown.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/projects/trash.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/backends/deermem/deermem/config.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/integrations/lark_cli.py": [
+  "WS05",
+  "WS08"
+ ],
+ "backend/tests/test_knowledge_contract.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/backends/deermem/deermem/core/eviction.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/config/memory_config.py": [
+  "WS05"
+ ],
+ "backend/tests/test_projects_config.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/prescreen/contract.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/signals/contract.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/constants.py": [
+  "WS05"
+ ],
+ "backend/tests/test_delta_channel_checkpointers.py": [
+  "WS05"
+ ],
+ "backend/tests/test_blob_store.py": [
+  "WS05"
+ ],
+ "backend/scripts/manual_task_continuity_check.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/scripts/migrate_user_isolation.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/scripts/migrate_agents_to_db.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/scripts/eval_memory_prescreen.py": [
+  "WS05",
+  "WS08",
+  "WS11"
+ ],
+ "backend/scripts/subagent_history_inventory.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/app/subagent_batches/continuation.py": [
+  "WS05",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/persistence/run/producer.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/tui/persistence.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/agents/task_continuity/tools.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/memory/locale.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/persistence/bootstrap.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/persistence/projects/model.py": [
+  "WS05",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/versions/0001_baseline.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/runtime/checkpointer/async_provider.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/client.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/checkpoint_patches.py": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/agents/AGENTS.md": [
+  "WS05"
+ ],
+ "backend/packages/harness/deerflow/storage/AGENTS.md": [
+  "WS05",
+  "WS11"
+ ],
+ "frontend/src/app/github-stars/route.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/api/fetcher.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/setup.ts": [
+  "WS06"
+ ],
+ "frontend/src/components/workspace/chats/use-thread-chat.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/agents/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/projects/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/scheduled-tasks/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/usage/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/trash/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/capabilities/hooks.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/capabilities/static.ts": [
+  "WS06"
+ ],
+ "backend/packages/harness/deerflow/capabilities/builtin.json": [
+  "WS06",
+  "WS08"
+ ],
+ "frontend/src/core/extensions/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/extensions/services.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/extensions/registry.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/shares/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/static-demo.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/blog/index.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/api/static-response.ts": [
+  "WS06"
+ ],
+ "frontend/AGENTS.md": [
+  "WS06"
+ ],
+ "frontend/src/core/clipboard.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/api/api-client.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/config/index.ts": [
+  "WS06"
+ ],
+ "docker/nginx/nginx.conf": [
+  "WS06",
+  "WS07"
+ ],
+ "docker/nginx/nginx.local.conf": [
+  "WS06",
+  "WS07"
+ ],
+ "frontend/src/core/static-mode.ts": [
+  "WS06",
+  "WS08"
+ ],
+ "frontend/src/core/artifacts/utils.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/stream-state.ts": [
+  "WS06"
+ ],
+ "backend/tests/test_goal_worker.py": [
+  "WS06"
+ ],
+ "frontend/src/core/messages/run-duration.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/messages/conversation-outline.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/messages/tool-error.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/tools/utils.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/token-usage.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/extensions/use-mentions.ts": [
+  "WS06"
+ ],
+ "backend/tests/test_feedback.py": [
+  "WS06"
+ ],
+ "backend/tests/test_assistants_compat.py": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/search/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/thread-list-model.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/thread-search-query.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/archive.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/skills/export.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/composer-draft.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/origin.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/activity.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/threads/tool-approvals.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/api/feedback.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/feedback.py": [
+  "WS06"
+ ],
+ "frontend/src/core/artifacts/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/artifacts/loader.ts": [
+  "WS06"
+ ],
+ "frontend/src/lib/utils.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/artifacts/editing.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/artifacts.py": [
+  "WS06",
+  "WS11"
+ ],
+ "frontend/src/core/uploads/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/uploads.py": [
+  "WS06",
+  "WS08",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/agents.py": [
+  "WS06"
+ ],
+ "frontend/src/core/agents/hooks.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/subagents/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/subagents.py": [
+  "WS06",
+  "WS10"
+ ],
+ "frontend/src/core/subagent-batches/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/subagent_batches.py": [
+  "WS06",
+  "WS10"
+ ],
+ "backend/app/gateway/routers/scheduled_tasks.py": [
+  "WS06",
+  "WS08",
+  "WS10"
+ ],
+ "frontend/src/core/background-tasks/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/background-tasks/hooks.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/memory/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/memory.py": [
+  "WS06"
+ ],
+ "frontend/src/core/projects/composer-attach.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/projects/memory.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/projects.py": [
+  "WS06",
+  "WS08",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/project_documents.py": [
+  "WS06",
+  "WS08",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/project_thread_files.py": [
+  "WS06",
+  "WS08",
+  "WS11"
+ ],
+ "backend/app/gateway/routers/trash.py": [
+  "WS06"
+ ],
+ "frontend/src/core/mcp/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/skills/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/skills.py": [
+  "WS06"
+ ],
+ "frontend/src/core/mcp/user-oauth.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/mcp.py": [
+  "WS06",
+  "WS08",
+  "WS10"
+ ],
+ "backend/tests/test_personal_mcp.py": [
+  "WS06",
+  "WS08"
+ ],
+ "frontend/src/core/models/api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/models.py": [
+  "WS06"
+ ],
+ "backend/tests/test_managed_models.py": [
+  "WS06",
+  "WS08"
+ ],
+ "frontend/src/core/channels/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/channels/notification-preferences.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/channels/hooks.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/channels/connect-poll.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/channels/use-binding-code.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/channels/open-connect-url.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/capabilities.py": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/search.py": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/shares.py": [
+  "WS06"
+ ],
+ "frontend/src/core/suggestions/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/tasks/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/input-polish/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/voice-input/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/voice-input/capability.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/voice-input/use-voice-input.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/voice_input.py": [
+  "WS06"
+ ],
+ "frontend/src/core/integrations/lark/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/features/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/knowledge/scope-api.ts": [
+  "WS06"
+ ],
+ "backend/app/gateway/routers/knowledge.py": [
+  "WS06"
+ ],
+ "frontend/src/core/sidecar/api.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/server.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/query-scope.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/permissions.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/admin-users.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/remember-login.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/auth/email.ts": [
+  "WS06"
+ ],
+ "backend/tests/test_user_preferences.py": [
+  "WS06"
+ ],
+ "frontend/src/mdx-components.ts": [
+  "WS06"
+ ],
+ "frontend/src/typings/md.d.ts": [
+  "WS06"
+ ],
+ "frontend/src/core/artifacts/hooks.ts": [
+  "WS06"
+ ],
+ "frontend/src/components/workspace/AGENTS.md": [
+  "WS06"
+ ],
+ "backend/packages/harness/pyproject.toml": [
+  "WS07"
+ ],
+ "backend/packages/extension-api/pyproject.toml": [
+  "WS07"
+ ],
+ "frontend/package.json": [
+  "WS07"
+ ],
+ "frontend/pnpm-lock.yaml": [
+  "WS07"
+ ],
+ "deploy/helm/deer-flow/Chart.yaml": [
+  "WS07"
+ ],
+ "scripts/verify_versions.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/bump_version.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "config.example.yaml": [
+  "WS07",
+  "WS10"
+ ],
+ "docker/docker-compose.yaml": [
+  "WS07"
+ ],
+ "backend/tests/_gateway_shutdown_budget.py": [
+  "WS07"
+ ],
+ "deploy/helm/deer-flow/values.yaml": [
+  "WS07"
+ ],
+ "deploy/helm/deer-flow/values.schema.json": [
+  "WS07"
+ ],
+ "scripts/pnpm.py": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/deploy.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/docker.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/serve.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/AGENTS.md": [
+  "WS07",
+  "WS11"
+ ],
+ ".github/workflows/chart.yaml": [
+  "WS07"
+ ],
+ ".github/workflows/container.yaml": [
+  "WS07"
+ ],
+ "backend/tests/AGENTS.md": [
+  "WS07"
+ ],
+ "backend/tests/test_bundled_extension_ci.py": [
+  "WS07"
+ ],
+ "backend/tests/test_boxd_sandbox_live.py": [
+  "WS07"
+ ],
+ "backend/tests/test_deepseek_search_live.py": [
+  "WS07"
+ ],
+ "backend/tests/test_create_deerflow_agent_live.py": [
+  "WS07"
+ ],
+ "backend/tests/test_compose_contracts.py": [
+  "WS07"
+ ],
+ "backend/tests/test_run_event_stream_contract.py": [
+  "WS07"
+ ],
+ "backend/tests/test_slash_skill_contract.py": [
+  "WS07"
+ ],
+ "backend/tests/test_thread_goal_contract.py": [
+  "WS07"
+ ],
+ "backend/tests/test_api_route_setup_wizard.py": [
+  "WS07"
+ ],
+ "backend/tests/test_openapi_operation_ids.py": [
+  "WS07"
+ ],
+ "backend/tests/test_label_declarations.py": [
+  "WS07"
+ ],
+ "backend/tests/test_agent_guidance_check.py": [
+  "WS07"
+ ],
+ "backend/tests/test_verify_versions_lockfile.py": [
+  "WS07"
+ ],
+ "backend/tests/test_bump_version_lockfile_sync.py": [
+  "WS07"
+ ],
+ "backend/tests/test_config_version.py": [
+  "WS07"
+ ],
+ "contracts/thread_goal_contract.json": [
+  "WS07",
+  "WS08"
+ ],
+ "contracts/thread_origin_contract.json": [
+  "WS07",
+  "WS08"
+ ],
+ "contracts/subagent_status_contract.json": [
+  "WS07",
+  "WS08"
+ ],
+ "contracts/slash_skill_contract.json": [
+  "WS07",
+  "WS08"
+ ],
+ "contracts/scheduled_task_errors_contract.json": [
+  "WS07",
+  "WS08"
+ ],
+ "contracts/scheduled_goal_notes_contract.json": [
+  "WS07",
+  "WS08",
+  "WS10"
+ ],
+ "contracts/knowledge_sources.v1.json": [
+  "WS07"
+ ],
+ "contracts/ui_locales.v1.json": [
+  "WS07",
+  "WS08"
+ ],
+ "scripts/config-upgrade.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/test-config-version.sh": [
+  "WS07",
+  "WS11"
+ ],
+ "scripts/check_config_version.sh": [
+  "WS07"
+ ],
+ ".github/workflows/verify-versions.yml": [
+  "WS07"
+ ],
+ "backend/tests/conftest.py": [
+  "WS07"
+ ],
+ "backend/tests/test_tui_runtime.py": [
+  "WS08",
+  "WS10"
+ ],
+ "backend/tests/test_tui_persistence.py": [
+  "WS08"
+ ],
+ "backend/tests/test_tui_command_registry.py": [
+  "WS08"
+ ],
+ "backend/tests/test_tui_input_history.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/theme.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/__main__.py": [
+  "WS08"
+ ],
+ "docs/superpowers/specs/2026-06-13-deerflow-tui.md": [
+  "WS08"
+ ],
+ "backend/docs/TUI.md": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/authz/rbac.py": [
+  "WS08"
+ ],
+ "backend/tests/test_memory_retrieval_adapter.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/authz/plugin_authz.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/authz/sandbox_authz.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/authz/skill_filter.py": [
+  "WS08"
+ ],
+ "backend/tests/test_authorization_tool_filter.py": [
+  "WS08"
+ ],
+ "backend/tests/test_activation_decisions.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/approvals/reviewer.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/guardrails/typesafe.py": [
+  "WS08"
+ ],
+ "backend/tests/test_openai_decisions.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/oidc.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/pat.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/login_throttle.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/session_cookie.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/user_provisioning.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/local_provider.py": [
+  "WS08"
+ ],
+ "backend/app/gateway/auth/reset_admin.py": [
+  "WS08"
+ ],
+ "docs/plans/2026-07-10-pluggable-authorization-rfc.md": [
+  "WS08"
+ ],
+ "backend/app/scheduler/notification_delivery.py": [
+  "WS08"
+ ],
+ "backend/tests/test_notification_text.py": [
+  "WS08"
+ ],
+ "backend/app/scheduler/guide/failure-isolation.md": [
+  "WS08",
+  "WS10"
+ ],
+ "backend/tests/test_scheduled_task_schedules.py": [
+  "WS08",
+  "WS10"
+ ],
+ "backend/tests/test_stop_rule.py": [
+  "WS08",
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/scheduler/host_notes.py": [
+  "WS08",
+  "WS10"
+ ],
+ "docs/superpowers/plans/2026-07-01-scheduled-tasks-mvp.md": [
+  "WS08"
+ ],
+ "backend/docs/GITHUB_AGENTS.md": [
+  "WS08"
+ ],
+ "backend/app/mcp_tasks/errors.py": [
+  "WS08",
+  "WS10"
+ ],
+ "docs/plans/2026-08-19-mcp-artifact-handle-registry.md": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/mcp_routing_middleware.py": [
+  "WS08"
+ ],
+ "backend/tests/test_user_context.py": [
+  "WS08"
+ ],
+ "backend/tests/test_project_memory.py": [
+  "WS08"
+ ],
+ "backend/tests/test_task_tool_usage_recorder.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/workspace_changes/diff.py": [
+  "WS08"
+ ],
+ "backend/docs/FILE_UPLOAD.md": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/docs/blob-storage.md": [
+  "WS08",
+  "WS11"
+ ],
+ "docs/superpowers/specs/2026-09-12-projects-mvp-phase2-design.md": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/capabilities/business.py": [
+  "WS08"
+ ],
+ "docs/capability-center.md": [
+  "WS08"
+ ],
+ "backend/tests/test_lark_broker.py": [
+  "WS08"
+ ],
+ "docker/docker-compose.cli-auth.yaml": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/models/reasoning.py": [
+  "WS08"
+ ],
+ "backend/tests/test_model_selection.py": [
+  "WS08"
+ ],
+ "backend/tests/test_jina_request_admission.py": [
+  "WS08"
+ ],
+ "backend/tests/test_credential_loader.py": [
+  "WS08"
+ ],
+ "scripts/wizard/providers.py": [
+  "WS08"
+ ],
+ "backend/tests/test_model_factory.py": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/tracing/monocle.py": [
+  "WS08"
+ ],
+ "backend/tests/test_client_langfuse_metadata.py": [
+  "WS08"
+ ],
+ "docs/plans/2026-04-01-langfuse-tracing.md": [
+  "WS08"
+ ],
+ "backend/packages/harness/deerflow/reflection/resolvers.py": [
+  "WS08"
+ ],
+ "scripts/doctor.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/support_bundle.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/setup_wizard.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/configure.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/detect_blocking_io_static.py": [
+  "WS08"
+ ],
+ "scripts/dev_multi_instance.py": [
+  "WS08"
+ ],
+ "scripts/sandbox_memory_profile.py": [
+  "WS08"
+ ],
+ "scripts/load_memory_sample.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/export_claude_code_oauth.py": [
+  "WS08",
+  "WS11"
+ ],
+ "scripts/review_changed_public_skills.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/scripts/run_replay_gateway.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/docs/REPLAY_E2E.md": [
+  "WS08"
+ ],
+ "backend/scripts/eval_typesafe_risk_gate.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/scripts/e2e_safety_termination_demo.py": [
+  "WS08",
+  "WS11"
+ ],
+ "backend/docs/APPLE_CONTAINER.md": [
+  "WS08"
+ ],
+ "backend/docs/AUTH_TEST_DOCKER_GAP.md": [
+  "WS08"
+ ],
+ "frontend/DESIGN.md": [
+  "WS08"
+ ],
+ "frontend/performance-budgets.json": [
+  "WS08"
+ ],
+ "scripts/skill_review_waivers.py": [
+  "WS08",
+  "WS11"
+ ],
+ "docs/skill-usage-ui.md": [
+  "WS08"
+ ],
+ "docs/task-continuity.md": [
+  "WS08"
+ ],
+ "docs/CODE_CHANGE_SUMMARY_BY_FILE.md": [
+  "WS08"
+ ],
+ "docs/ARCHITECTURE.md": [
+  "WS08"
+ ],
+ "backend/app/scheduler/__init__.py": [
+  "WS10"
+ ],
+ "backend/tests/test_token_usage_by_model.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/persistence/scheduled_task_runs/finalization.py": [
+  "WS10"
+ ],
+ "backend/tests/test_mcp_task_ordinary_driver.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/mcp/task_tool_caller.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/config/mcp_tasks_config.py": [
+  "WS10"
+ ],
+ "backend/tests/test_batch_continuation.py": [
+  "WS10"
+ ],
+ "backend/tests/test_batch_dependencies.py": [
+  "WS10"
+ ],
+ "backend/tests/test_batch_acceptance.py": [
+  "WS10"
+ ],
+ "backend/tests/test_acceptance_checks.py": [
+  "WS10"
+ ],
+ "backend/tests/test_aio_bash_capacity.py": [
+  "WS10"
+ ],
+ "backend/tests/test_reload_boundary.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/config/scheduler_config.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/config/subagent_batches_config.py": [
+  "WS10"
+ ],
+ "backend/tests/test_bench_scheduled_tasks.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/persistence/mcp_tasks/model.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/persistence/scheduled_task_runs/sql.py": [
+  "WS10"
+ ],
+ "backend/packages/harness/deerflow/persistence/scheduled_task_events/sql.py": [
+  "WS10"
+ ],
+ "backend/docs/mcp-control-leases.md": [
+  "WS10"
+ ],
+ "backend/docs/BATCH_CONTINUATION.md": [
+  "WS10"
+ ],
+ "backend/docs/CONFIGURATION.md": [
+  "WS10",
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/projects/summaries.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/projects/sql.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/versions/0019_projects.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/versions/0020_threads_meta_project_id.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/versions/0024_project_documents.py": [
+  "WS11"
+ ],
+ "backend/tests/test_migration_0037_project_document_summaries.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/versions/0054_project_memory.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/uploads/manager.py": [
+  "WS11"
+ ],
+ "backend/tests/test_upload_companions.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/uploads/AGENTS.md": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/agents/middlewares/uploads_middleware.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tools/builtins/list_uploaded_files_tool.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/utils/file_conversion.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tools/artifact_handoff.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/config/blob_storage_config.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/storage/backends/local_fs/local_fs_store.py": [
+  "WS11"
+ ],
+ "backend/tests/test_migration_0046_skill_mutations.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/AGENTS.md": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/app.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/runtime.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/session.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/cli.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/command_registry.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/view_state.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/render.py": [
+  "WS11"
+ ],
+ "backend/tests/test_tui_message_format.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/tui/widgets/composer.py": [
+  "WS11"
+ ],
+ "scripts/check.py": [
+  "WS11"
+ ],
+ "scripts/ci_changed_scopes.py": [
+  "WS11"
+ ],
+ "scripts/sync_labels.py": [
+  "WS11"
+ ],
+ "scripts/setup-sandbox.sh": [
+  "WS11"
+ ],
+ "scripts/sandbox-mode.sh": [
+  "WS11"
+ ],
+ "scripts/start-daemon.sh": [
+  "WS11"
+ ],
+ "scripts/wait-for-port.sh": [
+  "WS11"
+ ],
+ "scripts/tool-error-degradation-detection.sh": [
+  "WS11"
+ ],
+ "scripts/scan_changed_blocking_io.py": [
+  "WS11"
+ ],
+ "scripts/dotenv_exports.py": [
+  "WS11"
+ ],
+ "scripts/cleanup-containers.sh": [
+  "WS11"
+ ],
+ "scripts/detect_uv_extras.py": [
+  "WS11"
+ ],
+ "backend/scripts/run_producer_fencing.py": [
+  "WS11"
+ ],
+ "backend/scripts/typesafe_risk_gate_cases.json": [
+  "WS11"
+ ],
+ "backend/scripts/build_fixture_from_jsonl.py": [
+  "WS11"
+ ],
+ "backend/scripts/_autogen_revision.py": [
+  "WS11"
+ ],
+ "backend/tests/test_serve_dotenv.py": [
+  "WS11"
+ ],
+ "backend/tests/monocle/_helpers.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/_env_filters.py": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/migrations/AGENTS.md": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/persistence/AGENTS.md": [
+  "WS11"
+ ],
+ "backend/packages/harness/deerflow/uploads/companions.py": [
+  "WS11"
+ ]
+}

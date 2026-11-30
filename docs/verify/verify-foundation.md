@@ -347,3 +347,53 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - **CP-C2 (đề xuất, chờ session chính):** chạy `pytest tests/test_slice05_p0.py tests/test_slice05_p1.py` **trong worktree `C:/Miro-slice05`** rồi ghi kết quả ĐẠT/CHƯA vào entry mới — tuyệt đối không chạy BE slice05 khi chưa cô lập DB path (blocker hardcode `C:\Miro\var\tasks.db` đã ghi ở mục Runtime map).
 - **CP-C3 (đề xuất):** khi merge slice05 về, kiểm tra xung đột `SettingsPage.tsx` (section mới) + `AiWorkspacePage.tsx` (Conversation-first + fallback) với diff unmock FE-M1→M4 trên `C:/Miro`.
 - Trạng thái bàn giao: **doc updates xong, chưa commit, chưa push** (theo yêu cầu task).
+
+## Inventory nang luc Miro (commit 1b2a7a6) - 2026-11-30
+- Baseline: branch ui/port-prototype-v2 @ 85bc426. Chay 12 subagent song song + cross-domain + verification doc lap.
+- Ket qua: 30 file trong docs/research/miro-capability-inventory/ (15 tong hop + 14 bao cao agents + capabilities.json 133 items). Commit 1b2a7a6, CHUA push.
+- Luu y: cac bao cao la nghien cuu read-only tu source HEAD; khong sua code san pham, khong runtime verification live.
+
+## Master Capability Inventory reconciliation (commit d188970) - 2026-11-30
+- 4 baselines B0/B1/B2/B3; 166 IDs (133 goc + 33 append, dedup, JSON hop le). Checker CONDITIONAL ACCEPT, 5 findings da sua docs-only.
+- Library: B1 7 GET, B2 8 GET + 7 mutation. Agent A1-A6 diff 0. D-01 to-project RUNTIME DEFECT REPORTED. Conversation P0/P1 nhan rieng B3.
+- CHUA push.
+\
+## DeerFlow Atlas research-only (commit c613d5d) - 2026-11-30
+- Snapshot C:\\Miro\\repos\\deer-flow @ 5f513a64; Atlas tai repos/_research/deer-flow (research-only, khong sua code DeerFlow/Miro).
+- 89 capabilities DF-CAP-0001...0089 (unique), 25 WS reports (WS01-WS11, WS13-WS25), crossmap 15 domains Miro, deep-dive scheduler pure part.
+- Runtime round 2: venv doc lap, 197 unit tests PASSED, 4 TEST_VERIFIED. Round 3: langchain/langgraph, ~300+ assertions PASS, 8 TEST_VERIFIED, 2 failures that (followup artifact-retention) + 10 feishu-timeout Windows + 1 flaky teardown.
+- Audit doc lap: 1 MAJOR dao nguoc (reload_boundary.py ton tai that 174 dong), 7 MINOR da sua docs.
+- Commit c613d5d chi add repos/_research/deer-flow (tru _env), khong cuon file Miro do. CHUA push.\
+\
+## DeerFlow Atlas round 4 WS26 (commit e56fe52) - 2026-11-30
+- Root-cause: 2 followup failures = test-fixture bug (ghi sai journal, run_id=uuid4), khong phai product settle logic. Feishu 10 timeouts = test-env Windows (event-loop cham), khong phai product. mcp pin recommendation: harness/pyproject.toml thieu upper-bound (chi langchain-mcp-adapters>=0.2.2 transitive, can mcp>=1.13,<2) - chi ghi, khong sua.
+- Loader/registry suites: T01 340/341 (1 fail thieu langchain-mcp-adapters, T03 rerun 8/8 PASS xac nhan), T02 165 PASS 1 skip. Tong loader/registry 513 PASS.
+- Migration suites T04: 352 PASSED, 58 skipped (PG auto-skip), exit 0, 5m16s. DF-CAP-0049 len TEST_VERIFIED.
+- Tong: 89 caps, 11 TEST_VERIFIED (partial), 0 PARTIAL/UNKNOWN static, 2 failures that da phan tich xong. Commit e56fe52, CHUA push.\
+\
+## DeerFlow adversarial audit (chua push) - 2026-11-30
+- Team B mu (36 TB-xxx, 16 domains) + machine audit (AST 61.342 vs 54.647 claimed, 65.9pct TEST, 4131 files chua WS evidence) + differential (20 MATCH/15 PARTIAL/1 MISSING) + red team 31 findings (3 HIGH, 13 MEDIUM, 6 LOW).
+- Corrections: 6 caps moi 0090-0095 (checkpoint surgery, trace context, Helm, eval, operator replay, RCE-by-config); sua 24->23 skills, 9->8 sandbox, 54.647 breakdown prod ~13k, 226 rows taxonomy note, 2 dup. 95 caps unique: 78 STATIC + 11 TEST + 5 DOC + 1 BLOCKED.
+- Verdict: tin cay CAO cho doi chieu, khong chac chan tuyet doi. CHUA push.\
+\
+## DeerFlow rounds 5-6 (chua push) - 2026-11-30
+- WS27: skills 643 PASS/4 fail env symlink, subsystems A 199 PASS/3 fail thieu redis, B 211 PASS, C 33 PASS; frontend BLOCKED (no node_modules), redis-stream BLOCKED (no redis pkg). Tong moi ~1086 PASS. 11->14 TEST_VERIFIED (0004/0017/0043 moi).
+- WS28: 8/8 subsystem ANSWERED (scope-vs-authz, redis matrix, dedupe, tool priority, plugin-MCP, reflection, goal/journal, sandbox/tools 169KB dinh chinh).
+- WS29 sweep: 1324 PROD files chua body-read (miss that), 2780 non-capability xac nhan; 10 file doc mau -> 10 caps moi 0096-0105. Tong 105 caps unique.
+- Commit research-only, CHUA push.\
+\
+## DeerFlow WS30 full sweep (chua push) - 2026-11-30
+- 7 mui A-G vet toan bo ~1314 PROD files con lai: middlewares 58 + config 70, runtime 40 + extensions 26, memory/models/tools/skills ~77, gateway 61 + persistence/community/misc ~390, FE core 196 + components 287 + app 37, migrations 67 + scripts/wizard.
+- Merge dedup nghiem: raw ~600 IDs -> 18 caps tong hop 0106-0123 (runs-events, runtime-primitives, extension-host/api, memory/models/tools/skills internals, gateway-auth/routers/channels/scheduler/persistence/community/platform rest, FE core/components rest, migrations-scripts). Ton trong 6 COVERED, drop proposals trung.
+- Tong: 123 caps unique (103 STATIC incl 14 TEST partial + 5 DOC + 1 BLOCKED). Commit research-only, CHUA push.\
+\
+## DeerFlow WS31+WS32 (chua push) - 2026-11-30
+- WS31A-D khoan tung ham 18 caps tong hop: 53 de xuat -> 50 caps moi 0124-0173 + 3 supplement (0057/0017/0042). Tong 173 unique: 153 STATIC (15 TEST partial) + 4 DOC + 1 BLOCKED.
+- WS32 round 6: pptx 26 PASS, skills full 807 PASS/4 fail symlink (UNSOLVABLE-ON-WINDOWS, WinError 1314), redis T03 50 PASS + T06 27 PASS (BLOCKED DONG), FE sample 7 cases 0 failures (rstest), 8 deselected = live-Redis filter.
+- Commit research-only, CHUA push.\
+
+
+## DeerFlow closeout 3 tracks (chua push) - 2026-11-30
+- Commit 349c532: Track A coverage (4829 files kiem ke, rebuilt index, count 173 = 150 STATIC + 18 TEST + 4 DOC + 1 BLOCKED, granularity audit) + Track C reuse 173/173 (56 DIRECT/30 EMBEDDED/13 EXT/17 ADAPTER/11 COMPOSITION/4 PKG/24 FE/6 ISOLATED/12 REF_ONLY, import 811/847 OK) + PoC A-E all PASS + security 0095.
+- Track B WS33: ~3330 backend PASS + 4050 FE cases (full rstest, 0 failures); 18 TEST (0006/0010/0011 new); failures phan loai trung thuc (F-PROD-01/F-TEST-01+02/F-ENV-01+02).
+- Verdict: CONDITIONAL ACCEPT 13/14 (PARTIAL: 0116/0108/0141 child inventory). Commit research-only, CHUA push.

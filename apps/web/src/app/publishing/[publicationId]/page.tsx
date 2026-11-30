@@ -1,12 +1,17 @@
 "use client";
-import { useParams } from "next/navigation";
-import { YoucareShell, EmptyState } from "@/components/youcare/YoucareShell";
-export default function PublicationDetailPage() {
-  const p = useParams<{ publicationId: string }>();
-  const id = Array.isArray(p?.publicationId) ? p.publicationId[0] : p?.publicationId;
+
+import React from 'react';
+import { useParams } from 'next/navigation';
+import { AppShell } from '@/components/miro-layout/AppShell';
+import { TactilePublishingPage } from '@/features/tactile-publishing/TactilePublishingPage';
+
+export default function PublicationDetailPageRoute() {
+  const params = useParams<{ publicationId: string }>();
+  const id = Array.isArray(params?.publicationId) ? params.publicationId[0] : params?.publicationId;
+
   return (
-    <YoucareShell title={`Bài ${id ?? "—"}`} subtitle="Đối soát qua Reconcile read-only, không suy đoán trạng thái.">
-      <EmptyState text="Chi tiết publication đọc qua journal BE — dùng Reconcile ở trang Xuất bản để đối soát bài này." />
-    </YoucareShell>
+    <AppShell>
+      <TactilePublishingPage initialTab="reconcile" initialPublicationId={id} />
+    </AppShell>
   );
 }

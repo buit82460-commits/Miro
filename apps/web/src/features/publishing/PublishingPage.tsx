@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   approveThreads,
   createPublication,
@@ -20,15 +20,24 @@ import {
 export function PublishingPage() {
   const [assetPath, setAssetPath] = useState("");
   const [projectId, setProjectId] = useState("");
-  const [requestId, setRequestId] = useState(`req-${Date.now()}`);
+  // Idempotency key ổn định: 1 uuid mỗi mount (useRef), không regen theo Date.now() mỗi render.
+  const idemRef = useRef<string | null>(null);
+  if (idemRef.current === null) {
+    idemRef.current =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `idem-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+  }
+  const idem = idemRef.current as string;
+  const [requestId, setRequestId] = useState(`req-${idem}`);
   const [revision, setRevision] = useState(0);
   const [contentHash, setContentHash] = useState("");
   const [text, setText] = useState("");
   const [owner, setOwner] = useState("");
   const [shortcode, setShortcode] = useState("");
   const [approval, setApproval] = useState<ThreadsApproval | null>(null);
-  const [publicationId, setPublicationId] = useState(`pub-${Date.now()}`);
-  const [attemptId, setAttemptId] = useState(`att-${Date.now()}`);
+  const [publicationId, setPublicationId] = useState(`pub-${idem}`);
+  const [attemptId, setAttemptId] = useState(`att-${idem}`);
   const [renderId, setRenderId] = useState("");
   const [msg, setMsg] = useState("");
   const [msgKind, setMsgKind] = useState<"info" | "error">("info");

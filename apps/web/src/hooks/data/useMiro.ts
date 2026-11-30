@@ -3,7 +3,9 @@ import { QUERY_KEYS } from "@/lib/api/query-keys";
 import {
   EditorService,
   LibraryService,
+  MediaIntelService,
   PublishService,
+  ResearchService,
   TasksService,
 } from "@/lib/services/miro.service";
 
@@ -63,6 +65,44 @@ export const useStopTask = () => {
 // ---- Khu vực Thư viện ----
 export const useLibrary = () =>
   useQuery({ queryKey: QUERY_KEYS.libraryList(), queryFn: () => LibraryService.list() });
+
+// FE-INT-D: trace asset<->render<->post that tu BE threads store.
+// BE 404/500 = id chua co / khong hop le -> FE hien empty state trung thuc.
+export const useLibraryTrace = (publicationId?: string, renderId?: string) =>
+  useQuery({
+    queryKey: QUERY_KEYS.libraryTrace(publicationId ?? "", renderId ?? ""),
+    queryFn: () => LibraryService.traceHistory(publicationId!, renderId!),
+    enabled: !!publicationId && !!renderId,
+  });
+
+// ---- Khu vực Nghiên cứu: operations BE thật (POST /research/*) ----
+export const useResearchSearch = () => useMutation({ mutationFn: (args: { query: string; limit?: number }) =>
+  ResearchService.search(args.query, args.limit ?? 10) });
+export const useResearchRead = () => useMutation({ mutationFn: (url: string) =>
+  ResearchService.read(url) });
+export const useResearchChannel = () => useMutation({ mutationFn: (args: { channelUrl: string; maxVideos?: number }) =>
+  ResearchService.channel(args.channelUrl, args.maxVideos ?? 10) });
+export const useResearchVideo = () => useMutation({ mutationFn: (args: { url: string; includeFrames?: boolean }) =>
+  ResearchService.video(args.url, args.includeFrames ?? false) });
+export const useResearchCompare = () => useMutation({ mutationFn: (args: { urlA: string; urlB: string; includeFrames?: boolean }) =>
+  ResearchService.compare(args.urlA, args.urlB, args.includeFrames ?? false) });
+export const useResearchToProject = () => useMutation({ mutationFn: ResearchService.toProject });
+
+// ---- Khu vực Media Intelligence: phân tích video thật qua BE ----
+export const useMediaIntelAnalysis = () => useMutation({ mutationFn: (args: { url: string; includeFrames?: boolean }) =>
+  MediaIntelService.analyzeVideo(args.url, args.includeFrames ?? true) });
+export const useStudioProjectProbe = (videoId?: string) =>
+  useQuery({
+    queryKey: QUERY_KEYS.projectDetail(videoId ?? ""),
+    queryFn: () => MediaIntelService.studioProject(videoId!),
+    enabled: !!videoId,
+  });
+export const useStudioMediaProbe = (videoId?: string) =>
+  useQuery({
+    queryKey: [...QUERY_KEYS.mediaIntel, "studio-media", videoId ?? ""] as const,
+    queryFn: () => MediaIntelService.studioMedia(videoId!),
+    enabled: !!videoId,
+  });
 
 // ---- Khu vực Xuất bản: batch video×platform×account, receipt/đối soát ----
 export const usePublishBatches = () =>

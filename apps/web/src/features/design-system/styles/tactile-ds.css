@@ -1,0 +1,370 @@
+/* ============================================================================
+   MIRO DESIGN SYSTEM & VISUAL FOUNDATION LAB — TACTILE INTELLIGENT WORKSPACE
+   Scoped exclusively to .miro-ds-root to preserve 100% isolation from existing routes.
+   ============================================================================ */
+
+.miro-ds-root {
+  /* --------------------------------------------------------------------------
+     1. PRIMITIVE & FOUNDATION TOKENS (Warm Paper & Ink)
+     -------------------------------------------------------------------------- */
+  --ds-paper-canvas: #F1ECE0;
+  --ds-paper-sidebar: #F2EDE1;
+  --ds-paper-inset: #E8DFCE;
+  --ds-paper-tray: #E4D8C1;
+  --ds-paper-tray-header: #DECFA9;
+  --ds-surface-cream: #FAF5EC;
+  --ds-surface-clean: #FEFDFA;
+  --ds-surface-hover: #F5EFE3;
+
+  /* Ink & Typography Colors */
+  --ds-ink-primary: #1D1C27;
+  --ds-ink-secondary: #4E4A40;
+  --ds-ink-muted: #7C7465;
+  --ds-ink-subtle: #9E9585;
+  --ds-ink-on-dark: #FEFDFA;
+
+  /* Warm Bronze / Earthy Accent (AIO English signature secondary action) */
+  --ds-bronze-base: #8B713E;
+  --ds-bronze-dark: #6E582C;
+  --ds-bronze-light: #EFE6D1;
+  --ds-bronze-border: #AD9056;
+  --ds-bronze-lip: #584621;
+
+  /* Borders & Hairlines */
+  --ds-border-hairline: #DED6C6;
+  --ds-border-standard: #CFC4B0;
+  --ds-border-strong: #B5A58B;
+  --ds-border-ink: #1D1C27;
+
+  /* Radii System */
+  --ds-radius-xs: 6px;
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 18px;
+  --ds-radius-xl: 24px;
+  --ds-radius-2xl: 28px;
+  --ds-radius-full: 9999px;
+
+  /* Tactile Depth & Physical Lip System */
+  --ds-lip-depth: 3px;
+  --ds-shadow-flat: none;
+  --ds-shadow-inset: inset 0 1px 3px rgba(60, 48, 28, 0.08);
+  --ds-shadow-raised: 0 2px 6px rgba(45, 36, 20, 0.06), 0 1px 2px rgba(45, 36, 20, 0.04);
+  --ds-shadow-tactile-neutral: 0 var(--ds-lip-depth) 0 #C7B99E, 0 4px 10px rgba(45, 36, 20, 0.07);
+  --ds-shadow-tactile-bronze: 0 var(--ds-lip-depth) 0 #6B5529, 0 4px 10px rgba(45, 36, 20, 0.1);
+  --ds-shadow-tactile-ink: 0 var(--ds-lip-depth) 0 #0B0A10, 0 4px 10px rgba(15, 14, 22, 0.16);
+  --ds-shadow-modal: 0 4px 0 #C7B99E, 0 24px 48px -12px rgba(29, 28, 39, 0.25);
+
+  /* Typography Families (Dynamically switchable in Lab 02) */
+  --ds-font-display: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Lexend', system-ui, sans-serif;
+  --ds-font-ui: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ds-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ds-font-scale: 1;
+  --ds-line-height-body: 1.55;
+  --ds-letter-spacing-heading: -0.025em;
+
+  /* Texture Control Tokens */
+  --ds-texture-opacity: 0.35;
+  --ds-grid-size: 20px;
+  --ds-dot-size: 16px;
+  --ds-washi-visible: 1;
+
+  /* --------------------------------------------------------------------------
+     2. MODULE COLOR IDENTITY RAMPS (8 Roles per Module Family)
+     -------------------------------------------------------------------------- */
+  /* Powder Blue — Browser Automation / Typing / Navigation */
+  --mod-blue-subtle: #EDF4FA;
+  --mod-blue-surface: #D6E7F5;
+  --mod-blue-selected: #B2D3EE;
+  --mod-blue-accent: #3C7FB8;
+  --mod-blue-border: #82B1D8;
+  --mod-blue-lip: #699BC6;
+  --mod-blue-ink: #1B3F60;
+  --mod-blue-motif: #B8D5EC;
+
+  /* Lavender — AI Workspace / Reasoning / Knowledge */
+  --mod-lavender-subtle: #F4F0FA;
+  --mod-lavender-surface: #E2D8F3;
+  --mod-lavender-selected: #CBB9EC;
+  --mod-lavender-accent: #6E4CB0;
+  --mod-lavender-border: #9E85D1;
+  --mod-lavender-lip: #8568C0;
+  --mod-lavender-ink: #2E1D52;
+  --mod-lavender-motif: #C9B8E8;
+
+  /* Apricot — Workflow / Tasks / Orchestration */
+  --mod-apricot-subtle: #FDF3EC;
+  --mod-apricot-surface: #F7DEC9;
+  --mod-apricot-selected: #F1C5A2;
+  --mod-apricot-accent: #C86728;
+  --mod-apricot-border: #DF9B6C;
+  --mod-apricot-lip: #C8804F;
+  --mod-apricot-ink: #5A2B0E;
+  --mod-apricot-motif: #EBC19F;
+
+  /* Warm Sand — Research / Corpus / Reference */
+  --mod-sand-subtle: #FAF5E8;
+  --mod-sand-surface: #EDE1C5;
+  --mod-sand-selected: #DFCCA2;
+  --mod-sand-accent: #8F6F2E;
+  --mod-sand-border: #C2AA78;
+  --mod-sand-lip: #AA8F5A;
+  --mod-sand-ink: #473614;
+  --mod-sand-motif: #D8C59B;
+
+  /* Soft Mint — Capability / Runtime / Verification */
+  --mod-mint-subtle: #EEF7F1;
+  --mod-mint-surface: #D2E9DA;
+  --mod-mint-selected: #B2DABF;
+  --mod-mint-accent: #2E7D4F;
+  --mod-mint-border: #7AB893;
+  --mod-mint-lip: #5D9E77;
+  --mod-mint-ink: #164228;
+  --mod-mint-motif: #B5D9C2;
+
+  /* Dusty Pink — Media Studio / Video / Creative */
+  --mod-pink-subtle: #FCF0F4;
+  --mod-pink-surface: #F4D5DF;
+  --mod-pink-selected: #EAB6C7;
+  --mod-pink-accent: #B8436B;
+  --mod-pink-border: #D686A1;
+  --mod-pink-lip: #BF6B88;
+  --mod-pink-ink: #571A30;
+  --mod-pink-motif: #E6B5C6;
+
+  /* --------------------------------------------------------------------------
+     3. SEMANTIC TOKENS (Strictly decoupled from Module Identity)
+     -------------------------------------------------------------------------- */
+  --sem-success-bg: #E3F3E8;
+  --sem-success-fg: #185C37;
+  --sem-success-border: #8EC9A3;
+
+  --sem-info-bg: #E4EFFA;
+  --sem-info-fg: #1E4E79;
+  --sem-info-border: #90B8DF;
+
+  --sem-warning-bg: #FCF0D8;
+  --sem-warning-fg: #7A4B0A;
+  --sem-warning-border: #E2B86B;
+
+  --sem-error-bg: #FCE6E6;
+  --sem-error-fg: #8A1C1C;
+  --sem-error-border: #E09494;
+
+  --sem-neutral-bg: #EAE4D7;
+  --sem-neutral-fg: #4A453B;
+  --sem-neutral-border: #C7BDA9;
+
+  --sem-blocked-bg: #F3E5E8;
+  --sem-blocked-fg: #6E2334;
+  --sem-blocked-border: #CFA0AC;
+
+  --sem-unknown-bg: #EFECE6;
+  --sem-unknown-fg: #5C5549;
+  --sem-unknown-border: #B8AFA0;
+
+  --sem-approval-bg: #F7ECD5;
+  --sem-approval-fg: #6B4D12;
+  --sem-approval-border: #D4B26A;
+
+  background-color: var(--ds-paper-canvas);
+  color: var(--ds-ink-primary);
+  font-family: var(--ds-font-ui);
+  line-height: var(--ds-line-height-body);
+  color-scheme: light;
+}
+
+/* ============================================================================
+   COMPOSED ART DIRECTION VARIANTS (Lab 05 / Global Switcher)
+   ============================================================================ */
+.miro-ds-root[data-art-variant="tactile"] {
+  --ds-lip-depth: 3px;
+  --ds-texture-opacity: 0.42;
+  --ds-washi-visible: 1;
+}
+
+.miro-ds-root[data-art-variant="editorial"] {
+  --ds-lip-depth: 2px;
+  --ds-texture-opacity: 0.22;
+  --ds-washi-visible: 0.6;
+  --ds-letter-spacing-heading: -0.035em;
+}
+
+.miro-ds-root[data-art-variant="refined"] {
+  --ds-lip-depth: 1.5px;
+  --ds-texture-opacity: 0.14;
+  --ds-washi-visible: 0;
+}
+
+/* ============================================================================
+   SURFACE & DEPTH CLASSES (Tactile Physicality)
+   ============================================================================ */
+
+/* Raised Tactile Card with bottom physical lip */
+.ds-tactile-card {
+  background-color: var(--ds-surface-clean);
+  border: 1.5px solid var(--ds-border-standard);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: 0 var(--ds-lip-depth) 0 #C9BBA0, 0 4px 10px rgba(45, 36, 20, 0.05);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms ease;
+}
+
+.ds-tactile-card-interactive:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 calc(var(--ds-lip-depth) + 1.5px) 0 #BCA988, 0 8px 18px rgba(45, 36, 20, 0.09);
+}
+
+.ds-tactile-card-interactive:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #BCA988, 0 2px 4px rgba(45, 36, 20, 0.05);
+}
+
+/* Cream Featured Card (like AIO English "Bộ từ vựng của bạn") */
+.ds-tactile-card-featured {
+  background-color: #EFE5D0;
+  border: 1.5px solid var(--ds-bronze-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: 0 var(--ds-lip-depth) 0 var(--ds-bronze-base), 0 6px 14px rgba(110, 88, 44, 0.12);
+}
+
+/* Section Tray Container (like AIO English "Kế hoạch hôm nay" & "Bộ từ vựng đề xuất") */
+.ds-section-tray {
+  background-color: var(--ds-paper-tray);
+  border: 1.5px solid #D1C2A5;
+  border-radius: var(--ds-radius-xl);
+  box-shadow: 0 var(--ds-lip-depth) 0 #C2B08E, inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  position: relative;
+}
+
+/* Inset Paper Surface */
+.ds-inset-paper {
+  background-color: var(--ds-paper-inset);
+  border: 1px solid var(--ds-border-standard);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-inset);
+}
+
+/* Tactile Pill Button (White surface + dark bronze lip, like "+ Tạo từ vựng" / "Luyện tập") */
+.ds-btn-tactile {
+  background-color: var(--ds-surface-clean);
+  color: var(--ds-ink-primary);
+  border: 1.5px solid var(--ds-bronze-base);
+  box-shadow: 0 2.5px 0 var(--ds-bronze-base);
+  transition: transform 100ms ease, box-shadow 100ms ease, background-color 100ms ease;
+}
+.ds-btn-tactile:hover:not(:disabled) {
+  background-color: var(--ds-surface-cream);
+  transform: translateY(-1px);
+  box-shadow: 0 3.5px 0 var(--ds-bronze-base);
+}
+.ds-btn-tactile:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 var(--ds-bronze-base);
+}
+
+/* Primary Ink Tactile Button (Dark charcoal pill + deep lip) */
+.ds-btn-ink {
+  background-color: var(--ds-ink-primary);
+  color: var(--ds-ink-on-dark);
+  border: 1.5px solid #0B0A10;
+  box-shadow: 0 2.5px 0 #0B0A10;
+  transition: transform 100ms ease, box-shadow 100ms ease, opacity 100ms ease;
+}
+.ds-btn-ink:hover:not(:disabled) {
+  background-color: #2C2A3A;
+  transform: translateY(-1px);
+  box-shadow: 0 3.5px 0 #0B0A10;
+}
+.ds-btn-ink:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 #0B0A10;
+}
+
+/* Warm Bronze Solid Pill (like "Tiếp theo" / "Chương 1" / "Bộ từ của bản thân") */
+.ds-btn-bronze {
+  background-color: var(--ds-bronze-dark);
+  color: #FEFDFA;
+  border: 1.5px solid var(--ds-bronze-lip);
+  box-shadow: 0 2.5px 0 var(--ds-bronze-lip);
+  transition: transform 100ms ease, box-shadow 100ms ease, background-color 100ms ease;
+}
+.ds-btn-bronze:hover:not(:disabled) {
+  background-color: #7E6534;
+  transform: translateY(-1px);
+  box-shadow: 0 3.5px 0 var(--ds-bronze-lip);
+}
+.ds-btn-bronze:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 var(--ds-bronze-lip);
+}
+
+/* ============================================================================
+   TEXTURE REGISTRY (Controlled CSS Patterns)
+   ============================================================================ */
+
+/* 1. Graph Paper Grid (AIO English Roadmap & Spaced Repetition Container) */
+.ds-texture-graph {
+  background-image:
+    linear-gradient(to right, rgba(166, 148, 118, calc(var(--ds-texture-opacity) * 0.45)) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(166, 148, 118, calc(var(--ds-texture-opacity) * 0.45)) 1px, transparent 1px);
+  background-size: var(--ds-grid-size) var(--ds-grid-size);
+}
+
+/* 2. Dotted Card Matrix (AIO English Top Module Cards) */
+.ds-texture-dots {
+  background-image: radial-gradient(rgba(29, 28, 39, calc(var(--ds-texture-opacity) * 0.32)) 1.15px, transparent 1.15px);
+  background-size: 12px 12px;
+}
+
+/* 3. Subtle Paper Grain Overlay */
+.ds-texture-grain {
+  background-image:
+    radial-gradient(rgba(139, 113, 62, calc(var(--ds-texture-opacity) * 0.16)) 1px, transparent 0),
+    radial-gradient(rgba(29, 28, 39, calc(var(--ds-texture-opacity) * 0.08)) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* 4. Hatch / Fiber Notebook Lines */
+.ds-texture-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(155, 128, 67, calc(var(--ds-texture-opacity) * 0.15)),
+    rgba(155, 128, 67, calc(var(--ds-texture-opacity) * 0.15)) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+}
+
+/* 5. Washi Tape Strip (Top of Module Cards & Section Trays) */
+.ds-washi-tape {
+  opacity: var(--ds-washi-visible);
+  height: 11px;
+  width: 58px;
+  border-radius: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.38) 0px,
+    rgba(255, 255, 255, 0.38) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  box-shadow: 0 1px 2px rgba(29, 28, 39, 0.08);
+  pointer-events: none;
+}
+
+/* Custom Scrollbar for Tactile Workspace */
+.miro-ds-root ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.miro-ds-root ::-webkit-scrollbar-track {
+  background: rgba(216, 203, 180, 0.3);
+}
+.miro-ds-root ::-webkit-scrollbar-thumb {
+  background: #C4B497;
+  border-radius: 9999px;
+}
+.miro-ds-root ::-webkit-scrollbar-thumb:hover {
+  background: #9E8B6B;
+}

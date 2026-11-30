@@ -7,8 +7,13 @@ import { fail, ok } from "@/lib/fixtures/store";
 const PLATFORMS = ["threads", "facebook", "tiktok", "youtube", "instagram"];
 
 // BE thật: POST /threads/publish, dry-run mặc định (allow_post=false, không post thật).
-// Override qua env MIRO_BE_BASE; default theo docs/runtime-deps.md (BE 8770).
-const BE_BASE = process.env.MIRO_BE_BASE ?? "http://localhost:8770";
+// C9: base-url server-side duy nhất http://127.0.0.1:8770; override qua env
+// NEXT_PUBLIC_API_BASE (fallback MIRO_BE_BASE).
+const BE_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE ??
+  process.env.MIRO_BE_BASE ??
+  "http://127.0.0.1:8770"
+);
 
 export async function GET() {
   // BE không expose GET list batches — trả rỗng trung thực, không seed mẫu.
