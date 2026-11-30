@@ -68,7 +68,7 @@ Publishable `deerflow-harness` (`deerflow.*`, không import `app.*` — `test_ha
 
 ## 14. File coverage
 
-DISCOVERED 4829 → INDEXED 3198 → READ ~698 (+ sâu wave 2/3) → xem `15-COVERAGE/COVERAGE-REPORT.md` §2–§4 + `evidence-files.json`. Mạnh (≥50%): gateway/routers, channels, interaction/tui, workspace/*, background/*, sandbox core, mcp, contracts. Còn mở cho wave tiếp theo (không thuộc tồn đọng verdict): sandbox `tools.py` 3500L body tool, frontend body từng component, tracing/reflection body, Helm body sâu.
+DISCOVERED 4829 → INDEXED 3198 → READ ~698 (+ sâu wave 2/3) → xem `15-COVERAGE/COVERAGE-REPORT.md` §2–§4 + `evidence-files.json`. Mạnh (≥50%): gateway/routers, channels, interaction/tui, workspace/*, background/*, sandbox core, mcp, contracts. Còn mở cho wave tiếp theo (không thuộc tồn đọng verdict): sandbox `sandbox/tools.py` ~169.5KB/3863L body tool (đính chính WS28 — không phải `tools/tools.py`), frontend body từng component, tracing/reflection body, Helm body sâu.
 
 ## 15. Symbol coverage
 

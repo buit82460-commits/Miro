@@ -17,7 +17,7 @@
 | `extensions/` | 23 | loader + registry + manager (~50KB) + isolation + plugin_tools |
 | `models/` | 19 | factory ~43KB + 8 provider adapter + selection + admission |
 | `skills/` | 51 (gồm skillscan/, review/, storage/, mutations/) | catalog + projection (~41KB) + installer + scanners |
-| `sandbox/` (+ local/) | 26 | provider ABC + tools (~173KB) + lease + middleware |
+| `sandbox/` (+ local/) | 26 | provider ABC + sandbox/tools.py (~169.5KB/3863L, đính chính WS28) + lease + middleware |
 | `mcp/` (+ tasks/) | 25 | cache (~70KB) + tools (~75KB) + session_pool + oauth |
 | `runtime/` | 63 (gồm journal ~97KB, goal ~47KB) | runs/, store/, events/, stream_bridge/, checkpointer/ |
 | `subagents/` | 22 (executor ~144KB, acceptance ~120KB) | batch_service + registry + checkpoints |

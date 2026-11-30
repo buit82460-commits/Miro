@@ -234,12 +234,12 @@
 - Verdict: CONFIRMED — adapter list có, interaction matrix thiếu.
 - Correction: thêm DF-CAP "channel identity/dedupe/workspace-scoping matrix".
 
-### ADV-052 🟡 Sandbox: `tools.py` ~173KB + middleware/lease/prewarm — body tool chưa đọc
+### ADV-052 🟡 Sandbox: `sandbox/tools.py` ~169.5KB/3863L (đính chính WS28: không phải `tools/tools.py` 18.5KB/386L) + middleware/lease/prewarm — body tool chưa đọc
 - Claim cũ: DF-CAP-0051…0056 (WS13) STATIC_TRACED sandbox.
-- Quan sát độc lập: chính COVERAGE-REPORT §4 mục 3 thừa nhận "`tools.py` 3500+ dòng body tool thuộc WS04 vẫn mở",
+- Quan sát độc lập: chính COVERAGE-REPORT §4 mục 3 thừa nhận "`sandbox/tools.py` ~169.5KB/3863 dòng body tool thuộc WS04 vẫn mở",
   "e2b/boxd/boxlite/tenki/opensandbox/vefaas từng dòng" chưa vét; network_proxy sidecar image
   `ghcr.io/bytedance/deer-flow-sandbox-network-proxy` + SSRF/egress guards mới nêu tên.
-- Evidence: `backend/packages/harness/deerflow/sandbox/tools.py` (~173KB); COVERAGE-REPORT §4 mục 3 (tự nhận mở).
+- Evidence: `backend/packages/harness/deerflow/sandbox/tools.py` (~169.5KB/3863L, đính chính WS28); COVERAGE-REPORT §4 mục 3 (tự nhận mở).
 - Verdict: CONFIRMED (Atlas tự nhận — nhưng mức STATIC_TRACED gây hiểu lầm đã xong).
 - Correction: hạ DF-CAP-0056 xuống PARTIAL hoặc tách CAP "sandbox tools.py body" riêng, trạng thái OPEN.
 
@@ -402,7 +402,7 @@
 | ADV-042 | Dependency | 🟡 | Redis multi-URL fallback matrix | CONFIRMED |
 | ADV-050 | Granularity | 🟡 | Memory scope-vs-authz distinction | CONFIRMED |
 | ADV-051 | Granularity | 🟡 | Channel identity/dedupe matrix | CONFIRMED |
-| ADV-052 | Granularity | 🟡 | sandbox/tools.py 173KB body mở (Atlas tự nhận) | CONFIRMED |
+| ADV-052 | Granularity | 🟡 | sandbox/tools.py ~169.5KB/3863L body mở (đính chính WS28; Atlas tự nhận) | CONFIRMED |
 | ADV-060 | Runtime | 🔴 | 0 RUNTIME/E2E full, behavior claims chưa proof | CONFIRMED |
 | ADV-061 | Runtime | 🟡 | "11 TEST_VERIFIED" là partial hẹp | CONFIRMED |
 | ADV-070 | Security | 🔴 | (gộp ADV-030, phía guard) RCE-by-config | CONFIRMED HIGH |

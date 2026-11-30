@@ -51,7 +51,7 @@ Cross-cutting: authN/OIDC/PAT + RBAC/authz + guardrails/TypeSafe + HITL approval
 
 - Mạnh (đã đọc body + wiring hai đầu, CALL_VERIFIED/STATIC_TRACED chắc): gateway routers/SSE/idempotency, channel registry/manager/bus, extension loader/registry/compose, MCP tool wrapping/interceptors, guardrails/HITL config, scheduler ledger/finalization, MCP task leases, batch leases, projects/uploads pipeline, TUI app/runtime/session, frontend chat stream + 35 REST maps.
 - Wave 2 phủ mới (WS13–WS17, STATIC_TRACED): sandbox local/AIO lifecycle+exec+backend+lease/middleware/prewarm + 6 providers pool; trust-plane body (typesafe/decisions/guardrails-gate/HITL-body/PII/oauth-deploy); models adapters+factory+selection + managed catalog 14 presets + credentials single-owner + community search/fetch/knowledge matrix + wizard 27; frontend 253 tsx phân loại + composer/flows; skills 23 packages + wiring/mutation-0046 + checkpointer + config v68.
-- Trung bình còn lại (PARTIAL — body chưa vét hết): `sandbox/tools.py` body tool, e2b/boxd/boxlite/tenki/opensandbox/vefaas từng dòng, config sau L2316, repositories còn lại, body từng search/fetch provider + adapter patch, body từng component.
+- Trung bình còn lại (PARTIAL — body chưa vét hết): `sandbox/tools.py` body tool (~169.5KB/3863L — đính chính WS28, không phải `tools/tools.py`), e2b/boxd/boxlite/tenki/opensandbox/vefaas từng dòng, config sau L2316, repositories còn lại, body từng search/fetch provider + adapter patch, body từng component.
 - Yếu/UNKNOWN CÒN LẠI (chưa WS nào chạm): `channels/github-app` 1/8, extension host/contract còn lại, Lark broker flows, tracing/reflection wiring, Helm/provisioner/network-proxy, `tests` đối chiếu test↔source theo file.
 
 ## 6. Limitations lớn

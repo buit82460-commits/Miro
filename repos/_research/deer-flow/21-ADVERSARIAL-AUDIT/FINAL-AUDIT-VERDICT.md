@@ -31,7 +31,7 @@
 
 ## 4. Subsystem chưa đủ sâu (ghi nhận, chưa fix — cần body work)
 
-Memory scope-vs-authz, Redis fallback matrix, channel dedupe matrix, tool 6-nguồn priority, plugin-vs-MCP boundary, reflection/resolve_class hub, goal/journal body, `tools.py` 173KB.
+Memory scope-vs-authz, Redis fallback matrix, channel dedupe matrix, tool 6-nguồn priority, plugin-vs-MCP boundary, reflection/resolve_class hub, goal/journal body, `sandbox/tools.py` ~169.5KB/3863L (đính chính WS28 — không phải `tools/tools.py`).
 
 ## 5. Coverage trước → sau audit
 
