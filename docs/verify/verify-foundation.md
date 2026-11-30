@@ -352,3 +352,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - Baseline: branch ui/port-prototype-v2 @ 85bc426. Chay 12 subagent song song + cross-domain + verification doc lap.
 - Ket qua: 30 file trong docs/research/miro-capability-inventory/ (15 tong hop + 14 bao cao agents + capabilities.json 133 items). Commit 1b2a7a6, CHUA push.
 - Luu y: cac bao cao la nghien cuu read-only tu source HEAD; khong sua code san pham, khong runtime verification live.
+
+## Master Capability Inventory reconciliation (commit d188970) - 2026-11-30
+- 4 baselines B0/B1/B2/B3; 166 IDs (133 goc + 33 append, dedup, JSON hop le). Checker CONDITIONAL ACCEPT, 5 findings da sua docs-only.
+- Library: B1 7 GET, B2 8 GET + 7 mutation. Agent A1-A6 diff 0. D-01 to-project RUNTIME DEFECT REPORTED. Conversation P0/P1 nhan rieng B3.
+- CHUA push.
