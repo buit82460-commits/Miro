@@ -113,6 +113,14 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTabId>('strategy');
+  // F-TAB-01: sync inspector tab từ URL sau mount (tránh hydration mismatch) +
+  // ghi lại URL khi đổi tab để reload/deep-link giữ đúng.
+  const INSPECTOR_TABS: InspectorTabId[] = ['plan', 'strategy', 'context', 'resources', 'artifacts', 'evidence'];
+  React.useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('inspector') as InspectorTabId | null;
+    if (t && INSPECTOR_TABS.includes(t)) setInspectorTab(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Resizable navigation (240–280px) & inspector (320–380px)
   const [navWidth, setNavWidth] = useState(264);
@@ -1200,7 +1208,12 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setInspectorTab(tab.id)}
+                      onClick={() => {
+                        setInspectorTab(tab.id);
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('inspector', tab.id);
+                        window.history.replaceState(null, '', url.toString());
+                      }}
                       className={`px-2 py-1.5 rounded-lg text-[11.5px] font-extrabold transition-all cursor-pointer ${
                         inspectorTab === tab.id
                           ? 'bg-[var(--ds-ink-primary)] text-[var(--ds-surface-clean)] shadow-2xs'
