@@ -1069,8 +1069,44 @@ class TaskService:
 
     def restart(self, task_id: str) -> dict:
         record = self.get(task_id)
-        if record["status"] in (TaskStatus.STOPPED, TaskStatus.COMPLETED, TaskStatus.AWAITING_REVIEW):
+        if record["status"] in (TaskStatus.COMPLETED, TaskStatus.AWAITING_REVIEW):
             return record
+        if record["status"] == TaskStatus.STOPPED:
+            # G-RESTART-01: STOPPED + sach -> tao run moi that (khong silent no-op).
+            # Dieu kien sach: khong pending_mutation (khong replay mutation
+            # chua ro), chu cu da chet (wait_stop/ack da xac minh).
+            if record.get("pending_mutation"):
+                record["status"] = TaskStatus.NEEDS_ATTENTION
+                record["error"] = {"code": "REMOTE_RESULT_UNKNOWN",
+                                   "message": "A mutation has an unknown result; reconcile before resuming."}
+                self._save(record)
+                self._emit(record, "task_restarted", {"status": record["status"]})
+                return self.get(task_id)
+            owner = record.get("worker_owner")
+            if owner and _owner_alive(owner):
+                record["status"] = TaskStatus.NEEDS_ATTENTION
+                record["error"] = {"code": "OWNERSHIP_UNKNOWN",
+                                   "message": "Previous worker still owns this task; reconcile before resuming."}
+                self._save(record)
+                self._emit(record, "task_restarted", {"status": record["status"]})
+                return self.get(task_id)
+            if int(record.get("retry_count", 0)) >= self.RECOVER_BUDGET:
+                record["status"] = TaskStatus.NEEDS_ATTENTION
+                record["error"] = {"code": "RESTART_BUDGET_EXHAUSTED",
+                                   "message": "Restart budget exhausted; revise and submit a new request."}
+                self._save(record)
+                self._emit(record, "task_restarted", {"status": record["status"]})
+                return self.get(task_id)
+            record["retry_count"] = int(record.get("retry_count", 0)) + 1
+            record["status"] = TaskStatus.QUEUED
+            record["error"] = None
+            record["worker_owner"] = _current_owner()
+            record["snapshot_signature"] = self._snapshot_signature(record)
+            self._save(record)
+            self._emit(record, "task_restarted",
+                       {"status": record["status"],
+                        "retry_count": record["retry_count"]})
+            return self.get(task_id)
         owner = record.get("worker_owner")
         if owner and _owner_alive(owner) and record["status"] in (
                 TaskStatus.RUNNING, TaskStatus.STOP_REQUESTED):

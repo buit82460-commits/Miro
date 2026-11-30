@@ -94,15 +94,12 @@ def test_prepare_same_request_id_replays_idempotent(client):
             == first.json()["render"]["render_id"])
 
 
-def test_prepare_nonexistent_asset_path_is_invalid_input_currently_500(client):
-    """Pin current behavior: nonexistent asset_path violates the real-file
-    precondition, so this is invalid test input, not a defect. Today it
-    surfaces as an unhandled FileNotFoundError -> HTTP 500 (router only maps
-    ApprovalError/ValueError -> 409). A dedicated 4xx mapping is a separate
-    improvement, out of D-02 scope."""
+def test_prepare_nonexistent_asset_path_returns_422(client):
+    """BE-B: nonexistent asset_path vi pham precondition real-file -> 422
+    (invalid input), khong 500. Nang cap tu D-02 pin-500."""
     c, _ = client
     missing = str(Path("C:/Users/Admin/AppData/Local/Temp")
                    / "d02probe-main" / "nope-missing.mp4")
     assert not Path(missing).is_file()
     r = c.post("/threads/prepare", json=_body(missing, "d02-req-missing-1"))
-    assert r.status_code == 500, r.text
+    assert r.status_code == 422, r.text

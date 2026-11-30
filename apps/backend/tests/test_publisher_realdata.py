@@ -81,6 +81,11 @@ def _copy_production_shape(tmp_path):
     return base, attempts
 
 
+def _make_pub(base, attempts, tmp_path):
+    """Isolation: gate doc day-plan tu tmp var (khong cham production)."""
+    return Publisher(base, attempts, var_dir=tmp_path / "var")
+
+
 @needs_a
 def test_real_manifest_caption_guard(tmp_path):
     item = _load_manifest()
@@ -102,7 +107,7 @@ def test_real_journal_reconcile_readonly(tmp_path):
     base, attempts = _copy_production_shape(tmp_path)
     item = _load_manifest()
     intent = Intent.from_item(item, "haodaojrk5")
-    pub = Publisher(base, attempts)
+    pub = _make_pub(base, attempts, tmp_path)
 
     journal = json.loads((attempts / "threads-test-001.json").read_text(encoding="utf-8-sig"))
     browser = ReadOnlyBrowser(receipt={
@@ -132,7 +137,7 @@ def test_real_batch_dryrun(tmp_path):
     base, attempts = _copy_production_shape(tmp_path)
     item = _load_manifest()
     intent = Intent.from_item(item, "haodaojrk5")
-    pub = Publisher(base, attempts)
+    pub = _make_pub(base, attempts, tmp_path)
     browser = ReadOnlyBrowser()
     out = pub.run_batch([intent], browser)
     assert browser.posts == 0
@@ -173,7 +178,7 @@ def test_real_media_gate(tmp_path):
     assert media_for(item) is not None
 
     base, attempts = _copy_production_shape(tmp_path)
-    pub = Publisher(base, attempts)
+    pub = _make_pub(base, attempts, tmp_path)
     intent = Intent.from_item(item, "haodaojrk5")
     assert intent.media_path  # from_item giu duong dan media that
     browser = ReadOnlyBrowser()

@@ -156,6 +156,11 @@ class ClearBlockIn(BaseModel):
     video_id: str
 
 
+class CreateProjectIn(BaseModel):
+    title: str = ""
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
+
+
 class ExportPlanIn(BaseModel):
     video_id: str
     request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
@@ -318,6 +323,20 @@ def handoff(body: HandoffIn):
                                 language=body.language)
     except Exception as exc:
         raise _err(exc, 422)
+
+
+@router.post("/project", status_code=201)
+def create_project(body: CreateProjectIn):
+    """BE-D: tao project trong tu empty state (khong can media truoc).
+
+    Tra ve project persist that (project.json); timeline trong; san sang
+    nhan timeline ops / import media sau. Idempotent theo request_id.
+    """
+    try:
+        return _handlers.create_empty_project(
+            body.title, request_id=body.request_id)
+    except Exception as exc:
+        raise _err(exc)
 
 
 @router.get("/project/{video_id}")

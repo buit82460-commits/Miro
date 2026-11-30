@@ -66,7 +66,9 @@ def make_pub(tmp_path):
     base = tmp_path / "batch"
     attempts = tmp_path / "social-attempts"
     base.mkdir()
-    return Publisher(base, attempts_dir=attempts), base, attempts
+    # Isolation: gate doc day-plan tu tmp var (khong cham production C:\Miro\var).
+    return (Publisher(base, attempts_dir=attempts, var_dir=tmp_path / "var"),
+            base, attempts)
 
 
 def test_two_workers_one_intent_only_one_sends(tmp_path):

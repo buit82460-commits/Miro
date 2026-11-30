@@ -115,6 +115,10 @@ def prepare(body: PrepareRequest) -> dict:
     except (ApprovalError, ValueError) as exc:  # noqa: F821
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail=str(exc)) from None
+    except FileNotFoundError as exc:
+        # BE-B: asset_path khong ton tai -> 422 (invalid input), khong 500.
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=str(exc)) from None
 
 
 @router.post("/approve")
@@ -151,7 +155,10 @@ def publish(body: PublishRequest) -> dict:
         owner = intent.owner
 
         def verify_actor(self, owner):
-            return str(owner or "").lower().lstrip("@") == intent.owner.lower()
+            # G-ACTOR-01: normalize ca 2 ve (strip @, lower) nhu production
+            # (ManagedThreadsPage.verify_actor + _normalize_account).
+            want = str(intent.owner or "").lower().lstrip("@")
+            return str(owner or "").lower().lstrip("@") == want
 
         def submit(self, intent):
             fake_posts.append(intent.shortcode or intent.intent_id)

@@ -46,7 +46,8 @@ class FakeManagedPage:
         self.eye: dict[str, dict] = {}
 
     def verify_actor(self, owner):
-        return str(owner or "").lower().lstrip("@") == self.owner.lower()
+        # G-ACTOR-01: normalize ca 2 ve (strip @, lower).
+        return str(owner or "").lower().lstrip("@") == self.owner.lower().lstrip("@")
 
     def submit(self, intent):
         self.posts += 1

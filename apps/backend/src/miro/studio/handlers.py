@@ -62,6 +62,29 @@ class StudioHandlers:
     def _project(self, video_id: str) -> dict:
         return self._projects.setdefault(video_id, {"video_id": video_id, "plan": None})
 
+    def create_empty_project(self, title: str, request_id: str) -> dict:
+        """BE-D: tao project trong tu empty state (khong doi media truoc).
+
+        video_id deterministic theo request_id (project khong co source de
+        hash); project.json persist that; timeline trong. Idempotent theo
+        request_id (cung id + cung title -> tra cu).
+        """
+        title = (title or "").strip()[:100] or "Untitled project"
+        video_id = f"project-{_handoff_signature({'t': title, 'r': request_id})[:12]}"
+
+        def work():
+            proj = self.pipeline.save_project(
+                video_id, title=title, source="",
+                steps_done=[], status="draft")
+            return {"video_id": video_id, "title": title,
+                    "message": "Da tao project trong; san sang nhan timeline/media.",
+                    "project": {**proj, "video_id": video_id,
+                                "segments": [], "revision": 0}}
+
+        return self._run_idempotent(
+            request_id, {"op": "create_empty_project", "title": title},
+            video_id, None, work)
+
     def _run_idempotent(self, request_id: str, payload: dict, video_id: str,
                         expected_revision, work, render_slot: bool = False,
                         bump: bool = True) -> dict:

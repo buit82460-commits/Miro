@@ -24,13 +24,28 @@ def _err(exc: TaskConflictError | PermissionError):
     return JSONResponse(status_code=status, content=body)
 
 
+def _maybe_schedule_run(request: Request, record: dict) -> None:
+    """Schedule run_task khi record ve QUEUED (submit/restart/resume).
+
+    G-RESTART-01: restart/resume truoc day tra ve QUEUED nhung khong ai
+    schedule run -> task nam im. Tap trung tai 1 cho (boundary run_task
+    cua main.py xu ly threadsafe), khong replay khi da terminal.
+    """
+    try:
+        service = get_service(request)
+        fresh = service.get(record["id"])
+        if fresh["status"] == "queued":
+            request.app.state.run_task(service.run(record["id"]))
+    except Exception:
+        pass
+
+
 @router.post("", status_code=202)
 async def submit(payload: TaskSubmitRequest, request: Request):
     service = get_service(request)
     try:
         record = service.submit(payload)
-        if service.get(record["id"])["status"] == "queued":
-            request.app.state.run_task(service.run(record["id"]))
+        _maybe_schedule_run(request, record)
         return record
     except TaskConflictError as exc:
         return _err(exc)
@@ -145,7 +160,9 @@ async def wait_stop(task_id: str, request: Request, grace_seconds: float | None 
 @router.post("/{task_id}/restart")
 async def restart(task_id: str, request: Request):
     try:
-        return get_service(request).restart(task_id)
+        record = get_service(request).restart(task_id)
+        _maybe_schedule_run(request, record)
+        return record
     except (TaskConflictError, PermissionError) as exc:
         return _err(exc)
 
@@ -153,7 +170,9 @@ async def restart(task_id: str, request: Request):
 @router.post("/{task_id}/resume")
 async def resume(task_id: str, request: Request):
     try:
-        return get_service(request).resume(task_id)
+        record = get_service(request).resume(task_id)
+        _maybe_schedule_run(request, record)
+        return record
     except (TaskConflictError, PermissionError) as exc:
         return _err(exc)
 

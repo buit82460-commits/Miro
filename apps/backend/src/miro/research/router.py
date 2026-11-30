@@ -58,14 +58,24 @@ def research_to_project(body: ToProjectRequest, request: Request):
         return JSONResponse(status_code=503, content={
             "detail": legacy, "ok": False,
             "error": {"code": legacy["code"], "message": legacy["message"]}})
-    record = task_service.submit(TaskSubmitRequest(
-        request_id=body.request_id,
-        message=f"Dựng từ nguồn: {body.source_url}",
-        videos=[TaskVideo(title=body.title, source=body.source_url,
-                          transcript=body.transcript)],
-    ))
+    try:
+        record = task_service.submit(TaskSubmitRequest(
+            request_id=body.request_id,
+            message=f"Dựng từ nguồn: {body.source_url}",
+            videos=[TaskVideo(title=body.title, source=body.source_url,
+                              transcript=body.transcript)],
+        ))
+    except Exception as exc:
+        # BE-B: duplicate request_id / invalid input -> 409, khong 500.
+        code = getattr(exc, "code", None) or "TO_PROJECT_CONFLICT"
+        return JSONResponse(status_code=409, content={
+            "detail": {"code": code, "message": str(getattr(exc, 'message', exc))},
+            "ok": False, "error": {"code": code, "message": str(getattr(exc, 'message', exc))}})
     if task_service.get(record["id"])["status"] == "queued":
         run_task = getattr(request.app.state, "run_task", None)
         if run_task is not None:
-            run_task(task_service.run(record["id"]))
+            try:
+                run_task(task_service.run(record["id"]))
+            except Exception:
+                pass
     return record
