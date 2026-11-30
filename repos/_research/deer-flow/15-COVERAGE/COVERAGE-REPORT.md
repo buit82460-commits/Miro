@@ -14,7 +14,7 @@
 | File còn lại (docs/config/yaml/tests fixtures/public...) | 1631, chỉ ghi package/domain, không trích symbol |
 | Symbols trích được | **54647 rows** (khớp file; composition: 46175 code defs + 3854 constants + 2618 TS exports; **65,9% TEST-path = 35995 rows**; PROD backend defs ≈ **12,8–14,2k** ±5%. Đọc 54.647 như production surface = inflated ~3–4× — ADV-091) |
 | Entry points | **226 rows / 175 unique keys / 146 files** nhưng kinds chỉ là **app-shell** (main-guard/factory/nextjs/ts-default-export — zero fastapi-route). API surface thật (~297 route decorators/54 files + 68 tool files + 12 workers + ~46 main-guards unlisted) chưa taxonomy (ADV-081: relabel "app-shell entries") |
-| Capabilities hợp nhất (Atlas dedup chéo) | **123** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0123; DF-CAP-0075 BLOCKED verifier; DF-CAP-0088/0089 wave cuối; **+6 adversarial DF-CAP-0090…0095 DOC_ONLY/STATIC_TRACED research-only** + **+10 WS29-sweep DF-CAP-0096…0105 STATIC_TRACED** + **+18 WS30-merge DF-CAP-0106…0123 STATIC_TRACED aggregate**, snapshot 5f513a64 không đổi) |
+| Capabilities hợp nhất (Atlas dedup chéo) | **173** (`05-CAPABILITIES/capabilities.jsonl`, DF-CAP-0001…0173; DF-CAP-0075 BLOCKED verifier; DF-CAP-0088/0089 wave cuối; **+6 adversarial DF-CAP-0090…0095 DOC_ONLY/STATIC_TRACED research-only** + **+10 WS29-sweep DF-CAP-0096…0105 STATIC_TRACED** + **+18 WS30-merge DF-CAP-0106…0123 STATIC_TRACED aggregate** + **+50 WS31-tách DF-CAP-0124…0173 STATIC_TRACED**; DF-CAP-0042 DOC_ONLY→STATIC_TRACED via WS31B-003; DF-CAP-0106 STATIC→TEST_VERIFIED via WS32; snapshot 5f513a64 không đổi) |
 
 Schema `symbols.jsonl`: `qualified_name, type, file, start_line, end_line?, signature?, package, exported?`.
 Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / `app.*` / `frontend:<path>` / `(other)`.
@@ -26,8 +26,9 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 - Mỗi WS tự đánh DF-CAP-xxx riêng → trùng nhau (ví dụ WS01-007 durable batch = WS10 batch; WS01-022 MCP tasks = WS03-MCP-04 = WS10 MCP plane).
 - Atlas gộp các mục trùng thành **1 dòng DF-CAP-xxxx toàn cục**, giữ mọi evidence từ các WS trong `implementation_symbols`, ghi nguồn WS trong description ("Dedup: gộp …").
 - ID cũ của WS (WS01-001, WS02 DF-CAP-001…) **không dùng để tra cứu chéo** — chỉ dùng DF-CAP-xxxx trong `05-CAPABILITIES/capabilities.jsonl`.
-- Tổng: **123 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089 + **6 adversarial DF-CAP-0090…0095** + **10 WS29-sweep DF-CAP-0096…0105** + **18 WS30-merge aggregate DF-CAP-0106…0123**), **103 STATIC_TRACED (bao gồm 14 TEST_VERIFIED-partial ⊂ STATIC)** + 5 DOC_ONLY (DF-CAP-0042 ACP launcher + DF-CAP-0050 tests inventory + DF-CAP-0092 Helm + DF-CAP-0093 eval/benchmark + DF-CAP-0094 operator-scripts) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier) + 14 TEST_VERIFIED partial (scoped, round 2–5: WS24→WS25→WS26→WS27). **TEST_VERIFIED là subset của STATIC_TRACED, không cộng riêng** (ADV-080 đã chốt; cộng riêng ra 92/81 đều sai). Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full — mọi behavior claim ở mức code-reading, chưa runtime proof (ADV-060).
+- Tổng: **173 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089 + **6 adversarial DF-CAP-0090…0095** + **10 WS29-sweep DF-CAP-0096…0105** + **18 WS30-merge aggregate DF-CAP-0106…0123** + **50 WS31-tách DF-CAP-0124…0173**), **153 STATIC_TRACED (bao gồm 15 TEST_VERIFIED-partial ⊂ STATIC)** + 4 DOC_ONLY (DF-CAP-0050 tests inventory + DF-CAP-0092 Helm + DF-CAP-0093 eval/benchmark + DF-CAP-0094 operator-scripts; DF-CAP-0042 đã STATIC_TRACED via WS31B-003) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier) + 15 TEST_VERIFIED partial (scoped, round 2–6: WS24→WS25→WS26→WS27→WS32; 0106 mới nâng WS32). **TEST_VERIFIED là subset của STATIC_TRACED, không cộng riêng** (ADV-080 đã chốt; cộng riêng đều sai). Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full — mọi behavior claim ở mức code-reading, chưa runtime proof (ADV-060).
 - **Rule dedup wave 2 (WS13–WS17)**: 24 capability mới DF-CAP-0051…0074 đều là **child deepening** của capability wave 1 (ghi rõ parent trong description, ví dụ DF-CAP-0052 child of DF-CAP-0013), không thay thế/ghi đè dòng cũ — vì WS wave 2 đọc body sâu bên trong phạm vi capability đã tồn tại, không tạo domain mới. Ngoại lệ duy nhất là DF-CAP-0075 (WS18 verifier evidence, BLOCKED). Mức cao nhất wave 2 là STATIC_TRACED theo đúng chỉ thị (không capability nào vượt mức này khi chưa chạy).
+- **Rule split WS31 (P2g)**: 50 caps DF-CAP-0124…0173 đều là **split child** của aggregate caps WS30 (ghi rõ `Split child of DF-CAP-01xx` + nguồn WS31x-00y trong description), không xóa/collapse caps cha (cha giữ làm subsystem index). 3 proposals không tách mà supplement vào caps có sẵn (WS31B-001→0057, WS31C-CH-Dedupe→0017, WS31B-003→0042 DOC_ONLY→STATIC). Mức cao nhất WS31 là STATIC_TRACED (chưa runtime — trừ 0106 nâng WS32).
 
 ## 2. Trạng thái file coverage (chưa runtime)
 
@@ -38,7 +39,7 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 | READ | file được ít nhất 1 WS trích dẫn làm evidence (path khớp, kể cả path tương đối được resolve) | **~698 files** (11 WS wave 1) + wave 2 đọc sâu nhưng trích dẫn body trong file đã READ/chưa-index (xem §4b reconciliation wave 2) |
 | ANALYZED | symbols nằm trong file READ (ước lượng trên, chưa đếm thủ công từng symbol) | **~13804 symbols (25.3%)** — wave 1; wave 2 tăng độ sâu trong cùng file, không tăng nhiều READ mới |
 | TRACED | quan hệ caller/callee, luồng, capability map — nằm trong báo cáo từng WS | định tính (wave 2: WS13 8 flows, WS16 8 flows props→hook→client→API) |
-| IMPORT/CALL/TEST/RUNTIME/E2E | 11 TEST_VERIFIED partial (round 2–4: WS24 197 PASS → WS25 8 caps → WS26 11 caps; xem §4d) — còn lại chưa chạy hoặc STATIC | 11/89 |
+| IMPORT/CALL/TEST/RUNTIME/E2E | 15 TEST_VERIFIED partial (round 2–6: WS24 197 PASS → WS25 8 caps → WS26 11 caps → WS27 14 caps → WS32 15 caps; xem §4d/§4f/§4h) — còn lại chưa chạy hoặc STATIC | 15/173 |
 
 Đối chiếu trên **11/11 báo cáo**: WS01–WS08 + WS09 (`auth-hitl-security`) + WS10 (`scheduler-mcp-tasks`) + WS11 (`projects-tui-ops`).
 
@@ -166,6 +167,27 @@ Thực hiện đúng body-read plan 1324-file WS29 đã hứa (middlewares/confi
 | WS30G migrations-scripts | 91 | Dedup → gộp 1 aggregate: DF-CAP-0123 (migrations-scripts-rest) |
 
 **Tổng**: ~720 unique raw WS30 IDs → **18 aggregate caps DF-CAP-0106…0123** (mỗi subsystem 1 DF-CAP, features liệt kê exhaustive, không mất cơ chế). Capabilities Atlas: **105 → 123**. 18 caps mới đều STATIC_TRACED (chưa runtime). Chi tiết dedup: `21-ADVERSARIAL-AUDIT/WS30-MERGE-REPORT.md`.
+
+### 4h. Reconciliation WS31 deep-dive + WS32 round 6 (→ 50 caps DF-CAP-0124…0173 + 15 TEST_VERIFIED, snapshot 5f513a64, research-only, docs-only)
+
+Thực hiện khoan body toàn bộ 18 aggregate caps (file-hàm: class/function/signature/logic/error-path/config-flag), rồi tách cơ chế độc lập đủ lớn thành caps riêng + runtime round 6 đóng các đề xuất mở WS27.
+
+| WS31 file | Đề xuất tách | Xử lý merge |
+|---|---|---|
+| WS31A aggregates 0106–0109 | 14 (WS31A-001…014) | Tách 14/14 → DF-CAP-0124…0137 (redis-lease · producer-fencing · jsonl-watermark · input-delivery · attachment-dispatch · stream-fence · cached-compose · atomic-seed · model-budget · router-clash · evidence-reader · plugin-path · agentruns-guards · release-hash) |
+| WS31B aggregates 0110–0113 | 6 (WS31B-001…006) | Tách 4/6 → DF-CAP-0138 (FTS5) · 0139 (tool_search promotion) · 0140 (skill secrets) · 0141 (scan-budget); **2 supplement**: WS31B-001 TypeSafe transport → DF-CAP-0057, WS31B-003 ACP body → DF-CAP-0042 DOC_ONLY→STATIC_TRACED |
+| WS31C aggregates 0114–0120 | 16 proposals (WS31C-*) | Tách 15/16 → DF-CAP-0142…0156 (PAT · OIDC · throttle · ch-lease · sb-acquire · sb-proxy · sb-capacity · sb-ownership · sched-outbox · rbac · approval · know · blob · tui-state · ws-changes); **1 supplement**: WS31C-CH-Dedupe → DF-CAP-0017 |
+| WS31D aggregates 0121–0123 | 17 (WS31D-001…017) | Tách 17/17 → DF-CAP-0157…0173 (activity · run-inputs · hitl-fe · branch-tree · draft · subtask · artifact-edit · upload-session · ext-surfaces · browser-stream · sidecar · share · sched-fe · capcenter · fe-models · wizard-catalog · migration-repair); backend-owned paths (wizard-101/108 đã có 0037/0068, scripts-201/207 đã có 0094, agent-skills-401/404 + suites-501/524 thuộc 0022/0074) không double-count — chỉ ghi reference, không append lặp |
+
+| WS32 suite | Kết quả | Kết luận |
+|---|---|---|
+| T01a pptx (2 files từng collection-error) | 26 passed, exit 0 | pptx collection errors ĐÓNG |
+| T01b full `tests/skills` | 807 passed / 4 failed / 17 skipped | +164 vs WS27; 4 failed = cùng `WinError 1314` symlink → **UNSOLVABLE-ON-WINDOWS**, giữ BLOCKED-env |
+| T02 frontend sample (2 files, rstest) | 7 cases, 0 failures | Sample PARTIAL — full 385 files vẫn mở; `node_modules` nay TỒN TẠI |
+| T03 redis-validation | 50 passed, exit 0 | WS27-T03 3 failed (thiếu `redis`) ĐÓNG |
+| T06 redis-stream | 27 passed / 8 deselected, exit 0 | WS27-T06 collection-BLOCKED ĐÓNG; 8 deselected = live-Redis marker filter theo thiết kế; **redis BLOCKED ĐÓNG** |
+
+**Tổng**: 53 đề xuất → **50 caps tách DF-CAP-0124…0173** + 3 supplement. Capabilities Atlas: **123 → 173**. DF-CAP-0106 STATIC→TEST_VERIFIED (T03+T06) → **TEST_VERIFIED 14→15**. 50 caps mới đều STATIC_TRACED (chưa runtime). Chi tiết: `21-ADVERSARIAL-AUDIT/WS31-WS32-MERGE-REPORT.md`.
 
 ## 5. Đề xuất workstream tiếp theo (cho Checker/master, không tự thực hiện)
 

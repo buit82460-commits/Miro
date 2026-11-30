@@ -1,0 +1,10 @@
+  C:\Miro\repos\deer-flow\skills\public\data-analysis\scripts\analyze.py:334: Pandas4Warning: ExcelFile.parse is deprecated. Use pd.read_excel instead.
+    frame = workbook.parse(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/skills/test_skill_packager_cli.py::test_init_rejects_existing_directory_link
+FAILED tests/skills/test_skill_packager_cli.py::test_package_includes_regular_files_and_skips_symbolic_links
+FAILED tests/skills/test_skill_packager_cli.py::test_package_requires_regular_manifest
+FAILED tests/skills/test_skill_packager_cli.py::test_package_rejects_output_file_link
+4 failed, 807 passed, 17 skipped, 30 warnings in 173.15s (0:02:53)
