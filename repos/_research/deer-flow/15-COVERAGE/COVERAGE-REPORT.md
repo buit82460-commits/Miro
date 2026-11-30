@@ -1,0 +1,108 @@
+# 15-COVERAGE — Coverage Report (Atlas, cập nhật từ bản WS12 sơ bộ)
+
+- Snapshot cứng: `C:\Miro\repos\deer-flow @ 5f513a64ace8da64278fc3f6592024cfce7f960e` (main, `git status` sạch tại thời điểm WS12; WS11 xác nhận lại sạch).
+- Nguyên tắc: SOURCE FIRST, read-only, không sửa code, không runtime/test.
+- Output: `02-SOURCE-INVENTORY/{symbols,files,entry-points}.jsonl` + `evidence-files.json` + `coverage-by-domain.json`.
+- **Hiệu chỉnh so với bản WS12 sơ bộ**: bản cũ viết khi `18-SUBAGENT-WORKSTREAMS/` mới có 10 file ("WS09 không tồn tại"). Hiện thư mục đã có **đủ 11 file WS01–WS11** (WS09 `WS09-auth-hitl-security.md` ghi 10:43 cùng ngày). Reconciliation dưới đây đối chiếu trên **11/11 WS**.
+
+## 1. Inventory — số liệu từ quét thật (AST Python + regex TS/TSX)
+
+| Chỉ số | Giá trị |
+|---|---|
+| File tracked (`git ls-files`) | 4829 = DISCOVERED |
+| File code quét AST/regex (2554 py + 644 ts/tsx) | 3198 = INDEXED |
+| File còn lại (docs/config/yaml/tests fixtures/public...) | 1631, chỉ ghi package/domain, không trích symbol |
+| Symbols trích được | **54647** (class 3596, function 21504, async_function 7256, method 12259, async_method 3560, constant 3854, exported-function 1254, exported-const 314, exported-type/interface...) |
+| Entry points | **226 rows / 175 unique keys / 146 files** (nextjs-page 23, nextjs-route 16, nextjs-layout 11, ts-default-export 62, python-main-guard 48, python-main-module 7, factory/main 59 như `create_app/make_lead_agent/assemble_lead_agent/create_deerflow_agent`) — "226" là số rows trong `entry-points.jsonl`; dedup theo `(file, entry_point)` còn 175 keys, 146 files (F-AUD-02: cùng tên như `(root).main` ×44 xuất hiện ở nhiều file) |
+| Capabilities hợp nhất (Atlas dedup chéo 18 WS: WS01–WS11 + wave 2 WS13–WS18 + wave 3 WS19–WS21 + wave cuối WS22–WS23) | **89** (`05-CAPABILITIES/capabilities.jsonl`, ID DF-CAP-0001…0089 duy nhất; DF-CAP-0075 là runtime-verifier evidence BLOCKED; DF-CAP-0088/0089 là wave cuối WS23) |
+
+Schema `symbols.jsonl`: `qualified_name, type, file, start_line, end_line?, signature?, package, exported?`.
+Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / `app.*` / `frontend:<path>` / `(other)`.
+**Schema note (F-AUD-07)**: `implementation_symbols` trong `capabilities.jsonl` là free-text human-readable (vd `"backend/app/gateway/app.py:1141 create_app"`, `"oidc.py + pat.py + login_throttle.py"`), KHÔNG join máy được với tracked-files — join chuẩn là `evidence-files.json` (698 keys). Số ANALYZED 25.3% dựa trên `evidence-files.json`, không dựa trên capability strings.
+`domain_guess` là heuristic theo prefix path (19 backend domains + frontend routes/core/components + tests/docs/deploy...), dùng để đối chiếu, không phải chân lý kiến trúc.
+
+### Rule dedup capability (Atlas)
+
+- Mỗi WS tự đánh DF-CAP-xxx riêng → trùng nhau (ví dụ WS01-007 durable batch = WS10 batch; WS01-022 MCP tasks = WS03-MCP-04 = WS10 MCP plane).
+- Atlas gộp các mục trùng thành **1 dòng DF-CAP-xxxx toàn cục**, giữ mọi evidence từ các WS trong `implementation_symbols`, ghi nguồn WS trong description ("Dedup: gộp …").
+- ID cũ của WS (WS01-001, WS02 DF-CAP-001…) **không dùng để tra cứu chéo** — chỉ dùng DF-CAP-xxxx trong `05-CAPABILITIES/capabilities.jsonl`.
+- Tổng: **89 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089), 87 STATIC_TRACED + 1 DOC_ONLY (DF-CAP-0042 ACP launcher) + 1 DOC_ONLY-suite (DF-CAP-0050 tests inventory) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier — evidence BLOCKED trung thực, không PASS runtime nào). Không mục nào đạt IMPORT/CALL/TEST/RUNTIME/E2E.
+- **Rule dedup wave 2 (WS13–WS17)**: 24 capability mới DF-CAP-0051…0074 đều là **child deepening** của capability wave 1 (ghi rõ parent trong description, ví dụ DF-CAP-0052 child of DF-CAP-0013), không thay thế/ghi đè dòng cũ — vì WS wave 2 đọc body sâu bên trong phạm vi capability đã tồn tại, không tạo domain mới. Ngoại lệ duy nhất là DF-CAP-0075 (WS18 verifier evidence, BLOCKED). Mức cao nhất wave 2 là STATIC_TRACED theo đúng chỉ thị (không capability nào vượt mức này khi chưa chạy).
+
+## 2. Trạng thái file coverage (chưa runtime)
+
+| Level | Định nghĩa | Số lượng |
+|---|---|---|
+| DISCOVERED | file có trong `git ls-files` tại snapshot | 4829 |
+| INDEXED | file code đã parse ra symbols + package/domain | 3198 files → 54647 symbols |
+| READ | file được ít nhất 1 WS trích dẫn làm evidence (path khớp, kể cả path tương đối được resolve) | **~698 files** (11 WS wave 1) + wave 2 đọc sâu nhưng trích dẫn body trong file đã READ/chưa-index (xem §4b reconciliation wave 2) |
+| ANALYZED | symbols nằm trong file READ (ước lượng trên, chưa đếm thủ công từng symbol) | **~13804 symbols (25.3%)** — wave 1; wave 2 tăng độ sâu trong cùng file, không tăng nhiều READ mới |
+| TRACED | quan hệ caller/callee, luồng, capability map — nằm trong báo cáo từng WS | định tính (wave 2: WS13 8 flows, WS16 8 flows props→hook→client→API) |
+| IMPORT/CALL/TEST/RUNTIME/E2E | **0 PASS runtime thật** (WS18 xác minh trung thực: static PASS + compileall PASS; mọi suite runtime BLOCKED thiếu env) | 0 |
+
+Đối chiếu trên **11/11 báo cáo**: WS01–WS08 + WS09 (`auth-hitl-security`) + WS10 (`scheduler-mcp-tasks`) + WS11 (`projects-tui-ops`).
+
+## 3. Coverage theo domain (READ/total files)
+
+Mạnh (≥50%): `gateway/routers` 87% (41/47), `channels` 83% (30/36), `interaction/tui` 73%, `workspace/projects` 71%, `background/scheduler` 67%, `background/mcp-tasks` 67%, `workspace/uploads` 67%, `gateway` 51%, `mcp` 58%, `sandbox` 50%, `workspace/storage` 50%, `background/subagent-batches` 50%, `browser/delegated` 50%, `contracts` 69% (9/13).
+
+Trung bình (20–45%): `extension` 43%, `trust/gateway-auth` 43%, `operator/scripts` 40%, `frontend/core` 29%, `agent-runtime/delegation` 27%, `models` 26%, `agent-runtime` 20%, `agent-runtime/run` 22%, `trust/authz` 29%, `skills` 29%, `tools` 35%.
+
+Cải thiện nhờ WS09–WS11 (so với bản 10-WS): `trust/*` (credentials/guardrails/HITL/authn) từ "mới nêu tên" lên STATIC_TRACED ở mặt config+wiring; `interaction/tui` 73%; `workspace/*` ≥50%; `background/*` ≥50%; `operator/scripts` 40%.
+
+## 4. Khoảng trống còn lại (domain READ < 20% hoặc = 0, file code thật)
+
+> **Trạng thái sau wave 2 (WS13–WS18, 2026-11-30)**: các mục 1, 2, 4, 6, 7, 8 (một phần), 11 đã được phủ body ở mức STATIC_TRACED qua DF-CAP-0051…0074 — chi tiết xem §4b. Các mục dưới đây giữ nguyên để truy vết lịch sử, mức phủ mới ghi trong ngoặc [WAVE2].
+
+1. **`sandbox/aio` 0/15** [WAVE2: ĐÃ PHỦ body — WS13 §1–§3 → DF-CAP-0052/0053/0054 STATIC_TRACED; còn dư địa vét từng dòng L1008+/L1076+/local_backend L614+] — toàn bộ `community/aio_sandbox/` (provider, backend local/remote, ownership redis/memory, quarantine, network_proxy): provider container chính cho deploy, chưa WS nào đọc body.
+2. **`trust/typesafe` 0/5 + `trust/openai-decisions` 0/2 + `trust/approvals` 0-1/7 + `trust/guardrails` 0-1/6** [WAVE2: ĐÃ PHỦ body — WS14 §1–§4 → DF-CAP-0057/0058/0059/0060 STATIC_TRACED; WS09 wiring + WS14 body giờ khớp hai đầu] — WS09 đọc provider/middleware/policy config nhưng body risk-gate sâu (typesafe 23KB, openai_decisions, approvals store) mới ở mức nêu tên.
+3. **`sandbox` core 13/26 (50%) nhưng `tools.py` 3500+ dòng + `middleware.py` mới đọc 1 phần** [WAVE2: PHỦ MỘT PHẦN — WS13 §1.5–1.9 → DF-CAP-0056 (lease/serialization/middleware/prewarm/identity/exceptions); `tools.py` mới grep defs + vùng resolve/mask chính, body tool thuộc WS04 vẫn mở] (WS04 đọc sâu, còn lease/acquire/env_policy/artifact_snapshot mới liệt kê).
+4. **`community-providers` 1/75** [WAVE2: ĐÃ PHỦ matrix — WS15 §2–§6 → DF-CAP-0063/0064/0065/0066/0067/0068 STATIC_TRACED (adapters/factory/selection, managed catalog 14 presets, credentials single-owner, ~36 dirs search/fetch/knowledge/sandbox matrix + BLOCKED từng provider, wizard 27 entries); body từng provider chưa deep-read từng dòng] — 75 file search/fetch/sandbox providers (ddg, tavily, exa, firecrawl, e2b, boxd...) mới chỉ inventory tên + contract `web_fetch` stateless; body chưa đọc.
+5. **`channels/github-app` 1/8** [WAVE2: KHÔNG CHẠM — vẫn mở] — dispatcher/identity/triggers/run_policy/app_auth mới nêu tên (WS02 F4).
+6. **`frontend/components` 1/288, `frontend/routes` 1/51, `frontend/src` 4/152** [WAVE2: ĐÃ PHỦ phân loại + trace — WS16 → DF-CAP-0069/0070 STATIC_TRACED (253 tsx + 27 api + 26 hooks phân loại UI_ONLY/BACKEND_CONNECTED/MOCK-nhánh + 8 flows); body từng component chưa deep-read] — WS06 map route→API tốt nhưng body component/route handler (chat render, browser-view, settings, shares...) chưa đọc.
+7. **`skills-content` 2/107, `skills` runtime 15/51** [WAVE2: ĐÃ PHỦ body — WS17 §2–§4 → DF-CAP-0071/0072 STATIC_TRACED (23 packages thực tế, hiệu chỉnh 24→23; prompt cache/wiring + mutation journal 0046 5 tables)] — 24 public skills + scan/mutation/review pipeline mới inventory (WS08-F14).
+8. **`persistence` 15/174, `config` 10/69** [WAVE2: ĐÃ PHỦ body lõi — WS17 §5–§6 → DF-CAP-0073/0074 STATIC_TRACED (checkpointer sync/async/cached/thread_spans + database/checkpointer/skill configs + v68 keys đến L2316 + heads 0064); `config.example.yaml` sau L2316 + repositories còn lại vẫn mở] — migrations versions, repositories, 69 module config (schema v68) mới chạm bề mặt.
+9. **`tests` 161/1436 (11%)** [WAVE2: PHỦ PHÂN LOẠI + BLOCKED TRUNG THỰC — WS18 §3 → DF-CAP-0075 BLOCKED (backend 1285 top-level/1436 recursive hiệu chỉnh brief cũ; root 27; FE unit 385; e2e 107 specs; markers live 5/integration 21/benchmark 15/bundled 20/posix-gated 46); 2 test chạy thử ERROR do môi trường, không suy thành lỗi code] — WS07 đếm suites nhưng chưa đối chiếu test↔source theo file.
+10. **`extension` host 10/23, `extension/contract` 2/19** [WAVE2: KHÔNG CHẠM — vẫn mở] — manager/loader/gateway routers + 19 module contract mới đọc 1 phần.
+11. **`models` 5/19** [WAVE2: ĐÃ PHỦ body — WS15 §3 → DF-CAP-0063/0064 STATIC_TRACED (11 adapters + factory transforms + selection + managed catalog); patch body từng adapter file chưa đọc hết] — providers patch + reasoning contract + admission mới liệt kê.
+12. **`integrations` (lark_cli 158KB + broker) 1/3, `tracing/reflection` 1–2/6, `deploy` Helm 3/30, `frontend/tests` 1/526** [WAVE2: KHÔNG CHẠM body — WS18 chỉ phân loại suites FE tests, không đọc body] — các surface vận hành/tích hợp ít ai owned (F8/F10/F11/F12 WS08).
+
+### 4b. Reconciliation wave 2 (WS13–WS18 → DF-CAP-0051…0075)
+
+| WS | Phạm vi phủ | DF-CAP mới | Mức | Ghi chú trung thực |
+|---|---|---|---|---|
+| WS13 sandbox-aio-deep | sandbox interface + local + AIO lifecycle/exec/backend + lease/middleware/prewarm + 6 providers còn lại (AGENTS.md+grep) | 0051–0056 (child of 0013) | STATIC_TRACED | Body sâu §1–§3; §4 mức CƠ BẢN ĐẠT (provider ~1600L chưa vét từng dòng); verify chưa chạy (lệnh chuẩn `make test-blocking-io` ghi trong WS13 §9) |
+| WS14 trust-plane-deep | typesafe client/connection/validation + openai-decisions + guardrails 5 files + approvals middleware/policy/reviewer + PII + oauth deploy | 0057–0062 (child of 0013/0040/0031/0041/0010/0030) | STATIC_TRACED | Khớp hai đầu với WS09 wiring; trust invariant lặp lại toàn plane; fail-closed gate/approval vs fail-open PII |
+| WS15 community-providers | provider_credentials + models adapters/factory/selection + managed catalog 14 presets + ~36 dirs matrix + wizard 27 + env template | 0063–0068 (child of 0007/0028/0029/0032/0011/0045) | STATIC_TRACED | 100% provider cần key/mạng BLOCKED trong vét (offline, không key thật); hiệu chỉnh WS12 "1/75"→~36 dirs; gap ZAI template/YDC note còn mở |
+| WS16 frontend-components-deep | 253 tsx + 27 api + 26 hooks + 4 hooks/lib phân loại + 8 flows props→hook→client→API | 0069–0070 (child of 0024/0025/0034) | STATIC_TRACED | Không tồn tại component MOCK độc lập (MOCK = runtime branch); input-box ~3200 dòng là file rủi ro cao nhất; hiệu chỉnh WS12 "1/288 đã vét" |
+| WS17 skills-persistence-config | 23 packages body (hiệu chỉnh 24→23) + wiring/cache/state/mutation 0046 + checkpointer + config v68 + env map | 0071–0074 (child of 0022/0046/0049/0028) | STATIC_TRACED | config.example.yaml sau L2316 chưa đọc; skill_mutations writer service chưa xác định (câu hỏi mở WS17 Q2) |
+| WS18 runtime-verifier | static PASS + suite phân loại + BLOCKED trung thực + logs WS18-T00/T01/T02 | 0075 BLOCKED | BLOCKED | 0 PASS runtime thật; PASS duy nhất static/compileall; 2 test chạy thử ERROR môi trường (không suy thành lỗi code); hiệu chỉnh số liệu brief (1269→1285 top-level, 33→27 root) |
+
+### 4c. Reconciliation wave 3+4+cuối (WS19–WS23 → DF-CAP-0076…0089)
+
+| WS | Phạm vi phủ | DF-CAP mới | Mức | Ghi chú trung thực |
+|---|---|---|---|---|
+| WS19 github-ext-lark | GitHub webhook→agent full chain + IM tail (nostr/feishu/wechat/notify-groups) + ops routers + browser_capability/share_fork/skill_export + 19 examples packaging + lark deep | 0076–0080 + 0086 (6 caps, child of 0018/0017/0015/0022/0019/0035) | STATIC_TRACED | Đọc body đầy đủ từng file; §5 mục 5 (github-app) và §4 mục 12 (lark/tracing/deploy) giờ ĐÃ PHỦ ở mức chain/packaging |
+| WS20 tools-config-tail | tool assembly body 386L + 14 builtins + config tail L2316–3814 + 5 memory backends + 58 middlewares inventory + batch/lease/fence + checkpointer sync/async + run-events + frontend prefs/i18n/notify/browser-WS | 0081–0085 + 0087 (6 caps, deepening of 0004/0028/0010/0003/0006/0049/0024/0025) | STATIC_TRACED | §4 mục 8 (config sau L2316) ĐÃ PHỦ key-level; per-middleware bodies vẫn thuộc WS01/WS18 |
+| WS21 open-questions | Verdict 28 mục §5 + câu hỏi WS: 14 ANSWERED / 15 PARTIAL / 8 UNKNOWN | — (không thêm cap, chỉ verdict) | — | Mỗi PARTIAL/UNKNOWN ghi rõ file+lines cần đọc tiếp — WS22 thực hiện |
+| WS22 wave 4 | Vét trực tiếp 15 PARTIAL: middleware tail L519+ (ANSWERED) + assembly call sites (ANSWERED) + batch deploy (ANSWERED in-Gateway) + retention (ANSWERED LRU/TTL+prune API) + stream-bridge rule (ANSWERED) + reload_boundary middlewares (ANSWERED: không có entry) + diagnostics surface (ANSWERED: GET /api/plugins/diagnostics) + OAuth body (ANSWERED) + knowledge buckets (PARTIAL thu hẹp) + threads_meta (PARTIAL: không repair job) + memory timer (PARTIAL: còn migrate scripts) + DeltaChannel (ANSWERED: TaskNotesChannel + _COMPOSE_MAX_DEPTH=8) + race (BLOCKED giữ nguyên) + purge/marker/mode (ANSWERED 3/3: stale-bounded / skew-safe / fail-loud) + UNKNOWN cũ (4 ANSWERED: skill-reviewer CI, SOUL, config-tail; 2 PARTIAL: branch-history, PII-seed, chart-js; 1 UNKNOWN còn lại: Q24 paid-skill guard) | — (không thêm cap, chỉ đóng verdict) | STATIC_TRACED / BLOCKED | Tồn đọng: 6 PARTIAL nhỏ + 1 UNKNOWN (Q24) + 1 BLOCKED (race runtime); không sửa code, không đổi revision |
+| WS23 wave cuối | Vét nốt 6 PARTIAL + 1 UNKNOWN WS22: buckets mapping (ANSWERED: 3 slots registry, tên do operator/extension) + threads_meta chiều thắng (ANSWERED: checkpoint thắng nội dung, meta thắng ownership, fence loại trừ lệch) + migrate scripts user-scope (ANSWERED: per-user buckets, owner map từ threads_meta, conflicts dir, idempotent) + branch-history (ANSWERED: branch seed từ snapshot + per-turn run_id #4458) + PII-seed (ANSWERED: seed verbatim, redact chỉ model-bound) + chart-js exec (ANSWERED: sandbox subprocess, không allowlist riêng) + Q24 paid guard (ANSWERED: không quota trong tree, key từ env, guard = env scrub + required-secrets) + race (BLOCKED giữ nguyên) | 0088–0089 (2 caps, deepening of 0011/0048) | STATIC_TRACED / BLOCKED | 0 PARTIAL, 0 UNKNOWN; 1 BLOCKED race runtime; không sửa code, không đổi revision |
+
+**Khoảng trống còn lại sau wave 3+4+cuối**: §4 mục 5 (github-app) ĐÃ PHỦ chain; mục 8 (config tail) ĐÃ PHỦ; mục 12 (lark/tracing/deploy) ĐÃ PHỦ lark-chain, còn tracing/reflection body + Helm body sâu; mục 3 (sandbox tools.py 3500L) và mục 6 (frontend body từng component) vẫn mở cho wave tiếp theo. **WS23 đã đóng toàn bộ 6 PARTIAL + 1 UNKNOWN còn lại của WS22 → 0 PARTIAL, 0 UNKNOWN** (chi tiết `WS23-wave5-final-close.md`); chỉ còn 1 BLOCKED race runtime cần env. Capabilities: **89** (DF-CAP-0001…0089; +2 wave cuối: 0088 workspace-search slot, 0089 history-seed).
+
+**Runtime BLOCKED (WS18, trung thực — không bịa PASS)**:
+- Env: không tồn tại `backend/.venv` hay `frontend/node_modules`; system python thiếu `langgraph`/`deerflow-*`; không dựng env riêng (uv sync cần network + thời gian, vượt read-only) và tuyệt đối không cài vào Miro.
+- Suites phân loại đầy đủ: backend 1285 top-level (1436 recursive) — live 5 / integration 21 / benchmark 15 / bundled 20 / posix-gated 46 / còn lại offline-chạy-được-khi-có-env; root 27; FE unit 385; e2e 107 specs (mock backend, Playwright).
+- Lệnh canonical khi được phê duyệt + network (worktree/sandbox riêng): `cd backend && uv sync` → `make test`, `make test-blocking-io`; `cd frontend && pnpm install && pnpm test`; e2e `pnpm test:e2e`; live (`make test-live`, `DEER_FLOW_RUN_LIVE_TESTS=1`) vẫn cấm khi thiếu credential thật.
+
+## 5. Đề xuất workstream tiếp theo (cho Checker/master, không tự thực hiện)
+
+> **Cập nhật sau wave 2**: P0 cũ (aio sandbox + trust plane sâu + community providers) đã HOÀN THÀNH qua WS13/WS14/WS15. Dưới đây là wave 3 cụ thể cho khoảng trống CÒN LẠI.
+
+- ~~P0: lập **WS mới (không dùng số 09 — đã tồn tại)** nhận các khoảng trống 1+2+4 (aio sandbox, trust plane sâu, community providers) — đều là runtime-trust boundary.~~ → **ĐẠT wave 2 (WS13+WS14+WS15).**
+- **W3-P0 (runtime verify, cần phê duyệt + network)**: chạy suites đã phân loại WS18 trong worktree/sandbox riêng — `uv sync` → `make test` + `make test-blocking-io`; `pnpm install` → `pnpm test` + `pnpm test:e2e`; đối chiếu test↔source theo file (`tests` 1436 file, WS07+WS09 cũ mới đếm suite). Live (`DEER_FLOW_RUN_LIVE_TESTS=1`) vẫn cấm khi thiếu key thật.
+- **W3-P1 (khoảng trống chưa WS nào chạm — §4 mục 5, 10, 12)**: WS19-github-app (dispatcher/identity/triggers/run_policy/app_auth 1/8); WS20-extension-contract còn lại (host 10/23, contract 2/19); WS21-lark-tracing-deploy (lark_cli 158KB/broker, tracing/reflection wiring, Helm/provisioner/network-proxy).
+- **W3-P2 (vét sâu body còn lại)**: WS22-sandbox-tools (`sandbox/tools.py` 3500+ dòng body tool + `tools.py` regions WS13 chưa vét + e2b/boxd/boxlite/tenki/opensandbox/vefaas từng dòng); WS23-config-tail (`config.example.yaml` sau L2316 verification trở đi + repositories còn lại + skill_mutations writer service WS17 Q2); WS24-frontend-body (body ~20 core api + components/workspace chi tiết, input-box regions).
+- **W3-P3 (câu hỏi mở wave 2)**: ZAI_API_KEY template gap + YDC doctor/wizard note (WS15 §7); `describe_skill` authz khi deferred_discovery bật (WS17 Q3); CachedHistorySaver purge race + snapshot/channel-mode mismatch (WS17 Q4–Q5); skills-cache cross-replica clock skew (WS17 Q6); skill-reviewer fixtures có trong CI gate không (WS17 §8).
+- Lưu ý phương pháp: matcher WS12 resolve cả path tương đối; file READ nghĩa là "được trích dẫn", không đồng nghĩa đã đọc toàn bộ body — Checker nên dùng `evidence-files.json` + đọc lại từng file khi khoan sâu.
+- Cấm claim mức cao hơn STATIC_TRACED/CALL_VERIFIED khi chưa chạy; runtime/E2E cần Checker phê duyệt môi trường + keys (live/BLOCKED như WS07 §4, WS09 TUI-headless, WS10 6 hotspots).

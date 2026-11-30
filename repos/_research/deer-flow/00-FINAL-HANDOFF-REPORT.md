@@ -1,0 +1,130 @@
+# 00-FINAL-HANDOFF-REPORT — DEERFLOW MASTER SYSTEM ATLAS (bàn giao cuối, WS23)
+
+Báo cáo bàn giao cuối Atlas theo Master Prompt §20 (25 mục). Mọi số liệu lấy từ inventory thật (`02-SOURCE-INVENTORY/`), workstream reports (`18-SUBAGENT-WORKSTREAMS/`) và capabilities (`05-CAPABILITIES/capabilities.jsonl`).
+
+## 1. Repo path
+
+- Source: `C:\Miro\repos\deer-flow` (read-only; WS23 không sửa code, không side-effect).
+- Nghiên cứu: `C:\Miro\repos\_research\deer-flow\`.
+
+## 2. Revision
+
+- `5f513a64ace8da64278fc3f6592024cfce7f960e` (main, 2026-11-30, `fix(runtime): fence delayed memory stream cleanup by generation (#8784)`).
+- `git status` sạch tại thời điểm WS12; không đổi revision suốt WS13–WS23.
+
+## 3. Statistics (số liệu inventory thật)
+
+| Chỉ số | Giá trị | Phương pháp đếm |
+|---|---|---|
+| File tracked (`git ls-files`) = DISCOVERED | 4829 | `git ls-files \| wc -l` (WS12) |
+| File code quét AST/regex (2554 py + 644 ts/tsx) = INDEXED | 3198 | parser WS12 → `files.jsonl` (dòng/file) |
+| File còn lại (docs/config/yaml/tests fixtures/public...) | 1631 = 4829 − 3198 | trừ trực tiếp, không cộng trùng |
+| Symbols trích được | 54647 | `symbols.jsonl` (dòng/symbol): class 3596, function 21504, async_function 7256, method 12259, async_method 3560, constant 3854, exported-function 1254, exported-const 314, exported-type/interface (phần còn lại) |
+| Entry points | 226 | `entry-points.jsonl`: nextjs-page 23, nextjs-route 16, nextjs-layout 11, ts-default-export 62, python-main-guard 48, python-main-module 7, factory/main 59 |
+| Capabilities hợp nhất | 89 (DF-CAP-0001…0089) | `capabilities.jsonl` (dòng/cap, ID duy nhất toàn cục) |
+| File READ (≥1 WS trích dẫn) | ~698 (wave 1) + sâu thêm wave 2/3 trong cùng file | resolve path tương đối, đếm file duy nhất |
+| Symbols ANALYZED | ~13804 (25,3%) | symbols nằm trong file READ (ước lượng trên, không đếm thủ công từng symbol) |
+| IMPORT/CALL/TEST/RUNTIME/E2E PASS | 0 runtime thật | WS18 xác minh trung thực: static + compileall PASS; mọi suite runtime BLOCKED thiếu env |
+
+## 4. Domains (10 + DX)
+
+D1 Agent Runtime · D2 Gateway & Channels · D3 Extension/MCP/Skills · D4 Browser/Sandbox · D5 Memory/Context/Data · D6 Frontend · D7 Infra/Tests/Contracts · D8 Auth/HITL/Security · D9 Scheduler/Background · D10 Projects/Uploads/TUI/Ops · DX lọt khe WS08 (F1–F15, đã phân về D7/D8/D9/D10). Chi tiết: `00-MASTER-INDEX.md` §2, `00-EXECUTIVE-OVERVIEW.md` §3.
+
+## 5. Subsystems
+
+Lead assembly · middleware chain (~40 + 58 inventory WS20) · delegation (task/batch) · runs/worker/stream · checkpoint · 46 routers · SSE/stream/wait · MessageBus · 10 IM adapters · GitHub App · extension-api 0.2.13 · loader/registry/compose · MCP tool plane + durable tasks · skills discovery/catalog/evolution · Playwright nội bộ · delegated fetch · sandbox interface+9 providers · artifacts FS · ThreadState · durable-context · compaction · DeerMem/mem0/honcho · knowledge contract · persistence SQL (~30 stores, migrations ≤0064) · App Router · `useStream` · REST map 35 luồng · manifests · config v68 · scripts · contracts · CI · Helm/compose/nginx · credentials key · MCP OAuth · guardrails/TypeSafe · HITL · TUI-auth · scheduler ledger · batch continuation · notifications · projects/shelf/trash · uploads pipeline · blob store · TUI 16 files · Lark CLI/broker · history-seed · workspace-search slot.
+
+## 6. Capabilities (89)
+
+`05-CAPABILITIES/capabilities.jsonl` — DF-CAP-0001…0089, ID duy nhất toàn cục (ID WS riêng không dùng tra cứu chéo). Phân bố: 50 wave 1 (WS01–WS11) · +25 wave 2 (WS13–WS18: DF-CAP-0051…0075, child deepening + 1 verifier BLOCKED) · +12 wave 3 (WS19–WS20: DF-CAP-0076…0087) · +2 wave cuối WS23 (DF-CAP-0088 workspace-search slot, DF-CAP-0089 history-seed). Mức: 87 STATIC_TRACED + 1 DOC_ONLY (0042) + 1 DOC_ONLY-suite (0050) + 1 BLOCKED-suite (0075). Dedup: gộp trùng WS (ví dụ batch WS01-007=WS10, MCP WS01-022=WS03) thành 1 dòng toàn cục, giữ mọi evidence, ghi nguồn WS.
+
+## 7. Features / operations
+
+Mỗi capability liệt kê `features[]` + `operations[]` (tool ops, route ops, repo ops). Ví dụ wave cuối: DF-CAP-0088 (single-provider first-wins slot, FTS tables `extension_workspace_search_*`, cursor pagination) · DF-CAP-0089 (per-turn synthetic run_ids, `branch_seed`/`checkpoint_history_seed` stamps, verbatim seed, `reserve_history_seed` admission). Không liệt kê lại toàn bộ 89 ở đây — tra cứu trong `capabilities.jsonl`.
+
+## 8. Symbols (54647)
+
+`02-SOURCE-INVENTORY/symbols.jsonl`, schema `qualified_name, type, file, start_line, end_line?, signature?, package, exported?`. Package heuristic: `deerflow.*` / `app.*` / `frontend:<path>` / `(other)`; `domain_guess` theo prefix path (19 backend domains + frontend routes/core/components + tests/docs/deploy).
+
+## 9. Entry points (226)
+
+`02-SOURCE-INVENTORY/entry-points.jsonl`: Next.js page/route/layout, ts-default-export, python-main-guard/module, factory/main (`make_lead_agent`, `assemble_lead_agent`, `create_app`, `create_deerflow_agent`...). WS23 không thêm entry point mới (chỉ đóng verdict + 2 caps deepening).
+
+## 10. Dynamic registrations
+
+Extension loader/registry (`registry.workspace_search`, `knowledge_provider`, plugin compose) · MCP tool plane registration · skill discovery/catalog/evolution + mutation journal 0046 · Lark broker shim · notification fan-out · subagent batch submitter · scheduler occurrence launch. Operator-controlled (`plugins:` trong `config.yaml`, startup-only; API không ghi).
+
+## 11. Undocumented notables (đã vét hết ở WS23 — không còn)
+
+WS23 đã đóng 7/7 mục tồn đọng cuối: (1) buckets mapping — 3 slots registry, tên do operator/extension, không hằng số hard-code; (2) threads_meta chiều thắng — checkpoint thắng nội dung, meta thắng ownership, fence loại trừ lệch, không repair job vì không cần; (3) migrate scripts user-scope — per-user buckets, owner map từ `threads_meta`, conflicts dir, idempotent; (4) branch-history — branch seed từ snapshot + per-turn run_id (#4458); (5) PII-seed — seed verbatim by design, redact chỉ model-bound; (6) chart-js exec — sandbox subprocess, không allowlist riêng; (7) Q24 paid guard — không quota trong tree, key từ env, guard = env scrub + required-secrets. Chi tiết: `WS23-wave5-final-close.md` §1–§7.
+
+## 12. Unintegrated (không còn UNKNOWN/PARTIAL)
+
+0 PARTIAL, 0 UNKNOWN sau WS23. Mọi câu hỏi WS01–WS11 + WS21 28 mục + WS17 §8 đã có verdict cuối (ANSWERED hoặc BLOCKED-trung-thực).
+
+## 13. Standalone-capable
+
+Publishable `deerflow-harness` (`deerflow.*`, không import `app.*` — `test_harness_boundary` enforce) · `deerflow-extension-api` 0.2.13 · embedded `DeerFlowClient` (không xóa thread data dir) · skill export snapshot (không activate/execute) · record/replay gateway harness. Harness boundary + publishable packages là bằng chứng standalone.
+
+## 14. File coverage
+
+DISCOVERED 4829 → INDEXED 3198 → READ ~698 (+ sâu wave 2/3) → xem `15-COVERAGE/COVERAGE-REPORT.md` §2–§4 + `evidence-files.json`. Mạnh (≥50%): gateway/routers, channels, interaction/tui, workspace/*, background/*, sandbox core, mcp, contracts. Còn mở cho wave tiếp theo (không thuộc tồn đọng verdict): sandbox `tools.py` 3500L body tool, frontend body từng component, tracing/reflection body, Helm body sâu.
+
+## 15. Symbol coverage
+
+~13804/54647 (25,3%) ANALYZED trong file READ; TRACED định tính trong từng WS (WS13 8 flows, WS16 8 flows props→hook→client→API). Phương pháp: ước lượng trên (symbols trong file READ), không đếm thủ công từng symbol — ghi rõ để Checker không hiểu lầm là đếm chính xác.
+
+## 16. Entrypoint coverage
+
+226 entry points đã inventory; các factory/main chính (`make_lead_agent`, `assemble_lead_agent`, `create_app`, Gateway lifespan, scheduler launch, Lark broker) đã trace trong WS01/WS02/WS10/WS19. Không claim E2E wiring chưa chạy.
+
+## 17. Test coverage
+
+WS18 phân loại: backend 1285 top-level (1436 recursive) — live 5 / integration 21 / benchmark 15 / bundled 20 / posix-gated 46 / còn lại offline-khi-có-env; root 27; FE unit 385; e2e 107 specs (mock backend, Playwright). `tests` 161/1436 (11%) được trích dẫn. Chưa đối chiếu test↔source theo file (đề xuất W3-P0, cần phê duyệt + network).
+
+## 18. Runtime results
+
+**0 PASS runtime thật** (trung thực). PASS duy nhất: static + `compileall` (WS18-T00). WS18-T01 ERROR (pytest_asyncio mismatch), T02 COLLECT ERROR (thiếu `langflow`/`deerflow-*`) — lỗi môi trường, không suy thành lỗi code. Logs: `14-RUNTIME-EVIDENCE/logs/WS18-T00-versions.log`, `WS18-T00-extension-api-compile.log`, `WS18-T01-harness-boundary.log`, `WS18-T02-gateway-request-path-collect.log`. Env thiếu: `backend/.venv`, `frontend/node_modules`; system python 3.12.6 có fastapi/pydantic/pytest nhưng thiếu harness deps; không dựng env riêng (uv sync cần network, vượt read-only), tuyệt đối không cài vào Miro.
+
+## 19. Limitations
+
+- Mức evidence cao nhất khi chưa chạy: STATIC_TRACED / CALL_VERIFIED; cấm claim TEST/RUNTIME/E2E.
+- File READ = "được trích dẫn", không đồng nghĩa đọc toàn bộ body — Checker dùng `evidence-files.json` + đọc lại khi khoan sâu.
+- Symbol ANALYZED là ước lượng trên; domain_guess là heuristic prefix, không phải chân lý kiến trúc.
+- Live suites cần key/network (`DEER_FLOW_RUN_LIVE_TESTS=1`) — cấm auto-run.
+- Search `workspace_search` toàn repo match noise `.test_durations` + node_modules-style (đã loại trừ khi verdict).
+
+## 20. Unknowns (0)
+
+Không còn UNKNOWN sau WS23. Mục cuối (Q24 paid-skill guard) đã ANSWERED: không quota/key-holder trong tree; key đọc từ env trong script; guard = `build_sandbox_env` scrub + `required-secrets` injection; spend thực tế thuộc provider billing ngoài repo (ghi trong DF-CAP-0089 limitations tương ứng + WS23 §7).
+
+## 21. Blockers (1, giữ nguyên)
+
+Race nóng scheduler/MCP/batch (WS10 6 hotspots: single-active, double-emit, multi-instance clock, control-lease livelock, outbox phình, batch lease mất) — cần runtime, chờ env + phê duyệt như WS18. Không bịa PASS. Static liên quan đứng nguyên (batch in-Gateway, goal fencing `expected_checkpoint_id`, prune/purge synchronous).
+
+## 22. Review findings (Checker/master)
+
+1. Dedup capabilities khi thêm mới (ID toàn cục tiếp tục, child deepening ghi parent).
+2. Mọi tuyên bố cần evidence file+symbol+lines+revision; verdict PARTIAL/UNKNOWN phải ghi rõ file + runtime cần.
+3. `docs/ba-ben/` ngoài luồng: đọc/ghi tự do, không `git add/commit/push`; mỗi file hỏi-đáp đủ slot A/B/C.
+4. Commit Atlas, KHÔNG push khi chưa có Checker xác nhận; push thư mục `docs/ba-ben/` bị cấm.
+5. Runtime verify (W3-P0) cần phê duyệt + network + worktree/sandbox riêng: `uv sync → make test + make test-blocking-io`; `pnpm install → pnpm test + pnpm test:e2e`; live vẫn cấm khi thiếu key thật.
+
+## 23. Doc list (deliverables)
+
+- `00-MASTER-INDEX.md` (bản đồ tra cứu) · `00-EXECUTIVE-OVERVIEW.md` (tổng quan) · `00-RESEARCH-STATE.md` (trạng thái, §4–§6 + phases P0–P3) · `00-FINAL-HANDOFF-REPORT.md` (file này).
+- `05-CAPABILITIES/capabilities.jsonl` (89 dòng DF-CAP-0001…0089).
+- `15-COVERAGE/COVERAGE-REPORT.md` (§1 inventory, §2 file coverage, §3 domain, §4 gaps + §4b/4c reconciliation, §5 đề xuất).
+- `02-SOURCE-INVENTORY/` (symbols/files/entry-points.jsonl + evidence-files.json + coverage-by-domain.json) + `directory-tree.txt` + `git-revision.txt` + `tracked-files.txt`.
+- `14-RUNTIME-EVIDENCE/logs/` (WS18-T00/T01/T02).
+- `18-SUBAGENT-WORKSTREAMS/` (22 file: WS01–WS11, WS13–WS23; không có WS12 — WS12 là inventory, không phải WS đọc source).
+
+## 24. Master index path
+
+`C:\Miro\repos\_research\deer-flow\00-MASTER-INDEX.md` — điểm vào tra cứu: domain/subsystem → WS → capability → symbol/entrypoint → file.
+
+## 25. Final state
+
+- **ATLAS ĐẠT, wave cuối đóng:** 22 WS files · 89 capabilities · 54647 symbols / 4829 files / 226 entrypoints inventory · 0 PARTIAL · 0 UNKNOWN · 1 BLOCKED (race runtime, cần env + phê duyệt).
+- Không sửa code DeerFlow/Miro; không đổi revision (`5f513a64`); chỉ ghi docs (WS23 file + 2 caps + STATE/COVERAGE/INDEX cập nhật + file này).
+- Việc tiếp theo thuộc Checker/master (không tự thực hiện): W3-P0 runtime verify (phê duyệt + network) · vét sâu `tools.py`/frontend body/tracing/Helm (khoảng trống §14) · đối chiếu test↔source theo file.

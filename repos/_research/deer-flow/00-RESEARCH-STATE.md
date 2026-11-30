@@ -1,0 +1,108 @@
+# DEERFLOW RESEARCH STATE
+
+- Revision: `5f513a64ace8da64278fc3f6592024cfce7f960e` (main, 2026-11-30, `fix(runtime): fence delayed memory stream cleanup by generation (#8784)`).
+- Thư mục: `C:\Miro\repos\_research\deer-flow\`. Chỉ ghi docs, không sửa code DeerFlow/Miro, không đổi revision.
+
+## 1. Objective
+
+Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01–WS11 — lưu ý báo cáo WS12 cũ viết khi WS09 chưa tồn tại; hiện WS09 đã có, đủ 11 file) + source inventory (54.647 symbols / 4829 files / 226 entrypoints) thành 5 deliverables tra cứu thống nhất.
+
+## 2. Phases
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| P0 inventory | WS12 quét AST/regex → `02-SOURCE-INVENTORY/` (symbols/files/entry-points.jsonl, evidence-files.json, coverage-by-domain.json) | ĐẠT |
+| P1 workstreams | 11 WS đọc source theo domain (WS01–WS11) | ĐẠT (11/11 file) |
+| P1b wave 2 | 6 WS khoan sâu + verify (WS13 sandbox-aio, WS14 trust-plane, WS15 community-providers, WS16 frontend-components, WS17 skills-persistence-config, WS18 runtime-verifier) | ĐẠT (6/6 file; runtime BLOCKED trung thực) |
+| P2c wave 3 | 3 WS vét đuôi (WS19 github-ext-lark, WS20 tools-config-tail, WS21 open-questions-close) | ĐẠT (3/3 file; WS21: 14 answered / 15 partial / 8 unknown; +12 caps DF-CAP-0076…0087) |
+| P2d wave 4 | WS22 vét tiếp 15 partial WS21 trực tiếp từ source | ĐẠT (1 file; 11 ANSWERED / 3 PARTIAL thu hẹp / 1 BLOCKED giữ nguyên; UNKNOWN cũ: 4 ANSWERED / 2 PARTIAL / 1 còn lại) |
+| P2e wave cuối | WS23 vét nốt 6 PARTIAL + 1 UNKNOWN WS22 trực tiếp từ source | ĐẠT (1 file; 7/7 ANSWERED; BLOCKED runtime giữ nguyên; +2 caps DF-CAP-0088/0089) |
+| P2 atlas | 00-MASTER-INDEX + 00-EXECUTIVE-OVERVIEW + 00-RESEARCH-STATE + capabilities.jsonl + COVERAGE-REPORT + 00-FINAL-HANDOFF-REPORT | ĐẠT (wave 1: 50 caps; wave 2: +25 = 75; wave 3: +12 = 87; wave cuối: +2 = 89) |
+| P3 verify runtime | chạy tests/E2E, đối chiếu test↔source, khoan body vùng UNKNOWN | CHƯA — WS18 phân loại xong, runtime BLOCKED (thiếu env; cần Checker phê duyệt + network) |
+
+## 3. Workstreams status
+
+| WS | Phạm vi | Evidence cao nhất | Ghi chú |
+|---|---|---|---|
+| WS01 agent-runtime | lead assembly, middleware, delegation, models, runs, scheduler | STATIC_TRACED (12 file lõi + liệt kê cây) | middlewares body/providers/batch body chưa sâu |
+| WS02 gateway-channels | 46 routers, SSE/stream, auth, 10 providers, GitHub webhook | IMPL+REG+TEST (đọc code+guide; TEST tồn tại, chưa chạy) | provider body, mcp routers, stream-bridge impl thuộc WS khác |
+| WS03 extension-mcp-skills | extension-api, loader/registry, MCP runtime, skills runtime | VERIFIED (đọc trực tiếp) / INFERRED (mutations/review/scan) | examples/docs/tests suites chưa khảo sát |
+| WS04 browser-sandbox | Playwright nội bộ, delegated fetch, sandbox interface + 8 providers (7 community: 5 `*_sandbox` dirs + boxlite + tenki, + local via `get_sandbox_provider` — F-AUD-04) | A (đọc trực tiếp) / B (grep/glob) | `tools.py` 3500+ dòng + aio provider mới 1 phần |
+| WS05 memory-context-data | state map, durable-context, compaction, DeerMem, knowledge, persistence | STATIC_TRACED + file index | persistence/config sâu, TUI song song |
+| WS06 frontend-mapping | routes, chat stream, 35 REST maps, mock/static | BACKEND_CONNECTED + STATICALLY_TRACED | components/routes body chưa đọc |
+| WS07 infra-tests-contracts | manifests, config, suites, contracts, CI, Helm | STATIC (tồn tại, CHƯA CHẠY) | toàn bộ TEST/BLOCKED ghi rõ |
+| WS08 independent-explorer | F1–F15 lọt khe 7 WS đầu | STATIC (nêu tên + file) | đã phân về WS09/WS10/WS11/D7 |
+| WS09 auth-hitl-security | credentials, MCP OAuth 2 documented flows (+ grant/user-scoped/personal mechanisms), guardrails/HITL, TUI-auth | IMPLEMENTED / PARTIAL-DOC (TUI) | ToolApprovalMiddleware internals, oauth deployment chi tiết |
+| WS10 scheduler-mcp-tasks | scheduler ledger, MCP leases, subagent batches | STATIC_TRACED (đọc sâu service + persistence) | 6 điểm nóng race cần kiểm chứng runtime |
+| WS11 projects-tui-ops | projects/uploads/blob/TUI/scripts/migrations | STATIC_TRACED (đọc routers + services) | shelf dedup orphans, staging race, migration ordering |
+| WS13 sandbox-aio-deep (wave 2) | sandbox interface/local/AIO lifecycle+exec+backend/lease/middleware/prewarm + 6 providers còn lại | STATIC_TRACED (body §1–§3; §4 CƠ BẢN ĐẠT) | provider L1008+/L1076+/local_backend L614+ chưa vét từng dòng |
+| WS14 trust-plane-deep (wave 2) | typesafe/openai-decisions/guardrails 5 files/approvals middleware+policy+reviewer/PII/oauth deploy | STATIC_TRACED (body) | khớp 2 đầu với WS09 wiring; subagent bridge + store body chưa sâu |
+| WS15 community-providers (wave 2) | provider_credentials + models adapters/factory/selection + managed catalog 14 presets + ~36 dirs matrix + wizard 27 + env template | STATIC_TRACED (matrix + body factory/selection/credentials) | body từng provider chưa deep-read; gap ZAI template/YDC note |
+| WS16 frontend-components-deep (wave 2) | 253 tsx + 27 api + 26 hooks phân loại + 8 flows props→hook→client→API | STATIC_TRACED (phân loại + trace) | body từng component chưa deep-read |
+| WS17 skills-persistence-config (wave 2) | 23 packages body + wiring/cache/mutation 0046 + checkpointer + config v68 + env map | STATIC_TRACED (body) | config sau L2316 chưa đọc; mutation writer service chưa xác định |
+| WS18 runtime-verifier (wave 2) | static PASS + suite phân loại + logs WS18-T00/T01/T02 | BLOCKED (trung thực: 0 PASS runtime) | thiếu backend/.venv + node_modules; system python thiếu langgraph/deerflow-* |
+
+## 4. Coverage summary
+
+- DISCOVERED 4829 → INDEXED 3198 → READ ~698 → ANALYZED ~13.804 symbols (25,3%) → TRACED định tính trong từng WS → IMPORT/CALL/TEST/RUNTIME/E2E = 0 PASS runtime thật (WS18: static + compileall PASS; mọi suite runtime BLOCKED thiếu env).
+- Mạnh (≥50% READ): gateway/routers, channels, scheduler, mcp-tasks, subagent-batches, sandbox core, workspace/projects/uploads, interaction/tui, contracts.
+- Trống wave 1 — wave 2 đã phủ phần lớn (DF-CAP-0051…0074 STATIC_TRACED): `sandbox/aio` (WS13 ĐẠT), trust plane sâu (WS14 ĐẠT), community-providers + models matrix (WS15 ĐẠT), frontend phân loại + flows (WS16 ĐẠT), skills-content + persistence/config lõi (WS17 ĐẠT). CÒN LẠI: github-app, extension còn lại, lark/tracing/deploy body, tools.py body, config sau L2316.
+- Chi tiết reconciliation + đề xuất WS tiếp: `15-COVERAGE/COVERAGE-REPORT.md` §2–§5.
+
+## 5. Outstanding questions (gộp từ 11 WS, chưa trả lời)
+
+> **Cập nhật sau wave 3+4 (WS19–WS22, 2026-11-30)**: WS21 đã verdict toàn bộ 28 mục §5 + câu hỏi WS: **14 ANSWERED / 15 PARTIAL / 8 UNKNOWN** (chi tiết `18-SUBAGENT-WORKSTREAMS/WS21-open-questions-close.md` §57–61). WS22 vét tiếp 15 PARTIAL trực tiếp từ source → **11 ANSWERED / 3 PARTIAL thu hẹp / 1 BLOCKED giữ nguyên** (chi tiết `WS22-wave4-partial-close.md`). Tồn đọng cuối sau WS23: 0 PARTIAL, 0 UNKNOWN, 1 BLOCKED (race runtime cần env). Danh sách gốc dưới đây giữ nguyên để truy vết lịch sử; trạng thái mới xem WS21 §57–61, WS22 và WS23-wave5-final-close.md.
+
+1. `langgraph.json`/manifest deploy trỏ `make_lead_agent` ở đâu (WS01 Q1)?
+2. `_build_runtime_middlewares` base chain chính xác từng middleware (WS01 Q2)?
+3. Base `get_available_tools` phân nhánh assembly ra sao (WS01 Q3)?
+4. Batch worker chạy trong Gateway hay process riêng mặc định (WS01 Q4)?
+5. Checkpoint backends + retention mặc định (WS01 Q5)?
+6. `channels.py` vs `channel_connections.py` phân chia gì (WS02 Q1)?
+7. `mcp_agent_auth/mcp_user_oauth/mcp_tasks` thuộc luồng nào — phân công tránh double-count (WS02 Q2)?
+8. StreamBridge buffer size + `supports_cross_process` (WS02 Q3 — thuộc WS runtime)?
+9. `console.py`/`coordination.py` có phải remote-execution surface (WS02 Q4)?
+10. Middleware `middlewares:` hot-reload vs `plugins:` startup-only — ai enforce? → Registry `config/reload_boundary.py::STARTUP_ONLY_FIELDS` (đảo ngược F-AUD-03: module tồn tại thật; WS22 §6 đã đọc đúng toàn bộ dict)
+11. `get_agent_build_extensions` wiring + `record_runtime_diagnostics` surface (WS03 Q2)?
+12. `mcp_tasks.enabled` sống ở config nào, submitter khởi tạo ở đâu (WS03 Q3)?
+13. Skill prompt-layer invalidation khi nào (WS03 Q4)? Personal MCP + browser OAuth grant đầy đủ (WS03 Q5)?
+14. `knowledge/workspace-search/documentation` buckets consumer ở đâu (WS03 Q6)?
+15. Dual-membership threads_meta vs checkpoint reconcile khi lệch (WS05 Q1)?
+16. Goal from-chat race expected_checkpoint_id đủ cho mọi writer (WS05 Q2)?
+17. Memory user isolation qua timer/extraction/import (WS05 Q3)? Blob GC liveness sweeps (WS05 Q4)?
+18. DeltaChannel walk depth + cache invalidation (WS05 Q5)? Task-history reachability sau branch (WS05 Q6)?
+19. PII coverage import/history-seed paths (WS05 Q7)?
+20. 6 điểm nóng race scheduler/MCP/batch của WS10 (single-active, double-emit, multi-instance clock, control-lease livelock, outbox phình, batch lease mất giữa acceptance).
+21. Skill scripts gọi API trả phí (MiniMax/image/video/ppt) — ai giữ key, quota/guard ở đâu (WS17 Q1)?
+22. `skill_mutation_*` 5 bảng có writer service nào ngoài migration (WS17 Q2 — thuộc WS09/WS10)?
+23. `deferred_discovery` bật: `describe_skill` tool có authz giống durable render filter không (WS17 Q3)?
+24. `CachedHistorySaver` run-scoped delete chỉ dựa LRU/TTL — thread delete purge có race với concurrent read (WS17 Q4)?
+25. `snapshot_frequency`/channel mode mismatch giữa processes — fail-loud hay silent divergence (WS17 Q5)?
+26. Cross-replica skills cache reset marker: clock skew giữa replicas ảnh hưởng lease/signature (WS17 Q6)?
+27. `ZAI_API_KEY` có trong wizard nhưng mờ trong `.env.example` — xác minh bổ sung nếu đúng thiếu (WS15 gap 1)?
+28. `YDC_API_KEY` (youcom) vắng placeholder set là đúng (keyless) — doctor/wizard cần ghi rõ để không báo thiếu oan (WS15 gap 2)?
+
+## 6. Blockers
+
+- Không được chạy test/runtime trong pha read-only → toàn bộ TEST/RUNTIME/E2E = 0, BLOCKED mặc định.
+- Live suites cần API key/network (`DEER_FLOW_RUN_LIVE_TESTS=1`) — cấm auto-run.
+- Postgres-gated/Helm/Docker suites cần tool/service ngoài — skip, không fail.
+- WS12 cũ ghi "WS09 không tồn tại" — đã lỗi thời: WS09 hiện đã có (ghi 10:43 cùng ngày); Atlas này dùng đủ 11 WS.
+- WS18 blockers cụ thể (2026-11-30, logs `14-RUNTIME-EVIDENCE/logs/WS18-*`): không tồn tại `backend/.venv` hay `frontend/node_modules`; system python (3.12.6, độc lập Miro env) có fastapi/pydantic/pytest nhưng KHÔNG có `langgraph`/`deerflow-harness`/`deerflow-extension-api`; `WS18-T01` ERROR do pytest_asyncio plugin mismatch, `WS18-T02` COLLECT ERROR do thiếu harness deps — cả hai là lỗi môi trường, không suy thành lỗi code; không dựng env riêng (uv sync cần network + thời gian, vượt read-only), tuyệt đối không cài vào Miro.
+
+## 7. Next actions (cho Checker/master, không tự thực hiện)
+
+- ~~P0: lập **WS09-bổ-sung** (không phải WS09 đã có — đặt tên mới, ví dụ WS13) nhận `sandbox/aio` + trust plane sâu + community providers — đều là runtime-trust boundary.~~ → **ĐẠT wave 2 (WS13+WS14+WS15).**
+- W3-P0 (runtime verify, cần phê duyệt + network): chạy suites đã phân loại WS18 trong worktree/sandbox riêng; đối chiếu test↔source theo file.
+- W3-P1: WS19-github-app, WS20-extension-contract còn lại, WS21-lark-tracing-deploy (khoảng trống chưa WS nào chạm).
+- P1: WS04-mở-rộng (`sandbox/{tools,middleware,lease,artifact_snapshot}` + aio); WS03-mở-rộng (extension còn lại + contract + skills scan/mutation).
+- P2: WS06-mở-rộng (components/workspace body + route handlers); WS05-mở-rộng (`persistence/*` + `config/*`); WS07 đối chiếu test↔source theo file.
+- P3: operator tooling (scripts còn ~76 file), Helm chart, Lark CLI/broker, tracing/reflection — gộp WS07-mở-rộng hoặc WS mới.
+- Phương pháp: file READ = "được trích dẫn", chưa chắc đọc hết body — Checker dùng `evidence-files.json` + đọc lại từng file khi khoan sâu.
+
+## 8. Deliverables (vị trí)
+
+- `00-MASTER-INDEX.md`, `00-EXECUTIVE-OVERVIEW.md`, `00-RESEARCH-STATE.md` (file này), `00-FINAL-HANDOFF-REPORT.md` (bàn giao cuối WS23, 25 mục).
+- `05-CAPABILITIES/capabilities.jsonl` — 89 capabilities hợp nhất, dedup chéo 18 WS (DF-CAP-0001…0089).
+- `15-COVERAGE/COVERAGE-REPORT.md` — reconciliation + gaps + đề xuất (đã cập nhật wave cuối).
+- Nguồn: `18-SUBAGENT-WORKSTREAMS/WS01…WS11.md + WS13…WS23.md` (22 file; không có WS12), `02-SOURCE-INVENTORY/`.
