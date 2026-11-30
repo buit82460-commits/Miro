@@ -18,7 +18,7 @@ Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01
 | P2d wave 4 | WS22 vét tiếp 15 partial WS21 trực tiếp từ source | ĐẠT (1 file; 11 ANSWERED / 3 PARTIAL thu hẹp / 1 BLOCKED giữ nguyên; UNKNOWN cũ: 4 ANSWERED / 2 PARTIAL / 1 còn lại) |
 | P2e wave cuối | WS23 vét nốt 6 PARTIAL + 1 UNKNOWN WS22 trực tiếp từ source | ĐẠT (1 file; 7/7 ANSWERED; BLOCKED runtime giữ nguyên; +2 caps DF-CAP-0088/0089) |
 | P2 atlas | 00-MASTER-INDEX + 00-EXECUTIVE-OVERVIEW + 00-RESEARCH-STATE + capabilities.jsonl + COVERAGE-REPORT + 00-FINAL-HANDOFF-REPORT | ĐẠT (wave 1: 50 caps; wave 2: +25 = 75; wave 3: +12 = 87; wave cuối: +2 = 89) |
-| P3 verify runtime | chạy tests/E2E, đối chiếu test↔source, khoan body vùng UNKNOWN | CHƯA — WS18 phân loại xong, runtime BLOCKED (thiếu env; cần Checker phê duyệt + network) |
+| P3 verify runtime | chạy tests/E2E, đối chiếu test↔source, khoan body vùng UNKNOWN | TIẾN TRIỂN — WS24 round 2 (197 PASS offline, gỡ BLOCKED một phần) → WS25 round 3 (8 TEST_VERIFIED) → **WS26 round 4 (11 TEST_VERIFIED**, chi tiết `18-SUBAGENT-WORKSTREAMS/WS26-runtime-round4.md`; tóm tắt §9) |
 
 ## 3. Workstreams status
 
@@ -102,7 +102,17 @@ Tổng hợp **DEERFLOW MASTER SYSTEM ATLAS** từ 11 workstream có sẵn (WS01
 
 ## 8. Deliverables (vị trí)
 
-- `00-MASTER-INDEX.md`, `00-EXECUTIVE-OVERVIEW.md`, `00-RESEARCH-STATE.md` (file này), `00-FINAL-HANDOFF-REPORT.md` (bàn giao cuối WS23, 25 mục).
-- `05-CAPABILITIES/capabilities.jsonl` — 89 capabilities hợp nhất, dedup chéo 18 WS (DF-CAP-0001…0089).
-- `15-COVERAGE/COVERAGE-REPORT.md` — reconciliation + gaps + đề xuất (đã cập nhật wave cuối).
-- Nguồn: `18-SUBAGENT-WORKSTREAMS/WS01…WS11.md + WS13…WS23.md` (22 file; không có WS12), `02-SOURCE-INVENTORY/`.
+- `00-MASTER-INDEX.md`, `00-EXECUTIVE-OVERVIEW.md`, `00-RESEARCH-STATE.md` (file này), `00-FINAL-HANDOFF-REPORT.md` (bàn giao cuối WS23, 25 mục; §6/§17/§18/§25 đã cập nhật round 4 WS26).
+- `05-CAPABILITIES/capabilities.jsonl` — 89 capabilities hợp nhất, dedup chéo 18 WS (DF-CAP-0001…0089); **11 TEST_VERIFIED** sau round 4 (xem §9 breakdown).
+- `15-COVERAGE/COVERAGE-REPORT.md` — reconciliation + gaps + đề xuất (đã cập nhật round 4: §4d + §5 W3-P0).
+- Nguồn: `18-SUBAGENT-WORKSTREAMS/WS01…WS11.md + WS13…WS26.md` (25 file: 22 đọc source + WS18/WS24/WS25/WS26 runtime-verifier), `02-SOURCE-INVENTORY/`.
+
+## 9. Runtime round 4 — WS26 (2026-11-30, snapshot 5f513a64, research-only, không sửa code)
+
+Chi tiết: `18-SUBAGENT-WORKSTREAMS/WS26-runtime-round4.md`; logs `14-RUNTIME-EVIDENCE/logs/WS26-*`.
+
+- **Suites**: WS26-T01 loader/registry batch 1 — 340 PASS / 1 fail (fail duy nhất = thiếu `langchain-mcp-adapters` trong venv, không phải bug product; đã xác minh T03) · WS26-T02 loader/registry batch 2 — 165 PASS / 1 skipped · WS26-T03 `test_capability_registry` rerun sau `pip install langchain-mcp-adapters==0.3.2` — 8 PASS (real stdio MCP tool) · WS26-T04 30 migration/offline suites — 352 PASS / 58 skipped (PG-dialect tự skip vì `TEST_POSTGRES_URI` không set). Marker `not live and not integration` toàn bộ round.
+- **TEST_VERIFIED 8 → 11** (partial, phạm vi ghi trong từng `runtime_requirements`): DF-CAP-0019 giữ+cập nhật (loader/registry/artifact/github/managed-subagent/tui-command T01 340 + T02 165) · DF-CAP-0020 STATIC_TRACED → TEST_VERIFIED (discovery+invoke, real stdio MCP tool, T03) · DF-CAP-0032 STATIC_TRACED → TEST_VERIFIED (credential_loader discovery/fallback, trong T02) · DF-CAP-0049 STATIC_TRACED → TEST_VERIFIED (offline migrations 352 PASS, T04). 7 TEST_VERIFIED cũ (0003/0009/0012/0028/0036/0039/0057) giữ nguyên WS25.
+- **2 root-cause đã đóng (static trace, không sửa code)**: (i) 2 followup artifact failures `assert [] == [(run_id, 1)]` — bug ở TEST FIXTURE (`test_extension_agent_runs.py:1303-1312` gọi tay `on_tool_end` với `run_id=uuid4()` sai journal của worker run → `run.delivery` receipt của run thật rỗng → `coordination_artifacts` trả `[]`), product `settle`/`_artifact_refs` làm đúng hợp đồng; đề nghị code-owner dump receipt 2 runs để xác nhận + sửa fixture đi qua tool-callback thật. (ii) feishu 10/10 timeout T18 — TEST-ENV (timeout harness 12s quá chặt cho Windows event-loop + worker thật); đề nghị env var timeout (default 12s → 60s win32) hoặc chạy suite này trên Linux CI. Không claim product PASS cho 2 nhóm này.
+- **Recommendation mcp-pin (chưa áp dụng — research-only)**: thêm `"mcp>=1.13,<2"` vào `backend/packages/harness/pyproject.toml` dependencies (`session_pool.py:57-59` import API v1.x; mcp 1.12.0 xung đột `eval_type_backport` với pydantic 2.14.4, mcp 2.x phá API; `backend/uv.lock` đang resolve `mcp 1.30.0`).
+- **Tồn đọng còn lại**: dump `run.delivery` receipt 2 followup tests → sửa fixture (code-owner) · tăng `_wait_for_worker` timeout Windows · áp mcp pin (WS triển khai) · migration suites cần Postgres container (`TEST_POSTGRES_URI`) · live/integration markers vẫn cấm (`DEER_FLOW_RUN_LIVE_TESTS=1` cần credential thật).

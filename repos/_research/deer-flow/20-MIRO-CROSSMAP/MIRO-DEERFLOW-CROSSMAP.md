@@ -6,9 +6,9 @@
 - DeerFlow baseline: `C:\Miro\repos\deer-flow @ 5f513a64` — Atlas
   `repos\_research\deer-flow\05-CAPABILITIES\capabilities.jsonl` (89 DF-CAP) + `00-EXECUTIVE-OVERVIEW.md`.
 - Phạm vi: chỉ mapping + evidence. Không quyết định tích hợp, không roadmap, không chạm code hai bên.
-- Evidence DeerFlow toàn bộ ở mức **STATIC_TRACED / DOC_ONLY / BLOCKED** (WS18: chưa chạy suite nào —
-  thiếu `backend/.venv` + `node_modules`; live cần key). Mọi "sâu hơn" dưới đây là sâu ở mức static,
-  chưa có runtime PASS.
+- Evidence DeerFlow: **78 STATIC_TRACED + 11 TEST_VERIFIED (partial, rounds WS24→WS25→WS26) + DOC_ONLY / BLOCKED** (WS18 gốc: chưa chạy suite nào —
+  thiếu `backend/.venv` + `node_modules`; live cần key; WS24–WS26 đã gỡ BLOCKED một phần bằng venv-df offline, chi tiết `WS24-runtime-round2.md` / `WS25-runtime-round3.md` / `WS26-runtime-round4.md`). Mọi "sâu hơn" dưới đây là sâu ở mức static trừ 11 caps đã TEST_VERIFIED partial,
+  chưa có runtime PASS full.
 
 ## Bảng tổng hợp domain × counterpart × verdict
 
@@ -72,7 +72,7 @@
 
 ## Ghi chú trung thực
 
-- Mọi DF-CAP đều `evidence_status: STATIC_TRACED / DOC_ONLY / BLOCKED` — không có PASS runtime nào (WS18).
-  Mọi verdict REUSE-CANDIDATE/REFERENCE-ONLY ở trên là kết luận static, cần runtime verify trước khi dùng thật.
+- Mọi DF-CAP: 78 `STATIC_TRACED` + 11 `TEST_VERIFIED` (partial, rounds WS24→WS25→WS26) + `DOC_ONLY` / `BLOCKED` — không có PASS runtime full nào (WS18 gốc).
+  Mọi verdict REUSE-CANDIDATE/REFERENCE-ONLY ở trên là kết luận static (trừ phạm vi partial của 11 caps TEST_VERIFIED), cần runtime verify đầy đủ trước khi dùng thật.
 - Đếm DF-CAP trong Atlas là 89 (khớp `capabilities.jsonl`; F-AUD-01 đã sửa 00-EXECUTIVE-OVERVIEW từ 75 → 89).
 - Không quyết định tích hợp, không roadmap — đúng phạm vi cross-system mapping.

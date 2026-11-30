@@ -26,7 +26,7 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 - Mỗi WS tự đánh DF-CAP-xxx riêng → trùng nhau (ví dụ WS01-007 durable batch = WS10 batch; WS01-022 MCP tasks = WS03-MCP-04 = WS10 MCP plane).
 - Atlas gộp các mục trùng thành **1 dòng DF-CAP-xxxx toàn cục**, giữ mọi evidence từ các WS trong `implementation_symbols`, ghi nguồn WS trong description ("Dedup: gộp …").
 - ID cũ của WS (WS01-001, WS02 DF-CAP-001…) **không dùng để tra cứu chéo** — chỉ dùng DF-CAP-xxxx trong `05-CAPABILITIES/capabilities.jsonl`.
-- Tổng: **89 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089), 87 STATIC_TRACED + 1 DOC_ONLY (DF-CAP-0042 ACP launcher) + 1 DOC_ONLY-suite (DF-CAP-0050 tests inventory) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier — evidence BLOCKED trung thực, không PASS runtime nào). Không mục nào đạt IMPORT/CALL/TEST/RUNTIME/E2E.
+- Tổng: **89 capabilities** (75 wave 1+2 + 12 wave 3 DF-CAP-0076…0087 + 2 wave cuối DF-CAP-0088/0089), 78 STATIC_TRACED + 1 DOC_ONLY (DF-CAP-0042 ACP launcher) + 1 DOC_ONLY-suite (DF-CAP-0050 tests inventory) + 1 BLOCKED-suite (DF-CAP-0075 runtime verifier evidence) + **11 TEST_VERIFIED (partial, round 2–4: WS24→WS25→WS26)**. Không mục nào đạt IMPORT/CALL/RUNTIME/E2E full.
 - **Rule dedup wave 2 (WS13–WS17)**: 24 capability mới DF-CAP-0051…0074 đều là **child deepening** của capability wave 1 (ghi rõ parent trong description, ví dụ DF-CAP-0052 child of DF-CAP-0013), không thay thế/ghi đè dòng cũ — vì WS wave 2 đọc body sâu bên trong phạm vi capability đã tồn tại, không tạo domain mới. Ngoại lệ duy nhất là DF-CAP-0075 (WS18 verifier evidence, BLOCKED). Mức cao nhất wave 2 là STATIC_TRACED theo đúng chỉ thị (không capability nào vượt mức này khi chưa chạy).
 
 ## 2. Trạng thái file coverage (chưa runtime)
@@ -38,7 +38,7 @@ Schema `files.jsonl`: `file, package, domain_guess`. `package` = `deerflow.*` / 
 | READ | file được ít nhất 1 WS trích dẫn làm evidence (path khớp, kể cả path tương đối được resolve) | **~698 files** (11 WS wave 1) + wave 2 đọc sâu nhưng trích dẫn body trong file đã READ/chưa-index (xem §4b reconciliation wave 2) |
 | ANALYZED | symbols nằm trong file READ (ước lượng trên, chưa đếm thủ công từng symbol) | **~13804 symbols (25.3%)** — wave 1; wave 2 tăng độ sâu trong cùng file, không tăng nhiều READ mới |
 | TRACED | quan hệ caller/callee, luồng, capability map — nằm trong báo cáo từng WS | định tính (wave 2: WS13 8 flows, WS16 8 flows props→hook→client→API) |
-| IMPORT/CALL/TEST/RUNTIME/E2E | **0 PASS runtime thật** (WS18 xác minh trung thực: static PASS + compileall PASS; mọi suite runtime BLOCKED thiếu env) | 0 |
+| IMPORT/CALL/TEST/RUNTIME/E2E | 11 TEST_VERIFIED partial (round 2–4: WS24 197 PASS → WS25 8 caps → WS26 11 caps; xem §4d) — còn lại chưa chạy hoặc STATIC | 11/89 |
 
 Đối chiếu trên **11/11 báo cáo**: WS01–WS08 + WS09 (`auth-hitl-security`) + WS10 (`scheduler-mcp-tasks`) + WS11 (`projects-tui-ops`).
 
@@ -90,7 +90,22 @@ Cải thiện nhờ WS09–WS11 (so với bản 10-WS): `trust/*` (credentials/g
 
 **Khoảng trống còn lại sau wave 3+4+cuối**: §4 mục 5 (github-app) ĐÃ PHỦ chain; mục 8 (config tail) ĐÃ PHỦ; mục 12 (lark/tracing/deploy) ĐÃ PHỦ lark-chain, còn tracing/reflection body + Helm body sâu; mục 3 (sandbox tools.py 3500L) và mục 6 (frontend body từng component) vẫn mở cho wave tiếp theo. **WS23 đã đóng toàn bộ 6 PARTIAL + 1 UNKNOWN còn lại của WS22 → 0 PARTIAL, 0 UNKNOWN** (chi tiết `WS23-wave5-final-close.md`); chỉ còn 1 BLOCKED race runtime cần env. Capabilities: **89** (DF-CAP-0001…0089; +2 wave cuối: 0088 workspace-search slot, 0089 history-seed).
 
-**Runtime BLOCKED (WS18, trung thực — không bịa PASS)**:
+### 4d. Reconciliation round 4 (WS26 → 11 TEST_VERIFIED, snapshot 5f513a64, research-only)
+
+| WS26 suite | Files | Kết quả | Log |
+|---|---|---|---|
+| WS26-T01 loader/registry batch 1 | `test_extension_loader` + `test_extension_registry` + `test_artifact_registry` + `test_capability_registry` | 340 PASS / 1 fail (thiếu `langchain-mcp-adapters` trong venv, không phải bug product — T03 xác minh) | `WS26-T01-loader-registry-batch1.log` |
+| WS26-T02 loader/registry batch 2 | `test_github_registry` + `test_managed_subagent_registry` + `test_tui_command_registry` + `test_credential_loader` + `test_skills_loader` | 165 PASS / 1 skipped | `WS26-T02-loader-registry-batch2.log` |
+| WS26-T03 capability_registry rerun (sau `pip install langchain-mcp-adapters==0.3.2`) | `test_capability_registry` | 8 PASS (real stdio MCP tool) | `WS26-T03-capability-registry-rerun.log` |
+| WS26-T04 migration suites offline (30 files) | `test_migration_0004` … `test_migration_0055` + user_isolation/env/mcp-file/markdown-cli/scheduled-task-postgres | 352 PASS / 58 skipped (PG-dialect tự skip, `TEST_POSTGRES_URI` không set) | `WS26-T04-migrations-offline.log` |
+
+Collect-only cross-check: 9 files loader/registry = 507 tests collected (341 + 166), khớp số run. Marker `-m "not live and not integration"` toàn round.
+
+Breakdown 11 TEST_VERIFIED (partial, phạm vi trong từng `runtime_requirements` capabilities.jsonl): DF-CAP-0019 (giữ+cập nhật: loader/registry suites T01+T02) · DF-CAP-0020 STATIC→TEST_VERIFIED (discovery+invoke, T03) · DF-CAP-0032 STATIC→TEST_VERIFIED (credential discovery/fallback, T02) · DF-CAP-0049 STATIC→TEST_VERIFIED (offline migrations, T04) · 7 giữ nguyên WS25 (0003 ordering / 0009 fence / 0012 schedules / 0028 reload-boundary / 0036 tracing-config / 0039 harness-boundary / 0057 typesafe-config).
+
+2 root-cause đã đóng (static trace): fixture bug followup artifacts (§1 WS26) + feishu 12s timeout test-env Windows (§2 WS26). Recommendation chưa áp dụng: `mcp>=1.13,<2` pin (`backend/packages/harness/pyproject.toml`) — WS26 §3.
+
+**Runtime BLOCKED (WS18, trung thực — đã gỡ một phần qua WS24–WS26, còn lại giữ nguyên)**:
 - Env: không tồn tại `backend/.venv` hay `frontend/node_modules`; system python thiếu `langgraph`/`deerflow-*`; không dựng env riêng (uv sync cần network + thời gian, vượt read-only) và tuyệt đối không cài vào Miro.
 - Suites phân loại đầy đủ: backend 1285 top-level (1436 recursive) — live 5 / integration 21 / benchmark 15 / bundled 20 / posix-gated 46 / còn lại offline-chạy-được-khi-có-env; root 27; FE unit 385; e2e 107 specs (mock backend, Playwright).
 - Lệnh canonical khi được phê duyệt + network (worktree/sandbox riêng): `cd backend && uv sync` → `make test`, `make test-blocking-io`; `cd frontend && pnpm install && pnpm test`; e2e `pnpm test:e2e`; live (`make test-live`, `DEER_FLOW_RUN_LIVE_TESTS=1`) vẫn cấm khi thiếu credential thật.

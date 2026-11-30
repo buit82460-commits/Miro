@@ -24,7 +24,7 @@ Báo cáo bàn giao cuối Atlas theo Master Prompt §20 (25 mục). Mọi số 
 | Capabilities hợp nhất | 89 (DF-CAP-0001…0089) | `capabilities.jsonl` (dòng/cap, ID duy nhất toàn cục) |
 | File READ (≥1 WS trích dẫn) | ~698 (wave 1) + sâu thêm wave 2/3 trong cùng file | resolve path tương đối, đếm file duy nhất |
 | Symbols ANALYZED | ~13804 (25,3%) | symbols nằm trong file READ (ước lượng trên, không đếm thủ công từng symbol) |
-| IMPORT/CALL/TEST/RUNTIME/E2E PASS | 0 runtime thật | WS18 xác minh trung thực: static + compileall PASS; mọi suite runtime BLOCKED thiếu env |
+| IMPORT/CALL/TEST/RUNTIME/E2E PASS | 11 TEST_VERIFIED partial (round 2–4 WS24→WS25→WS26), còn lại STATIC | xem §18 |
 
 ## 4. Domains (10 + DX)
 
@@ -36,7 +36,7 @@ Lead assembly · middleware chain (~40 + 58 inventory WS20) · delegation (task/
 
 ## 6. Capabilities (89)
 
-`05-CAPABILITIES/capabilities.jsonl` — DF-CAP-0001…0089, ID duy nhất toàn cục (ID WS riêng không dùng tra cứu chéo). Phân bố: 50 wave 1 (WS01–WS11) · +25 wave 2 (WS13–WS18: DF-CAP-0051…0075, child deepening + 1 verifier BLOCKED) · +12 wave 3 (WS19–WS20: DF-CAP-0076…0087) · +2 wave cuối WS23 (DF-CAP-0088 workspace-search slot, DF-CAP-0089 history-seed). Mức: 87 STATIC_TRACED + 1 DOC_ONLY (0042) + 1 DOC_ONLY-suite (0050) + 1 BLOCKED-suite (0075). Dedup: gộp trùng WS (ví dụ batch WS01-007=WS10, MCP WS01-022=WS03) thành 1 dòng toàn cục, giữ mọi evidence, ghi nguồn WS.
+`05-CAPABILITIES/capabilities.jsonl` — DF-CAP-0001…0089, ID duy nhất toàn cục (ID WS riêng không dùng tra cứu chéo). Phân bố: 50 wave 1 (WS01–WS11) · +25 wave 2 (WS13–WS18: DF-CAP-0051…0075, child deepening + 1 verifier BLOCKED) · +12 wave 3 (WS19–WS20: DF-CAP-0076…0087) · +2 wave cuối WS23 (DF-CAP-0088 workspace-search slot, DF-CAP-0089 history-seed). Mức sau round 4 (WS26): 78 STATIC_TRACED + **11 TEST_VERIFIED (partial)** + 1 DOC_ONLY (0042) + 1 DOC_ONLY-suite (0050) + 1 BLOCKED-suite (0075). Dedup: gộp trùng WS (ví dụ batch WS01-007=WS10, MCP WS01-022=WS03) thành 1 dòng toàn cục, giữ mọi evidence, ghi nguồn WS.
 
 ## 7. Features / operations
 
@@ -84,7 +84,12 @@ WS18 phân loại: backend 1285 top-level (1436 recursive) — live 5 / integrat
 
 ## 18. Runtime results
 
-**0 PASS runtime thật** (trung thực). PASS duy nhất: static + `compileall` (WS18-T00). WS18-T01 ERROR (pytest_asyncio mismatch), T02 COLLECT ERROR (thiếu `langflow`/`deerflow-*`) — lỗi môi trường, không suy thành lỗi code. Logs: `14-RUNTIME-EVIDENCE/logs/WS18-T00-versions.log`, `WS18-T00-extension-api-compile.log`, `WS18-T01-harness-boundary.log`, `WS18-T02-gateway-request-path-collect.log`. Env thiếu: `backend/.venv`, `frontend/node_modules`; system python 3.12.6 có fastapi/pydantic/pytest nhưng thiếu harness deps; không dựng env riêng (uv sync cần network, vượt read-only), tuyệt đối không cài vào Miro.
+**11 TEST_VERIFIED (partial) sau round 4** — WS24 round 2 (197 PASS offline, gỡ BLOCKED một phần) → WS25 round 3 (8 TEST_VERIFIED) → **WS26 round 4** (chi tiết `18-SUBAGENT-WORKSTREAMS/WS26-runtime-round4.md`, logs `14-RUNTIME-EVIDENCE/logs/WS26-*`):
+
+- WS26-T01 loader/registry batch 1: 340 PASS / 1 fail (fail duy nhất = thiếu `langchain-mcp-adapters` trong venv, T03 xác minh không phải bug product) · WS26-T02 batch 2: 165 PASS / 1 skipped · WS26-T03 `test_capability_registry` rerun: 8 PASS (real stdio MCP tool, `langchain-mcp-adapters==0.3.2`) · WS26-T04 30 migration/offline suites: 352 PASS / 58 skipped (PG-dialect tự skip, `TEST_POSTGRES_URI` không set). Marker `-m "not live and not integration"` toàn round.
+- TEST_VERIFIED 8 → 11: DF-CAP-0019 giữ+cập nhật (T01+T02) · DF-CAP-0020 STATIC→TEST_VERIFIED (discovery+invoke, T03) · DF-CAP-0032 STATIC→TEST_VERIFIED (credential discovery/fallback, T02) · DF-CAP-0049 STATIC→TEST_VERIFIED (offline migrations, T04). Mọi phạm vi partial ghi trong từng `runtime_requirements`.
+- 2 root-cause đã đóng (static trace, không sửa code): fixture bug 2 followup artifact failures (`test_extension_agent_runs.py:1303-1312` gọi tay `on_tool_end` với `run_id=uuid4()` sai journal → receipt rỗng) · feishu 10/10 timeout T18 là test-env (timeout harness 12s quá chặt cho Windows). Recommendation chưa áp dụng: mcp pin `mcp>=1.13,<2` (`backend/packages/harness/pyproject.toml`).
+- Gốc WS18 (trung thực): static + `compileall` PASS (WS18-T00); WS18-T01 ERROR (pytest_asyncio mismatch), T02 COLLECT ERROR (thiếu `langflow`/`deerflow-*`) — lỗi môi trường, không suy thành lỗi code. Env gốc thiếu: `backend/.venv`, `frontend/node_modules`; system python 3.12.6 có fastapi/pydantic/pytest nhưng thiếu harness deps; không dựng env riêng (uv sync cần network, vượt read-only), tuyệt đối không cài vào Miro.
 
 ## 19. Limitations
 
@@ -125,6 +130,6 @@ Race nóng scheduler/MCP/batch (WS10 6 hotspots: single-active, double-emit, mul
 
 ## 25. Final state
 
-- **ATLAS ĐẠT, wave cuối đóng:** 22 WS files · 89 capabilities · 54647 symbols / 4829 files / 226 entrypoints inventory · 0 PARTIAL · 0 UNKNOWN · 1 BLOCKED (race runtime, cần env + phê duyệt).
+- **ATLAS ĐẠT, wave cuối đóng + runtime round 4:** 22 WS files (+ WS24/WS25/WS26 runtime-verifier) · 89 capabilities (11 TEST_VERIFIED partial, còn lại STATIC_TRACED/DOC_ONLY/BLOCKED) · 54647 symbols / 4829 files / 226 entrypoints inventory · 0 PARTIAL · 0 UNKNOWN · 1 BLOCKED (race runtime, cần env + phê duyệt) + tồn đọng round 4 (dump receipt fixture, tăng timeout Windows, mcp pin, Postgres container, live/integration cấm).
 - Không sửa code DeerFlow/Miro; không đổi revision (`5f513a64`); chỉ ghi docs (WS23 file + 2 caps + STATE/COVERAGE/INDEX cập nhật + file này).
 - Việc tiếp theo thuộc Checker/master (không tự thực hiện): W3-P0 runtime verify (phê duyệt + network) · vét sâu `tools.py`/frontend body/tracing/Helm (khoảng trống §14) · đối chiếu test↔source theo file.
