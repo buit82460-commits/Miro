@@ -18,6 +18,7 @@ from miro.tasks.service import FakeRemote, TaskConflictError, TaskService
 from miro.research import service as research_service
 from miro.research.router import router as research_router
 from miro.connections import router as connections_router
+from miro.history.router import router as history_router
 
 
 @asynccontextmanager
@@ -106,7 +107,11 @@ def _resolve_tasks_db_path() -> Path:
 
 
 _task_store = TaskStore(_resolve_tasks_db_path())
-_task_service = TaskService(_task_store, PermissionStore(), FakeRemote())
+
+import os as _os_perm
+
+_perm_db = Path(_os_perm.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")) / "permissions.db"
+_task_service = TaskService(_task_store, PermissionStore(db_path=_perm_db), FakeRemote())
 
 
 def _init_bridge_wiring() -> dict:
@@ -159,6 +164,7 @@ app.include_router(desktop_router.router)
 app.include_router(schedule_router.router)
 app.include_router(research_router)
 app.include_router(connections_router.router)
+app.include_router(history_router)
 
 
 def _init_threads_state() -> None:

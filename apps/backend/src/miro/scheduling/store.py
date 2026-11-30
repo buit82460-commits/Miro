@@ -32,13 +32,19 @@ def load_plan(var_dir: str | Path | None = None) -> dict | None:
 
 
 def save_plan(plan: dict, var_dir: str | Path | None = None) -> dict:
-    path = plan_path(var_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(plan, ensure_ascii=False, indent=2),
-                   encoding="utf-8")
-    tmp.replace(path)
-    return plan
+    from miro.scheduling.lock import with_plan_lock
+
+    def _save():
+        path = plan_path(var_dir)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(plan, ensure_ascii=False, indent=2),
+                       encoding="utf-8")
+        tmp.replace(path)
+        return plan
+
+    return with_plan_lock(var_dir or os.environ.get("MIRO_BE_DB_DIR",
+                                                     r"C:\Miro\var"), _save)
 
 
 def ensure_day_plan(policy: dict, new_items: list[dict], *,
