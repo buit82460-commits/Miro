@@ -34,6 +34,7 @@ import {
   useWorkspaceRuntime,
 } from '@/hooks/data/useWorkspaceRuntime';
 import { RuntimeService } from '@/lib/services/runtime.service';
+import { useIdemKey } from '@/lib/api/idempotency';
 import {
   ExecutionStrategyCard,
   FourDimStateBar,
@@ -160,6 +161,9 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
     'idle' | 'submitting' | 'submitted' | 'error' | 'unavailable'
   >('idle');
   const [beSubmitNote, setBeSubmitNote] = useState<string>('');
+  // WP-B.1 Workspace Idempotency: 1 key mỗi "ý định submit" — giữ tới success rồi rotate.
+  // Chống double-click tạo task trùng (BE dedupe theo request_id fingerprint).
+  const wsIdem = useIdemKey('ws');
 
   const autoResolution = useMemo(
     () =>
@@ -292,11 +296,13 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
     // BE thật (đủ điều kiện mới gửi): BE online mới POST /tasks.
     // Thiếu BE -> giữ demo local, hiển thị rõ "chưa gửi BE".
+    // WP-B.1: guard double-submit (submitting) + idem key ổn định tới success rồi rotate.
     if (workspaceRuntime.beOnline) {
+      if (beSubmitState === 'submitting') return;
       setBeSubmitState('submitting');
       setBeSubmitNote('');
       RuntimeService.create({
-        request_id: `ws-${Date.now().toString(36)}-${createdTaskId.slice(-4)}`,
+        request_id: wsIdem.current(),
         message: text.slice(0, 4000),
         videos: [{ title: text.slice(0, 100), project_id: activeProject.id }],
         description: `AI Workspace · strategy=${effectiveStrategyId} (heuristic FE)`,
@@ -304,6 +310,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
         language: 'vi',
       }).then(
         async (rec) => {
+          wsIdem.rotate();
           setBeSubmitState('submitted');
           // Đọc lại actual state + events từ BE — không hiển thị fixture như kết quả task thật.
           let stateLine = `status=${rec.status}`;
