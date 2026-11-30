@@ -4,8 +4,9 @@
 > FE/Reviewer cập nhật handoff thuộc ownership mình qua file riêng, không ghi đè.
 > Phân biệt **Engineering-reported** vs **Independent-Accepted** — không tự ACCEPTED.
 
-Cập nhật: 2026-11-30 (batch A→Z HOÀN THÀNH). Worktree chính: be-closeout `9dd09c2`.
-Integration: `C:/Miro-integrate` `ea5d563` (BE `181ebd2` + FE `c3fd1ac` + 39 FE working files uncommitted).
+Cập nhật: 2026-12-01 (FINAL CORRECTION BATCH). Worktree chính: be-closeout `8afe555` (+ docs pending).
+Integration cũ `C:/Miro-integrate` `ea5d563`: **FAIL per Reviewer — KHÔNG dùng làm candidate**.
+FE hiện hành: `6d73cc9` + 36 modified + 43 untracked paths (FE-owned, chưa commit).
 
 ## 1. Roadmap position (Phase 01B)
 
@@ -25,7 +26,9 @@ Mục tiêu gốc: **Cleaner · Stronger · More Capable** — 6 trục: Protect
 | Slot | SHA | Evidence | Acceptance |
 |---|---|---|---|
 | Canonical baseline | `bf930d2` | full 613+3+0, OpenAPI 100/97 | Accepted (Independent Reviewer, trước batch) |
-| BE engineering successor | `181ebd2` (branch `be-closeout`, nay `9dd09c2` thêm docs WP-A→F) | full **629+3+0**, OpenAPI **101/98** | **Engineering-reported, CHƯA Reviewer-accepted** |
+| BE engineering successor | `8afe555` = `181ebd2` + INT-BE-02 real correction (null-safe stdout/stderr, regression tests) + docs WP-A→F (branch `be-closeout`) | full suite đang chạy (target 632+3+0: 629 cũ + 3 mới) | **Engineering-reported, CHƯA Reviewer-accepted** |
+| FE completion | `6d73cc9` (branch `ui/port-prototype-v2`, đã push remote) + 36 modified + 43 untracked | tsc FAIL per Reviewer (cần xác minh lại sau sync) | **FE-owned, là base cho integration mới** |
+| Integration cũ | `ea5d563` | FAIL — thiếu DS files, tsc PASS phụ thuộc dirty tree | **RETIRED, không dùng** |
 | FE parity batch | `59ff74d` + `ffb0977` + `c3fd1ac` (branch `ui/port-prototype-v2`) | tsc PASS, build 81/81, 14/14 routes 200 | **Engineering-reported (FE), chưa integrated** + 40 modified working |
 | Slice05 P0-P1 | `ac59ea3` (branch `slice05/p0-p1`) | 20 tests + tsc/build clean (theo log) | Ngoài canonical — tích hợp riêng, không merge batch này |
 | Diverge `c535ea9` (Miro-final) | NOT baseline | — | Không dùng |
@@ -60,7 +63,8 @@ Luật: 1 worktree = 1 owner tại một thời điểm; không sửa index/merg
 
 - G-CONV-01 · G-STUDIO-01 (BE đã `POST /studio/project` create-empty — FE re-verify) · G-HIST-500 · G-TOPROJ-500 · G-ACTOR-01 (BE normalize — chờ FE re-probe) · G-LIB-01 · G-KNOW-01 · G-PROJ-01.
 - G-RESTART-01: **BE FIXED_VERIFIED** (`181ebd2`), FE đã đóng F-RESTART-01 ở UI — hội tụ ở integration.
-- INT-BE-02 (`proc.stdout=None`) · MD-01..08 (policy-blocked, xem parity doc) · F-RVW-10 (deferred).
+- INT-BE-02: **FIXED (real correction `8afe555`,verd review)** — trước đó FIXED_VERIFIED sai (grep 0 hit không phải evidence; dòng 117 crash thật với stdout=None). Severity latent LOW.
+- G-STUDIO-01 · G-HIST-500 · G-TOPROJ-500 · G-ACTOR-01 · G-LIB-01: giữ verdict gap-disposition; FE `6d73cc9` đã completion vs BE — re-verify ở integration mới.
 - Slice05 P0-P1 (Conversation) — out-of-canonical, track riêng.
 
 ## 6. Dependencies

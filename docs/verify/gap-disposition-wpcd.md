@@ -29,7 +29,7 @@ Phase 01B BE-scope: **READY FOR REVIEW** — không còn defect correction nào 
 | G-LIB-01 (không GET /library) | **STALE_EVIDENCE** | Live 8775: `GET /library/assets` → **200**, `/library/collections` → 200; router `prefix=/library` 7 GET read-only (`routers/library.py`). FE report từ baseline cũ. FE re-probe. |
 | G-KNOW-01 | **BLOCKED_BY_POLICY** | Không có Knowledge API trong canonical BE (ngoài scope 01B; no second engine). Mở = PO decision. |
 | G-PROJ-01 | **FIXED_PENDING_REVIEW** (một phần) | Projects-compat 5 EP COMPLETED WITH CONDITIONS (matrix-15); campaign-project scope thuộc PO decision. FE re-probe. |
-| INT-BE-02 (`proc.stdout=None`) | **FIXED_VERIFIED** | Grep toàn `apps/backend/src/miro`: **0 hit** `stdout=None`; mọi call-site dùng `(proc.stdout or "")`. Không còn crash path. |
+| INT-BE-02 (`proc.stdout=None`) | **FIXED (real correction `8afe555`, chờ review)** — verdict FIXED_VERIFIED trước đó SAI (grep 0 hit không phải evidence; `desktop/backend.py:117` crash thật với stdout=None, Reviewer xác minh byte-identical 4 revisions). Fix: null-safe `(proc.stdout or "")` tại desktop `run_cli` + media_intel probe/keyframe/git-sha; regression `test_int_be_02_stdout_none.py` 3 tests (22 passed cùng desktop suites). Severity latent LOW, không mở rộng refactor. |
 | MD-01 (production migration) | **BLOCKED_BY_POLICY** | BE-B-001 rehearsal PASS, apply production = AMBER-2 cần user duyệt. |
 | MD-02 (STT model) | **BLOCKED_BY_POLICY** | `MODEL_MISSING` fail-closed; tải model = PO decision (decision package sẵn). |
 | MD-03 (diarization scope) | **BLOCKED_BY_POLICY** | Như MD-02. |
