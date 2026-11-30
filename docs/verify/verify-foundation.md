@@ -381,3 +381,8 @@ Cô lập: FE 3100 ↔ BE 8770 ↔ bridge 18767 là một cụm duy nhất của
 - WS28: 8/8 subsystem ANSWERED (scope-vs-authz, redis matrix, dedupe, tool priority, plugin-MCP, reflection, goal/journal, sandbox/tools 169KB dinh chinh).
 - WS29 sweep: 1324 PROD files chua body-read (miss that), 2780 non-capability xac nhan; 10 file doc mau -> 10 caps moi 0096-0105. Tong 105 caps unique.
 - Commit research-only, CHUA push.\
+\
+## DeerFlow WS30 full sweep (chua push) - 2026-11-30
+- 7 mui A-G vet toan bo ~1314 PROD files con lai: middlewares 58 + config 70, runtime 40 + extensions 26, memory/models/tools/skills ~77, gateway 61 + persistence/community/misc ~390, FE core 196 + components 287 + app 37, migrations 67 + scripts/wizard.
+- Merge dedup nghiem: raw ~600 IDs -> 18 caps tong hop 0106-0123 (runs-events, runtime-primitives, extension-host/api, memory/models/tools/skills internals, gateway-auth/routers/channels/scheduler/persistence/community/platform rest, FE core/components rest, migrations-scripts). Ton trong 6 COVERED, drop proposals trung.
+- Tong: 123 caps unique (103 STATIC incl 14 TEST partial + 5 DOC + 1 BLOCKED). Commit research-only, CHUA push.\
