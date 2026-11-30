@@ -114,7 +114,7 @@ def run_cli(args, stdin_text=None, use_session=True, timeout=120):
         # CLI chua cai / khong chay duoc: fail-closed, khong crash server.
         return {"ok": False, "error": "CLI_UNAVAILABLE", "detail": str(exc)[:200]}
     try:
-        payload = json.loads(proc.stdout) if proc.stdout.strip() else {}
+        payload = json.loads(proc.stdout) if (proc.stdout or "").strip() else {}
     except json.JSONDecodeError:
         payload = {"raw": (proc.stdout or "")[:500]}
     CALL_LOG.append({"cmd": _cmd_label(args), "dur_s": round(time.time() - t0, 3),

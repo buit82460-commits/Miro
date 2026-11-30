@@ -94,7 +94,7 @@ def probe(video_path: str | Path) -> dict:
          "-of", "json", str(src)],
         capture_output=True, text=True, timeout=60)
     if out.returncode:
-        raise RuntimeError(f"PROBE_FAILED: {out.stderr.strip()[-300:]}")
+        raise RuntimeError(f"PROBE_FAILED: {(out.stderr or '').strip()[-300:]}")
     try:
         data = json.loads(out.stdout or "{}")
     except ValueError as exc:
@@ -171,7 +171,7 @@ def extract_keyframes(video_path: str | Path, shots: list[dict],
             if proc.returncode or not dest.is_file():
                 raise RuntimeError(
                     f"KEYFRAME_FAILED shot {shot['index']}@{at:.3f}: "
-                    f"{proc.stderr.strip()[-200:]}")
+                    f"{(proc.stderr or '').strip()[-200:]}")
             frames.append(str(dest))
     return frames
 
@@ -217,9 +217,9 @@ def native_engine_info() -> dict:
     except (OSError, subprocess.SubprocessError) as exc:
         raise RuntimeError(f"PROVIDER_UNAVAILABLE: {exc}") from exc
     try:
-        sha = subprocess.run(
+        sha = (subprocess.run(
             ["git", "-C", str(_native_repo()), "rev-parse", "HEAD"],
-            capture_output=True, text=True, timeout=30).stdout.strip()
+            capture_output=True, text=True, timeout=30).stdout or "").strip()
     except (OSError, subprocess.SubprocessError):
         sha = ""
     return {"provider": PROVIDER_NATIVE,
