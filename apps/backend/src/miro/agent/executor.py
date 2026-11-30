@@ -57,7 +57,17 @@ class AgentExecutor:
     def run(self, task_id: str, item: int, plan: Plan) -> list[StepResult]:
         results: list[StepResult] = []
         for step in plan.steps:
-            spec = self.registry.get(step.tool)
+            try:
+                spec = self.registry.get(step.tool)
+            except KeyError:
+                # MC-11: unknown tool name (not one of the 6 registered) ->
+                # fail-closed record, khong chay.
+                results.append(StepResult(tool=step.tool, ok=False,
+                                          detail={"error": "UNSUPPORTED_INTENT",
+                                                  "message": f"Tool '{step.tool}' "
+                                                  "chua dang ky (keyword-prototype)."}))
+                raise PermissionError("UNSUPPORTED_INTENT",
+                                        f"Tool '{step.tool}' chua dang ky.")
             if not spec.mutating:
                 detail = self._run_readonly(step.tool, step.args)
                 results.append(StepResult(tool=step.tool, ok=True,

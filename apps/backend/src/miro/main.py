@@ -1,6 +1,7 @@
 """FastAPI application entrypoint (canonical — launcher chay miro.main:app)."""
 
 import asyncio
+import concurrent.futures
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -30,6 +31,13 @@ async def _lifespan(app: FastAPI):
 
     Khong chan boot: moi loi deu swallow. Chi goi 1 lan/khoi dong.
     """
+    # R2: capture the server loop so run_task can schedule from sync
+    # endpoints (AnyIO worker threads have no running loop).
+    try:
+        app.state._loop = asyncio.get_running_loop()
+    except RuntimeError:
+        app.state._loop = None
+    app.state._run_tasks = set()
     try:
         from miro import media_intel as _mi
         res = _mi.sweep_stale_workspaces()
@@ -48,6 +56,22 @@ async def _lifespan(app: FastAPI):
                                         "error": type(exc).__name__}
         raise
     yield
+    # R2: cancel run_task-tracked background tasks (no orphans on shutdown).
+    try:
+        _tracked = list(getattr(app.state, "_run_tasks", None) or [])
+    except Exception:
+        _tracked = []
+    for _t in _tracked:
+        try:
+            if not _t.done():
+                _t.cancel()
+        except Exception:
+            pass
+    if _tracked:
+        try:
+            await asyncio.gather(*_tracked, return_exceptions=True)
+        except Exception:
+            pass
     # BE-A-002: shutdown day du — close task store + MOI store trong
     # threads_services (truoc day slice [1:] bo sot LibraryStore) + flush audit.
     try:
@@ -159,9 +183,87 @@ def _init_bridge_wiring() -> dict:
                 "reason": "BRIDGE_WIRING_FAILED: " + type(exc).__name__}
 
 
+def _failed_task_marker(exc: BaseException) -> concurrent.futures.Future:
+    """Return an already-failed Future so callers never silently drop work."""
+    future: concurrent.futures.Future = concurrent.futures.Future()
+    future.set_exception(exc)
+    return future
+
+
+def _schedule_task(app_ref, coro) -> "asyncio.Task | concurrent.futures.Future":
+    """R2 boundary fix: schedule `coro` from sync (worker thread) AND async contexts.
+
+    - Async caller on the server loop: plain ensure_future (same-loop fast path).
+    - Sync caller / other thread (research/to-project, tasks submit run in
+      AnyIO worker threads with no running loop): submit via
+      loop.call_soon_threadsafe(asyncio.ensure_future, coro) so the server
+      loop owns the Task. Never asyncio.ensure_future from a thread.
+    - Tracked on app.state._run_tasks; cancelled at shutdown (no orphans).
+    - Loop closed/missing: log + return a failed marker, never silent drop.
+    """
+    try:
+        running = asyncio.get_running_loop()
+    except RuntimeError:
+        running = None
+    loop = getattr(app_ref.state, "_loop", None)
+    tracked = getattr(app_ref.state, "_run_tasks", None)
+    if tracked is None:
+        tracked = set()
+        app_ref.state._run_tasks = tracked
+    if running is not None and (loop is None or running is loop):
+        try:
+            task = asyncio.ensure_future(coro)
+        except RuntimeError as exc:
+            logger.exception("run_task: schedule failed on running loop")
+            coro.close()
+            return _failed_task_marker(exc)
+        tracked.add(task)
+        task.add_done_callback(tracked.discard)
+        return task
+    # Sync context (worker thread) or foreign loop: hand off to server loop.
+    if loop is None or loop.is_closed():
+        logger.error("run_task: no live server loop; dropping scheduled task")
+        coro.close()
+        return _failed_task_marker(RuntimeError("no live server loop"))
+    future: concurrent.futures.Future = concurrent.futures.Future()
+
+    def _submit() -> None:
+        try:
+            task = asyncio.ensure_future(coro)
+        except BaseException as exc:  # noqa: BLE001 — propagate to future
+            if not future.done():
+                future.set_exception(exc)
+            else:
+                coro.close()
+            return
+        tracked.add(task)
+        task.add_done_callback(tracked.discard)
+
+        def _done(t: "asyncio.Task") -> None:
+            if future.done():
+                return
+            try:
+                future.set_result(t.result())
+            except BaseException as exc:  # noqa: BLE001 — propagate outcome
+                future.set_exception(exc)
+
+        task.add_done_callback(_done)
+
+    try:
+        loop.call_soon_threadsafe(_submit)
+    except RuntimeError as exc:
+        logger.exception("run_task: server loop closed during schedule")
+        coro.close()
+        if not future.done():
+            future.set_exception(exc)
+    return future
+
+
 app.state.task_service = _task_service
 app.state.bridge_wiring = _init_bridge_wiring()
-app.state.run_task = lambda coro: asyncio.ensure_future(coro)
+app.state._loop = None
+app.state._run_tasks = set()
+app.state.run_task = lambda coro: _schedule_task(app, coro)
 app.state.research_provider = research_service.NullProvider()
 try:
     from miro.research.media_provider import MediaIntelProvider

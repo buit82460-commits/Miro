@@ -230,6 +230,7 @@ def download_capped(url: str, work_dir: str | Path, pattern: str, *,
     check_dir_quota(work)
     meta = resolve_metadata(clean, allow_extra=allow_extra,
                             allow_social=allow_social, _dns=_dns, _run=_run)
+    check_duration(meta.get("duration"))
     check_webpage_url(meta["url"], allow_extra=allow_extra,
                       allow_social=allow_social, _dns=_dns)
     runner = _run or subprocess.run

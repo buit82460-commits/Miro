@@ -12,19 +12,33 @@
 """
 from __future__ import annotations
 
+import importlib
 import json
+import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from miro.main import app
-
-client = TestClient(app, raise_server_exceptions=False)
 REPO = Path(__file__).resolve().parents[3]
 
 
-def _routes() -> set[tuple[str, str]]:
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    """Fresh app per test (D-03 isolation): set tmp env BEFORE import,
+    purge miro.main so _init_threads_state re-injects router stores,
+    serve via `with` so lifespan closes only this test's own DBs."""
+    monkeypatch.setenv("MIRO_BE_DB_DIR", str(tmp_path / "var"))
+    monkeypatch.setenv("MIRO_STUDIO_ROOT", str(tmp_path / "studio"))
+    for mod in [m for m in list(sys.modules)
+                if m == "miro.main" or m.startswith("miro.main.")]:
+        del sys.modules[mod]
+    main = importlib.import_module("miro.main")
+    with TestClient(main.app, raise_server_exceptions=False) as c:
+        yield c
+
+
+def _routes(app) -> set[tuple[str, str]]:
     out: set[tuple[str, str]] = set()
     for r in app.routes:
         methods = getattr(r, "methods", None)
@@ -45,7 +59,7 @@ def _norm(path: str) -> str:
     return re.sub(r"\{[^}]*\}", "{}", path)
 
 
-def test_envelope_http_exception_additive():
+def test_envelope_http_exception_additive(client):
     r = client.get("/publications/does-not-exist")
     assert r.status_code == 404
     body = r.json()
@@ -55,7 +69,7 @@ def test_envelope_http_exception_additive():
     assert body["error"]["message"]
 
 
-def test_envelope_tasks_not_found_additive():
+def test_envelope_tasks_not_found_additive(client):
     r = client.get("/tasks/does-not-exist")
     assert r.status_code == 404
     body = r.json()
@@ -66,7 +80,7 @@ def test_envelope_tasks_not_found_additive():
                              "message": "Task not found."}
 
 
-def test_f_rvw03_permission_denied_stays_409_with_readable_code():
+def test_f_rvw03_permission_denied_stays_409_with_readable_code(client):
     # F-RVW-03 (BE-E2, document-only): PermissionError phi-TASK_NOT_FOUND
     # giu nguyen HTTP 409 (legacy). FE moi doc error.code, khong suy tu status.
     # Revoke khi chua co approval -> APPROVAL_NOT_FOUND 409 (can task that truoc).
@@ -84,12 +98,12 @@ def test_f_rvw03_permission_denied_stays_409_with_readable_code():
                               "message": "No approval to revoke."}
 
 
-def test_c1_library_history_stay_404():
+def test_c1_library_history_stay_404(client):
     assert client.get("/library").status_code == 404
     assert client.get("/history").status_code == 404
 
 
-def test_c2_publish_response_carries_remote_id():
+def test_c2_publish_response_carries_remote_id(client):
     r = client.post("/publications",
                     json={"publication_id": "bee01b",
                           "attempt_id": "t1",
@@ -108,7 +122,7 @@ def test_c2_publish_response_carries_remote_id():
     assert "remote_id" in r2.json()
 
 
-def test_c10_events_pagination_additive():
+def test_c10_events_pagination_additive(client):
     rid = "bee01b-" + __import__("uuid").uuid4().hex[:8]
     rec = client.post("/tasks", json={
         "request_id": rid, "message": "poll check",
@@ -124,7 +138,7 @@ def test_c10_events_pagination_additive():
         assert all(e.get("sequence", 0) > after for e in rest)
 
 
-def test_run_message_tab_invalid_shape_kept():
+def test_run_message_tab_invalid_shape_kept(client):
     r = client.post("/tasks/run-message", json={"message": "hi"})
     assert r.status_code == 400
     assert r.json() == {"ok": False, "error": "TAB_INVALID"}
@@ -134,10 +148,10 @@ def test_run_message_tab_invalid_shape_kept():
                                    "publisher", "render", "research",
                                    "schedule", "library", "platforms",
                                    "projects", "desktop", "connections"])
-def test_registry_file_parses_and_routes_exist(name):
+def test_registry_file_parses_and_routes_exist(name, client):
     doc = json.loads((REPO / "contracts" / f"{name}.json").read_text(
         encoding="utf-8"))
-    live = {(_m, _norm(_p)) for _m, _p in _routes()}
+    live = {(_m, _norm(_p)) for _m, _p in _routes(client.app)}
     ops = (doc.get("x-http", {}).get("operations")
            or ([{"method": v.get("method", "POST"),
                  "path": v.get("path", "")}
