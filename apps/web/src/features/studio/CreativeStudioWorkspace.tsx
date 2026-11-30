@@ -53,6 +53,20 @@ import {
   TactileSemanticBadge,
   type SemanticBadgeTone,
 } from '@/features/design-system/components/TactileCommonComponents';
+import { StudioService } from '@/lib/services/studio.service';
+
+// Chuẩn hoá lỗi BE/BFF thành message đọc được (envelope FastAPI 422 hoặc MiroApiError).
+function friendlyBeError(e: unknown): string {
+  if (e && typeof e === 'object') {
+    const err = e as { message?: string; body?: { detail?: unknown; error?: { message?: string } } };
+    const detail = err.body?.detail;
+    if (typeof detail === 'string') return detail;
+    if (detail && typeof detail === 'object') return JSON.stringify(detail).slice(0, 160);
+    const em = err.body?.error?.message ?? err.message;
+    if (em) return String(em).slice(0, 160);
+  }
+  return 'Không nối được BE :8770';
+}
 import {
   useMiroScenario,
   type ProductionMethodId,
@@ -300,6 +314,7 @@ export function CreativeStudioWorkspace({
   const [actionToast, setActionToast] = useState<string | null>(null);
   const [newProjectModalOpen, setNewProjectModalOpen] = useState<boolean>(false);
   const [newProjectTitle, setNewProjectTitle] = useState<string>('');
+  const [creatingProject, setCreatingProject] = useState<boolean>(false);
   const [canceledRenderIds, setCanceledRenderIds] = useState<string[]>([]);
   // UX-C: progressive disclosure — asset bins / advanced settings gọn mặc định
   const [methodsExpanded, setMethodsExpanded] = useState<boolean>(false);
@@ -415,7 +430,7 @@ export function CreativeStudioWorkspace({
         setBeProbeStatus(`BE Online (200): project ${beVideoId} tồn tại — ${JSON.stringify(data).slice(0, 160)}`);
       } else {
         setBeProbeStatus(
-          `BE trả ${res.status} (kết quả thật, không fixture): ${detail?.detail ?? detail?.error?.message ?? 'unknown'} — G-STUDIO-01: chưa có project thật nào, tạo qua POST /studio/download hoặc /studio/submit.`
+          `BE trả ${res.status} (kết quả thật, không fixture): ${detail?.detail ?? detail?.error?.message ?? 'unknown'} — chưa có project này; tạo project thật qua nút "+ Khởi tạo Studio Project" (POST /studio/project, BE 181ebd2).`
         );
       }
     } catch {
@@ -1899,15 +1914,37 @@ export function CreativeStudioWorkspace({
               <TactileButton
                 variant="warm-bronze"
                 size="sm"
+                disabled={creatingProject}
                 onClick={() => {
-                  setNewProjectModalOpen(false);
-                  setActionToast(
-                    `Đã tạo bản nháp dự án "${newProjectTitle || 'Video KANS 377 Biến thể mới'}" và gắn với phương pháp ${currentMethodSpec.shortLabel}.`
-                  );
-                  setNewProjectTitle('');
+                  if (creatingProject) return;
+                  setCreatingProject(true);
+                  void (async () => {
+                    const title = newProjectTitle.trim() || 'Video KANS 377 Biến thể mới';
+                    // STU-CREATE-01 (BE 181ebd2): StudioService.createProject → POST /studio/project
+                    // tạo project thật (201, persist, idempotent theo request_id).
+                    // BE down → báo lỗi + giữ draft local, không fake 201.
+                    setActionToast('Đang tạo project thật qua BE POST /studio/project…');
+                    try {
+                      const data = await StudioService.createProject(title);
+                      if (data?.video_id) {
+                        setBeVideoId(data.video_id);
+                        setNewProjectModalOpen(false);
+                        setActionToast(
+                          `Đã tạo project thật ${data.video_id} (BE 201, persist) — sẵn sàng nhận timeline/media.`
+                        );
+                        setNewProjectTitle('');
+                      } else {
+                        setActionToast('Tạo project thất bại: BE không trả video_id — không tạo bản giả. Thử lại khi BE sẵn sàng.');
+                      }
+                    } catch (e) {
+                      setActionToast(`Tạo project thất bại: ${friendlyBeError(e)} — không tạo bản giả. Thử lại khi BE sẵn sàng.`);
+                    } finally {
+                      setCreatingProject(false);
+                    }
+                  })();
                 }}
               >
-                Khởi tạo & Mở Giai đoạn 01
+                {creatingProject ? 'Đang tạo…' : 'Khởi tạo & Mở Giai đoạn 01'}
               </TactileButton>
             </div>
           </>

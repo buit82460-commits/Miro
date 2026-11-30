@@ -65,18 +65,24 @@ export function BeTaskOpsPanel({ defaultTaskId = '', compact = false }: { defaul
     }
     say('');
     mutate(taskId, {
-      // F-RESTART-01: không tin message BE — đọc lại status thật rồi mới báo.
+      // Semantics BE 181ebd2 (STU-CREATE/G-RESTART-01 fixed): sau restart/resume đọc lại
+      // state thật rồi mới báo. 200 + status thật: queued/running = run mới đã schedule;
+      // needs_attention + error.code = BE từ chối có lý do (OWNERSHIP_UNKNOWN /
+      // REMOTE_RESULT_UNKNOWN / RESTART_BUDGET_EXHAUSTED / TASK_NOT_RESUMABLE...) — hiện
+      // đúng code + gợi hành động, không báo thành công giả.
       onSuccess: (r) => {
         void detail.refetch().then((fresh) => {
-          const st = (fresh.data as BeTask | undefined)?.status ?? (r as BeTask)?.status;
-          if (label === 'Restart' && st === 'stopped') {
+          const fr = fresh.data as BeTask | undefined;
+          const st = fr?.status ?? (r as BeTask)?.status;
+          const code = fr?.error?.code ?? (r as BeTask)?.error?.code;
+          if (st === 'needs_attention' || (label === 'Restart' && st === 'stopped')) {
             say(
-              `BE trả 200 nhưng task vẫn 'stopped' — restart không tạo run mới (G-RESTART-01, BE silent no-op). Không báo thành công giả; thử Resume hoặc tạo task mới.`,
+              `BE ${label} → trạng thái thật '${st ?? 'unknown'}'${code ? ` (${code})` : ''}: ${fr?.error?.message ?? (r as BeTask)?.error?.message ?? 'chưa tạo run mới'}. Không báo thành công giả; thử Resume / reconcile / tạo task mới.`,
               true,
             );
             return;
           }
-          say(`${label} thành công cho ${taskId} — trạng thái thật: ${st ?? 'unknown'}.`);
+          say(`${label} thành công cho ${taskId} — trạng thái thật: ${st ?? 'unknown'}${code ? ` · ${code}` : ''}.`);
         });
       },
       onError: (e) => say(`${label} thất bại: ${friendly(e)}`, true),
