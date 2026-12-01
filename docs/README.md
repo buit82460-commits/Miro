@@ -10,6 +10,8 @@
    biết việc nào ĐẠT/CHƯA (đọc mục mới nhất trước).
 3. `docs/PLATFORM_RUNBOOK.md` — **khi vào task đăng bài** (bảng adapter + flow
    chuẩn + checklist trinh sát REA Q1–Q10).
+3a. `docs/foundation/DESIGN_SYSTEM.md` (hoặc `DESIGN_SYSTEM.md`) — **khi vào task UI / Frontend**
+   (chuẩn Miro Tactile Design System, 12 DNA thị giác AIO English + DHTN V3, cấm component/style thô).
 4. `docs/reread/reread-foundation.md` + `docs/reread/crosscheck-foundation.md` —
    khi cần nền tasks/desktop/launcher.
 5. Theo task, đọc tiếp file chuyên đề trong các thư mục dưới.
@@ -23,7 +25,7 @@ Không đọc lại file đã đọc trong phiên nếu nội dung không đổi
 | Thư mục / File | Nội dung |
 |---|---|
 | `docs/PLATFORM_RUNBOOK.md` | Runbook chuẩn mọi platform: 1 adapter/platform, flow đăng, mắt–não, checklist REA Q1–Q10 |
-| `docs/foundation/` | Nền + kiến trúc: `architecture.md`, `source-freeze.md` (mốc legacy), `baseline-m0.md`, `runtime-deps.md`, `coverage.md`, `platform-matrix.md`, `bao-cao-tong-hop.md` |
+| `docs/foundation/` | Nền + kiến trúc: `architecture.md`, `DESIGN_SYSTEM.md` (chuẩn UI/Design System), `source-freeze.md` (mốc legacy), `baseline-m0.md`, `runtime-deps.md`, `coverage.md`, `platform-matrix.md`, `bao-cao-tong-hop.md` |
 | `docs/readers/` | Đọc sâu nguồn legacy: `reader-dubtool.md`, `reader-jarvis.md`, `browser-read-notes.md`, `desktop-read-notes.md`, `fe-read-notes.md`, `editor-handlers.md` |
 | `docs/reread/` | Đối chiếu code C vs A: `reread-{foundation,eye,publisher,studio,tab}.md` + `crosscheck-*.md` (kiểm độc lập, kết luận: reread ĐÚNG) |
 | `docs/verify/` | Biên bản Checker: `verify-{foundation,threads-loop,publisher,studio,studio-audio,browser,security-fix}.md` + `live-read-profile20.md` (runbook live-read) |

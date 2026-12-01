@@ -1,0 +1,3121 @@
+Tôi đã truy xuất được một phần khá quan trọng của cuộc trò chuyện bên kia về **Miro và DeerFlow**, bao gồm cả định hướng mà bạn vừa thống nhất:
+
+- Linked Repository.
+- Local Editable Dependency.
+- In-process Integration.
+- Selective Component Reuse.
+- Clone và nghiên cứu DeerFlow độc lập trong `C:\Miro\repos`.
+- Chưa thay đổi canonical Miro trước khi có bằng chứng từ PoC.
+
+Tôi cũng hiểu rõ hơn ý định của bạn: **không chỉ phát triển Miro bằng cách tự viết từng tính năng, mà còn khai thác những hệ thống mã nguồn mở có giá trị, kết hợp chúng với tài sản hiện có và hình thành một hệ sinh thái năng lực ngày càng mạnh hơn.**
+
+Dựa trên thư mục `C:\Miro\docs` bạn vừa gửi, chúng ta chưa cần tổ chức lại các thư mục hiện có. Trước mắt, hãy tạo một tài liệu trung tâm:
+
+`C:\Miro\docs\MIRO-MASTER.md`
+
+Tài liệu này sẽ là hồ sơ gốc để người mới, kỹ sư và những phiên AI khác hiểu Miro. Nó bao quát cả hiện trạng kỹ thuật, triết lý sản phẩm, kiến trúc mục tiêu, các tính năng, nghiên cứu, lịch sử phát triển và định hướng tương lai.
+
+Tôi sẽ không lấy roadmap cũ làm hiện trạng mới, không coi những repository đang nghiên cứu là tính năng đã tích hợp, cũng không tự quyết định xây thêm hệ thống.
+
+Dưới đây là nội dung hoàn chỉnh để bạn lưu.
+
+# MIRO — MASTER PROJECT DOCUMENT
+
+## AI Operating Workspace
+
+### Product Vision · Architecture · Capabilities · Intelligence · Automation · Research · Roadmap
+
+**Phiên bản:** Master v1.0\
+**Ngày tổng hợp:** 30/11/2026\
+**Trạng thái:** Tài liệu tổng hợp toàn dự án, tiếp tục cập nhật theo quá trình phát triển và nghiệm thu.
+
+---
+
+# PHẦN I. BẢN CHẤT VÀ TẦM NHÌN CỦA MIRO
+
+## 1. Miro là gì?
+
+Miro là một **AI Operating Workspace độc lập, local-first, có khả năng thực thi công việc, phối hợp công cụ, tự động hóa và tích lũy năng lực theo thời gian**.
+
+Miro được phát triển nhằm tạo ra một môi trường làm việc thống nhất, nơi người dùng có thể trực tiếp sử dụng các công cụ, giao nhiệm vụ bằng ngôn ngữ tự nhiên cho AI hoặc thiết lập những quy trình tự động để hệ thống thực hiện công việc.
+
+Miro không chỉ là:
+
+- Một chatbot AI.
+- Một AI Agent điều khiển trình duyệt.
+- Một công cụ nghiên cứu Internet.
+- Một phần mềm chỉnh sửa video.
+- Một công cụ sản xuất content.
+- Một hệ thống đăng bài tự động.
+- Một workflow builder.
+- Một phần mềm quản lý dự án.
+- Một hệ thống lưu trữ kiến thức.
+
+Miro kết hợp những năng lực cần thiết từ tất cả các nhóm sản phẩm trên thành một hệ sinh thái thống nhất.
+
+Mục tiêu dài hạn là xây dựng một AI có thể hiểu công việc, quan sát môi trường, sử dụng công cụ, thực thi nhiệm vụ, kiểm chứng kết quả và giữ lại những kiến thức, tài nguyên, phương pháp có giá trị để sử dụng trong tương lai.
+
+**Triết lý hoạt động:**
+
+Understand → Research → Plan → Execute → Verify → Learn → Reuse.
+
+Hiểu → Nghiên cứu → Lập kế hoạch → Thực thi → Xác minh → Tích lũy → Tái sử dụng.
+
+Đây là vòng đời năng lực tổng quát, không phải quy trình cứng mà mọi nhiệm vụ bắt buộc phải thực hiện đầy đủ.
+
+## 2. Tại sao Miro được phát triển?
+
+Hiện nay, một người sử dụng AI để làm việc thường phải tự kết nối nhiều công cụ:
+
+- AI để suy luận, nghiên cứu và sáng tạo.
+- Browser để truy cập Internet.
+- Phần mềm điều khiển máy tính.
+- Công cụ tìm kiếm và thu thập dữ liệu.
+- Công cụ phân tích hình ảnh, video, âm thanh.
+- Công cụ tạo ảnh và video AI.
+- Phần mềm chỉnh sửa media.
+- Công cụ đăng bài.
+- Công cụ lập lịch và tự động hóa.
+- Hệ thống lưu trữ tài nguyên.
+- Hệ thống quản lý kiến thức và dự án.
+
+Mỗi công cụ thường có dữ liệu, giao diện và phương thức vận hành riêng.
+
+Người dùng phải tự điều phối công việc, di chuyển dữ liệu, kiểm tra kết quả, quản lý tài khoản và duy trì ngữ cảnh giữa các hệ thống.
+
+Miro hướng đến việc giải quyết những vấn đề này bằng cách cho phép các năng lực khác nhau phối hợp thông qua một hệ thống chung.
+
+Ngoài ra, Miro còn muốn giải quyết vấn đề AI phải bắt đầu lại quá nhiều lần.
+
+Một nhiệm vụ hoàn thành không chỉ nên tạo ra kết quả cuối cùng, mà còn có thể tạo ra:
+
+- Kiến thức mới.
+- Tài nguyên mới.
+- Bằng chứng thực tế.
+- Kinh nghiệm thực thi.
+- Phương pháp đã được kiểm chứng.
+- Workflow có khả năng tái sử dụng.
+- Kỹ năng mới.
+- Các bài học từ thất bại.
+
+Những tài sản này có thể giúp hệ thống thực hiện công việc tốt hơn trong tương lai mà không nhất thiết phải thay đổi sang một model AI thông minh hơn.
+
+## 3. Ba phương thức vận hành chính
+
+### 3.1. Manual Control
+
+Người dùng trực tiếp sử dụng các công cụ của Miro.
+
+Ví dụ:
+
+- Nghiên cứu một video.
+- Chỉnh sửa timeline.
+- Quản lý tài nguyên.
+- Điều khiển một browser context.
+- Tạo workflow.
+- Chuẩn bị nội dung đăng.
+- Duyệt và xuất bản.
+
+### 3.2. AI Control
+
+Người dùng giao nhiệm vụ bằng ngôn ngữ tự nhiên.
+
+AI hiểu yêu cầu, xác định phương pháp, lựa chọn công cụ, thực hiện nhiệm vụ và trả về kết quả.
+
+Ví dụ:
+
+- Nghiên cứu cách làm Affiliate TikTok và Shopee.
+- Phân tích các video của một creator.
+- Tìm những content có tiềm năng.
+- Chuẩn bị một kịch bản dựa trên footage có sẵn.
+- Chỉnh sửa video theo yêu cầu.
+- Lập kế hoạch đăng nội dung.
+
+### 3.3. Autonomous Mode
+
+Miro tự thực hiện những công việc đã được thiết lập trước theo:
+
+- Lịch trình.
+- Sự kiện.
+- Điều kiện.
+- Workflow.
+- Trigger.
+- Watcher.
+- Các nhiệm vụ định kỳ.
+
+Ví dụ, mỗi sáng Miro có thể được giao nghiên cứu sản phẩm mới, tổng hợp kết quả vào dự án và thông báo cho người dùng.
+
+Đây là mục tiêu dài hạn; Autonomous Mode tổng quát chưa hoàn thành.
+
+Cả ba phương thức phải sử dụng chung hệ thống capability, dữ liệu, quyền hạn, quản lý tài nguyên và thực thi công việc.
+
+Không xây ba hệ thống thực thi độc lập cho ba chế độ.
+
+## 4. Tính độc lập của Miro
+
+Miro phải hướng tới khả năng vận hành như một sản phẩm độc lập.
+
+OpenCode, Antigravity, Claude Code và các Coding Agent khác là công cụ hỗ trợ phát triển Miro, không phải thành phần bắt buộc để người dùng sử dụng Miro.
+
+Người dùng có thể đóng IDE và Coding Agent, sau đó sử dụng Miro thông qua giao diện của chính Miro khi runtime và các dependency cần thiết đang hoạt động.
+
+Miro cũng không nên phụ thuộc tuyệt đối vào một model AI hoặc một Agent Runtime duy nhất.
+
+Hệ thống có thể khai thác các model, provider, harness và công nghệ bên ngoài, nhưng Miro cần giữ quyền kiểm soát các nghiệp vụ, tài nguyên, quyền hạn, trạng thái và kết quả thực thi của mình.
+
+## 5. Nguyên tắc phát triển
+
+Các nguyên tắc xuyên suốt của Miro:
+
+1. Khai thác tối đa giá trị của những gì đã có trước khi xây thêm.
+2. Ưu tiên Reuse → Integrate/Adapt → Build.
+3. Không giới hạn một công nghệ vào công dụng ban đầu của nó.
+4. Một cơ chế tốt có thể được áp dụng cho nhiều nghiệp vụ.
+5. Nhiều capability có thể kết hợp thành một năng lực mới.
+6. Không tạo nhiều hệ thống cạnh tranh cùng một trách nhiệm.
+7. Không đánh đồng có code với sử dụng được.
+8. Không đánh đồng mock, prototype hoặc test xanh với nghiệm thu thực tế.
+9. Không giả lập thành công khi công việc chưa thành công.
+10. Không mở rộng quyền hạn chỉ để chứng minh một tính năng.
+11. Nghiên cứu rộng nhưng tích hợp có chọn lọc.
+12. Giữ lại kiến thức, quyết định và bài học qua từng giai đoạn.
+
+---
+
+# PHẦN II. KIẾN TRÚC TỔNG THỂ
+
+## 6. Năm lớp năng lực của Miro
+
+Kiến trúc logic mục tiêu của Miro gồm năm lớp. Đây không phải yêu cầu tách thành năm microservices.
+
+### Layer 01 — Experience & Interaction
+
+Lớp trải nghiệm người dùng:
+
+- AI Workspace.
+- Dashboard.
+- Projects.
+- Task Center.
+- Live Workspace.
+- Approval Center.
+- Browser Workspace.
+- Desktop Workspace.
+- Research Workspace.
+- Media Intelligence.
+- Creative Studio.
+- Video Editor.
+- Publishing.
+- Workflow Builder.
+- Creative Canvas.
+- Schedules.
+- Library.
+- Knowledge & Skills.
+- Settings.
+- Integrations.
+- Activity và Diagnostics.
+
+### Layer 02 — Intelligence & Orchestration
+
+Lớp hiểu yêu cầu và điều phối:
+
+- AI Conversation.
+- Intent Understanding.
+- Context Management.
+- Task Planning.
+- Agent Loop.
+- Capability Discovery.
+- Tool Registry.
+- Tool Calling.
+- Model Selection.
+- Provider Management.
+- Research Strategy.
+- Execution Strategy.
+- Workflow Orchestration.
+- Replanning.
+- Completion Evaluation.
+- Result Synthesis.
+- Budget Management.
+- Multi-Agent Orchestration.
+- External Agent Harness.
+
+Đây là lớp còn nhiều khoảng trống tích hợp nhất của Miro hiện tại.
+
+### Layer 03 — Execution & Capabilities
+
+Lớp công cụ trực tiếp thực hiện công việc:
+
+- Browser Gateway.
+- Browser Bridge.
+- REA-MẮT.
+- Browser Interaction.
+- Desktop Automation.
+- Agent Desktop.
+- Internet Research.
+- AgentReach.
+- ReaderRouter.
+- REA Reader.
+- Local Reader.
+- BrowserUse.
+- REA-Video.
+- Media Intelligence.
+- Media Processing.
+- Creative Studio.
+- Video Editing.
+- Publishing.
+- Platform Adapters.
+- Scheduler.
+- LLM/Vision Providers.
+- External Integrations.
+
+### Layer 04 — Knowledge & Capability Evolution
+
+Lớp tích lũy tài sản, kiến thức và kinh nghiệm:
+
+- Library.
+- Assets.
+- Artifacts.
+- Evidence.
+- Project Context.
+- Task History.
+- Correction Memory.
+- Knowledge.
+- Experience Memory.
+- Skills.
+- Feedback.
+- Reusable Workflows.
+- Workflow Extraction.
+- Learning from Demonstration.
+- Failure Learning.
+- Capability Gap Analysis.
+- Capability Evolution.
+
+### Layer 05 — Core Infrastructure & Governance
+
+Hạ tầng và cơ chế kiểm soát:
+
+- Standalone Runtime.
+- Task Engine.
+- API.
+- Persistence.
+- Resource Ownership.
+- Identity Verification.
+- Permission.
+- Approval.
+- Security.
+- Lease.
+- Epoch.
+- Idempotency.
+- Evidence Verification.
+- Receipt.
+- Reconciliation.
+- Recovery.
+- Audit.
+- Diagnostics.
+- Testing.
+- Quality Assurance.
+
+## 7. Kiến trúc kỹ thuật hiện tại
+
+Miro chủ yếu được xây dựng dưới dạng modular monolith local-first trên Windows.
+
+| Thành phần          | Công nghệ hoặc phương thức                          |
+| ------------------- | --------------------------------------------------- |
+| Frontend            | Next.js, React, TypeScript                          |
+| UI Styling          | Tailwind CSS, Design System riêng                   |
+| Canvas              | XYFlow/React Flow                                   |
+| Data fetching       | React Query và các service/hooks FE                 |
+| Frontend state      | Store local và Backend state theo từng module       |
+| FE–BE communication | BFF/API Proxy                                       |
+| Backend             | Python, FastAPI                                     |
+| Server              | Uvicorn                                             |
+| Application entry   | miro.main:app                                       |
+| Persistence         | SQLite, JSON, JSONL                                 |
+| Browser             | Chrome, CDP, Extension Bridge                       |
+| Browser observation | REA-MẮT                                             |
+| Desktop             | Agent Desktop CLI và Windows integration            |
+| Video processing    | REA-Video, FFmpeg                                   |
+| Media acquisition   | yt-dlp và platform-specific adapters                |
+| Speech processing   | Sherpa-ONNX, faster-whisper và dependency liên quan |
+| Translation         | NLLB và LLM provider tùy pipeline                   |
+| Audio separation    | Demucs và các engine tương ứng                      |
+| AI                  | Provider wrappers và Conversation Foundation        |
+| Security            | Gateway, permissions, ownership, lease, epoch       |
+| Version control     | Git                                                 |
+| Deployment hiện tại | Local runtime                                       |
+
+Frontend và Backend giao tiếp thông qua API.
+
+Backend giữ vai trò trung tâm trong quản lý task, trạng thái, quyền hạn, dữ liệu và thực thi nghiệp vụ.
+
+Local-first không có nghĩa Miro hoàn toàn offline. Những chức năng cần Internet, AI provider hoặc nền tảng bên ngoài vẫn phụ thuộc vào kết nối và quyền được cấp.
+
+## 8. Các Git baseline quan trọng
+
+| Baseline | Commit   | Ý nghĩa                                                  |
+| -------- | -------- | -------------------------------------------------------- |
+| B0       | 85bc4267 | Snapshot kiểm kê source ban đầu, 12 routers              |
+| B1       | 87b9bc9  | Backend canonical base được Independent Reviewer đề xuất |
+| B2       | c535ea9  | Backend candidate khác, dùng làm nguồn selective patches |
+| B3       | ac59ea3  | Slice05 Conversation Foundation, chưa tích hợp canonical |
+
+B1 có 13 routers, gồm Library router và 100 HTTP method operations được xác minh qua OpenAPI runtime.
+
+B1 có kết quả full regression:
+
+- 594 passed.
+- 3 skipped.
+- 0 unexpected failures.
+
+B2 có:
+
+- 595 passed.
+- 3 skipped.
+- 0 unexpected failures.
+
+Các số liệu trên thuộc đúng snapshot đã kiểm thử, không được tự động áp dụng cho commit mới hơn.
+
+B1 được chọn làm nền cho correction batch, nhưng chưa đồng nghĩa final canonical integration đã hoàn thành.
+
+## 9. Quy mô tài sản kỹ thuật
+
+Theo báo cáo reconciliation ngày 30/11/2026, Miro đã có:
+
+- 166 Capability IDs, gồm 133 ID ban đầu và 33 ID bổ sung.
+- 15 tài liệu kỹ thuật chi tiết.
+- Master Capability Inventory.
+- Capability Catalog.
+- capabilities.json.
+- API Inventory.
+- Cross-Domain Matrix.
+- 16 nhóm Underutilized Capabilities.
+- 20 integration gaps được phát hiện trong baseline kiểm kê ban đầu.
+- 21 use case được lập danh mục sau reconciliation.
+- 4 Git baseline được đối chiếu.
+- 8 chiều đánh giá năng lực.
+
+166 Capability IDs là số mục kiểm kê, không phải 166 tính năng production-ready.
+
+Danh mục vẫn cần cập nhật theo các correction và verification mới nhất.
+
+---
+
+# PHẦN III. TOÀN BỘ HỆ SINH THÁI NĂNG LỰC
+
+## 10. Standalone Runtime
+
+Hệ thống vận hành độc lập của Miro.
+
+Các thành phần đã có:
+
+- Backend lifecycle.
+- Frontend runtime.
+- Startup và shutdown.
+- Health, liveness, readiness.
+- Runtime status.
+- Browser Bridge status.
+- Environment configuration.
+- Storage initialization.
+- SQLite persistence.
+- Migration guard.
+- Background execution foundations.
+- Runtime diagnostics.
+- Error envelope.
+- Media workspace cleanup.
+- Resource ownership.
+- Single-instance enforcement dạng opt-in.
+- Runtime recovery foundations.
+
+Định hướng hoàn thiện:
+
+- One-click launcher.
+- Dependency doctor.
+- Tự kiểm tra môi trường.
+- Phát hiện service gặp lỗi.
+- Startup và shutdown coordination.
+- Recovery sau restart.
+- Version management.
+- Packaging và cập nhật ứng dụng.
+- Vận hành độc lập với Coding Agent.
+
+**Hiện trạng:** Có runtime hoạt động. One-click standalone và toàn bộ trải nghiệm AI độc lập chưa nghiệm thu hoàn chỉnh.
+
+## 11. Task Engine
+
+Task Engine là nền tảng quản lý và thực thi công việc dùng chung của Miro.
+
+Các chức năng:
+
+- Task submission và Task ID.
+- Task queue.
+- Task listing, detail, recent.
+- Task state machine.
+- Task execution.
+- Task events.
+- Event pagination.
+- Execution timeline.
+- Request fingerprint.
+- Idempotency.
+- Dedupe.
+- Write-ahead state.
+- Retry lỗi transient trong phạm vi cho phép.
+- Checkpoint foundations.
+- Stop hai giai đoạn.
+- Wait-stop.
+- Worker-stopped acknowledgement.
+- Restart.
+- Resume.
+- Approve.
+- Revoke approval.
+- Execution history.
+- Runtime status.
+- Error reporting.
+- Task recovery foundations.
+- Task handoff giữa các module.
+
+Task Engine cần giữ đúng trạng thái thực tế của công việc.
+
+Các trường hợp failed, partial, blocked và unknown phải được phân biệt; không chuyển thành success chỉ vì một request đã được tiếp nhận.
+
+**Hiện trạng:** Nhiều nghiệp vụ đã có implementation và được kiểm thử qua HTTP runtime.
+
+## 12. Browser Connection & Session Management
+
+Miro có nền tảng kết nối trình duyệt thật và sử dụng môi trường tài khoản được người dùng cho phép.
+
+Các chức năng:
+
+- Chrome connection.
+- CDP connection.
+- Extension Bridge.
+- Persistent pairing.
+- Reconnect.
+- Browser runtime discovery trong phạm vi hỗ trợ.
+- Profile verification.
+- Tab discovery.
+- Tab identity.
+- URL verification.
+- Account binding.
+- Connection readiness.
+- Browser context.
+- Resource ownership.
+- Single-owner tab lease.
+- Lease fencing.
+- Actor verification.
+- Controlled navigation.
+- Reuse browser session.
+- Kiểm tra browser state.
+- Giữ phiên đăng nhập hợp lệ.
+
+Baseline đang được khảo sát chủ yếu dựa trên Chrome Profile 20, với cơ chế reuse-only và giới hạn số tab theo platform.
+
+Miro chưa chứng minh được khả năng điều khiển đồng thời mọi browser, mọi profile và mọi browser instance.
+
+Định hướng mở rộng:
+
+- Multi-profile management.
+- Multi-browser management.
+- Multi-instance execution.
+- Session isolation.
+- Resource scheduling.
+- Browser session recovery.
+- Quản lý tài khoản và workspace độc lập.
+- Human takeover.
+- Live browser preview.
+
+Mỗi hướng mở rộng cần bảo toàn identity binding, ownership và permission.
+
+## 13. REA-MẮT — Khả năng quan sát website
+
+REA-MẮT là hệ thống quan sát môi trường web của Miro.
+
+Mục đích là cung cấp thông tin thực tế từ browser cho hệ thống, thay vì chỉ gửi thao tác mà không biết kết quả.
+
+Các thành phần và năng lực:
+
+- Đọc DOM theo collector được hỗ trợ.
+- Page observation.
+- Metadata extraction.
+- Structured data extraction.
+- Platform-specific collectors.
+- TikTok collector.
+- Page state observation.
+- Actor observation.
+- Account identity evidence.
+- URL, profile, tab và instance binding.
+- Evidence collection.
+- Evidence freshness.
+- Read/navigation gates.
+- Read-back verification.
+- Controlled observations trước và sau action.
+
+REA-MẮT có thể phục vụ nhiều nghiệp vụ:
+
+- Nghiên cứu website.
+- Nghiên cứu sản phẩm.
+- Thu thập thông tin creator.
+- Quan sát nội dung nền tảng.
+- Xác minh tài khoản.
+- Kiểm tra trạng thái trước khi thao tác.
+- Kiểm tra nội dung sau khi đăng.
+- Xác minh kết quả thực thi.
+- Cung cấp dữ liệu cho AI ra quyết định.
+
+Đây là một lớp quan sát và xác minh có kiểm soát, không chỉ là công cụ đọc HTML.
+
+Không coi REA-MẮT hiện tại đã có generic screenshot, arbitrary browser crawling hoặc khả năng hiểu mọi website.
+
+## 14. Browser Interaction & Autonomous Browser
+
+Miro đã có các đường tương tác browser chuyên biệt.
+
+Các operation xuất hiện trong source hoặc adapter:
+
+- Controlled navigation.
+- Tìm kiếm TikTok theo keyword.
+- Thu thập kết quả tìm kiếm.
+- Quan sát lại sau điều hướng.
+- Composer filling.
+- Media upload.
+- Draft staging.
+- One-click submit code path.
+- Submit acknowledgement.
+- Platform-specific interactions.
+- Account-bound action verification.
+- Publication reconciliation.
+
+Một số luồng sử dụng vòng lặp:
+
+Observe → Decide → Act → Verify.
+
+Tuy nhiên, bước Decide hiện tại phần lớn dựa trên rule hoặc logic cố định, chưa phải reasoning tổng quát của LLM.
+
+Các operation WRITE phải đi qua gate phù hợp. Nhiều đường ghi hiện có code nhưng vẫn bị khóa theo policy.
+
+Những năng lực chưa hoàn thiện hoặc chưa tồn tại trong baseline được kiểm kê:
+
+- Generic click/type/evaluate.
+- Arbitrary form filling.
+- Generic screenshot browser.
+- Tự do mở/đóng tab.
+- Generic browser download.
+- Structured crawling tổng quát.
+- Login automation.
+- Public Browser API tổng quát.
+- Autonomous browser agent cho mọi website.
+- Human takeover browser hoàn chỉnh.
+
+Miro có Browser Automation chuyên biệt với security foundation, chưa phải Computer Use hoặc Browser Agent tổng quát không giới hạn.
+
+## 15. Desktop Automation
+
+Desktop Automation cho phép Miro mở rộng từ môi trường web sang ứng dụng Windows.
+
+Các thành phần đã có:
+
+- Agent Desktop CLI adapter.
+- Command allowlist.
+- Window discovery.
+- Window identity verification.
+- Document target resolution.
+- Snapshot/find/get wrappers.
+- Desktop dispatch.
+- Window ownership.
+- Window cross-job locking.
+- Execution epoch.
+- Ownership transfer.
+- Gated write.
+- Read-back verification.
+- Action receipt.
+- Watcher.
+- Deadline.
+- Fail-closed behavior.
+- Scoped environment và ACL.
+
+Miro đã phát triển Notepad pilot để kiểm chứng một luồng thực thi Windows có kiểm soát.
+
+Theo source inventory, Desktop CLI có khoảng 30 lệnh được allowlist, nhưng chỉ khoảng 7 lệnh có caller được phát hiện. Phần còn lại là tài sản kỹ thuật chưa được khai thác đầy đủ.
+
+Định hướng ứng dụng:
+
+- Điều khiển ứng dụng Windows.
+- Làm việc với phần mềm không có API.
+- Quản lý file và tài nguyên theo scope.
+- Tương tác với phần mềm sáng tạo.
+- Quan sát Accessibility Tree.
+- Click, type, drag, scroll có kiểm soát.
+- Screenshot và visual evidence.
+- Live desktop preview.
+- Cursor overlay.
+- Learning from Demonstration.
+- Human takeover.
+- Replay thao tác đã kiểm chứng.
+
+**Hiện trạng:** Có Desktop pilot và primitives. Khả năng điều khiển tổng quát mọi ứng dụng chưa được nghiệm thu.
+
+## 16. REA-Video & Media Intelligence
+
+REA-Video là hệ thống xử lý, phân tích và trích xuất thông tin từ video và âm thanh của Miro.
+
+### 16.1. Video Intelligence
+
+Các thành phần:
+
+- Video metadata.
+- Media probing.
+- Frame extraction.
+- Keyframe extraction.
+- Shot detection.
+- Scene/shot decomposition.
+- Transition detection.
+- Visual survey.
+- OCR.
+- Significant moments.
+- Video classification.
+- Video comparison.
+- Storyboard/VideoMD.
+- Structured analysis.
+- Analysis correction.
+- Analysis evaluation.
+- Evidence và SHA-256 provenance.
+
+### 16.2. Audio Intelligence
+
+Các thành phần:
+
+- Audio extraction.
+- Audio metadata.
+- Audio analysis.
+- Audio filters.
+- Audio mixing.
+- Beat detection.
+- Stem separation.
+- Speech recognition.
+- Timestamped transcription.
+- Voice Activity Detection.
+- Speaker diarization.
+
+Các chức năng trên có mức trưởng thành khác nhau.
+
+STT và diarization hiện vẫn bị giới hạn bởi model, dependency hoặc quyết định chưa được phê duyệt.
+
+### 16.3. Media Acquisition
+
+Các thành phần:
+
+- Local media processing.
+- URL resolution.
+- Metadata resolution.
+- yt-dlp integration.
+- Platform-specific acquisition.
+- FFmpeg.
+- Ephemeral media workspace.
+- Cleanup.
+- Quota.
+- Giới hạn dung lượng và thời lượng.
+- SSRF protection.
+- Network acquisition policy.
+- Media hash và trace.
+
+Network acquisition và download phải tuân thủ chính sách hiện hành.
+
+### 16.4. Multimodal Understanding
+
+Định hướng kết hợp:
+
+- Frames.
+- OCR.
+- Audio.
+- Transcript.
+- Shot structure.
+- Metadata.
+- Visual observations.
+- LLM/Vision reasoning.
+
+Mục tiêu là AI có thể hiểu nội dung bên trong video, không chỉ tìm được tiêu đề và mô tả.
+
+Ứng dụng gồm:
+
+- Phân tích content.
+- Phân tích hook.
+- Phân tích lời thoại.
+- Nghiên cứu cách creator trình bày.
+- Phân tích cách quay.
+- So sánh nhiều video.
+- Xác định phong cách.
+- Trích xuất bài học.
+- Lựa chọn footage.
+- Hỗ trợ tái tạo video.
+- Nghiên cứu video hướng dẫn.
+
+### 16.5. Mức trưởng thành
+
+| Level | Mục tiêu                | Kết quả lịch sử Slice 03   |
+| ----- | ----------------------- | -------------------------- |
+| 1     | Phân tích video local   | Accepted trong phạm vi thử |
+| 2     | Phân tích video TikTok  | Accepted trong phạm vi thử |
+| 3     | Phân tích nhiều video   | Partial                    |
+| 4     | So sánh và tổng hợp     | Partial                    |
+| 5     | Tổng quát hóa ngữ nghĩa | Blocked/chưa đạt           |
+
+Trong một đợt kiểm thử, 2/5 video có decompose hình ảnh đầy đủ và 3/5 chỉ có audio-only probe.
+
+STT chưa đủ readiness, diarization chưa nghiệm thu và VLM đang bị policy giới hạn.
+
+Không được suy diễn rằng Miro đã hiểu toàn bộ nội dung video khi mới chỉ có metadata, frame hoặc chỉ số âm thanh.
+
+## 17. Internet Research
+
+Internet Research là hệ thống thu thập, phân tích và tổng hợp thông tin từ nhiều nguồn.
+
+Các operation Research đã có API hoặc contract:
+
+- Research Search.
+- Research Read.
+- Research Channel.
+- Research Video.
+- Research Compare.
+- Research To Project.
+
+Các thành phần hỗ trợ:
+
+- ResearchProvider.
+- NullProvider.
+- MediaIntelProvider.
+- AgentReach Adapter.
+- ReaderRouter.
+- REA Reader.
+- Local Reader.
+- BrowserUse Adapter.
+- Browser Gateway.
+- REA-MẮT.
+- REA-Video.
+- LLM/Vision wrappers.
+- Structured findings.
+- Evidence.
+- Provenance.
+- Batch limits.
+- Quota.
+- Project handoff.
+
+Không phải mọi operation hiện đã có provider thật.
+
+Research Search vẫn có đường honest-empty/stub; một số adapter có implementation nhưng chưa được nối vào Agent production.
+
+Research To Project trên B1 từng được Runtime Reviewer tái hiện lỗi HTTP 500 do scheduling từ AnyIO worker thread, được ghi nhận là D-01.
+
+### 17.1. Định hướng Deep Research
+
+Miro cần có khả năng nghiên cứu thích ứng theo mục tiêu:
+
+- Nghiên cứu kiến thức tổng quát.
+- Nghiên cứu kỹ thuật.
+- Nghiên cứu tài liệu chính thức.
+- Nghiên cứu website.
+- Nghiên cứu creator.
+- Nghiên cứu bài đăng.
+- Nghiên cứu bình luận.
+- Nghiên cứu video.
+- Nghiên cứu cộng đồng.
+- Nghiên cứu sản phẩm.
+- Nghiên cứu thị trường.
+- Nghiên cứu xu hướng.
+- Nghiên cứu repository.
+- Nghiên cứu case study.
+- So sánh và phản biện nguồn.
+- Xuất báo cáo có evidence.
+
+### 17.2. Phương pháp nghiên cứu
+
+Cần phân biệt:
+
+1. Discovery: tìm được nguồn.
+2. Acquisition: tiếp nhận nội dung thực tế.
+3. Understanding: hiểu kiến thức bên trong.
+4. Verification: đối chiếu và đánh giá.
+5. Synthesis: hệ thống hóa kết quả.
+6. Knowledge Reuse: lưu và tái sử dụng kiến thức hữu ích.
+
+Tìm thấy URL video không có nghĩa đã xem video.
+
+Đọc snippet không có nghĩa đã nghiên cứu đầy đủ bài viết.
+
+Mở browser không có nghĩa AI đã quan sát được nội dung trên browser.
+
+Không lấy số lượng nguồn hoặc thời gian nghiên cứu làm tiêu chuẩn duy nhất.
+
+AI cần biết khi nào kiến thức có sẵn đã đủ, khi nào phải lên Internet, khi nào cần nguồn chính thức, khi nào nên nghiên cứu kinh nghiệm người thực hành và khi nào cần xem video hoặc kiểm thử thực tế.
+
+Đây là hướng nghiên cứu hành vi AI đang được thực nghiệm, chưa phải Research Engine mới đã được triển khai.
+
+## 18. Creative Studio
+
+Creative Studio là môi trường sản xuất và chỉnh sửa nội dung của Miro.
+
+Một phần hệ thống được phát triển dựa trên những tài sản kỹ thuật từ Dubtool.
+
+Quy trình sản phẩm mục tiêu:
+
+Brief → Research → Explore → Script → Storyboard → Production Plan → Production → Editor → Review → Export/Publishing.
+
+Mỗi bước có thể thực hiện thủ công, bằng AI hoặc thông qua workflow khi năng lực tương ứng khả dụng.
+
+### 18.1. Project & Media Management
+
+- Project creation/state.
+- Project revision.
+- Media resources.
+- Asset references.
+- Project operations.
+- Subtitles.
+- Render history.
+- Approval.
+- Artifact handoff.
+
+### 18.2. Video Editing
+
+- Timeline.
+- Tracks.
+- Clips.
+- Playhead.
+- Trim.
+- Split.
+- Cut.
+- Canvas.
+- Aspect ratio.
+- Overlay.
+- Preview.
+- Tracking.
+- Audio tracks.
+- Subtitle tracks.
+- Undo/redo.
+- Operation history.
+- Revision validation.
+- Render.
+- Export.
+- Cancellation.
+
+Các chức năng có thể tồn tại ở service, contract, API hoặc frontend với mức hoàn thiện khác nhau.
+
+### 18.3. Dubbing & Localization
+
+- Media resolution.
+- Download theo quyền hạn.
+- Audio extraction.
+- Speech recognition.
+- Translation.
+- Subtitle generation.
+- Subtitle editing.
+- Text-to-speech.
+- Revoice.
+- Dubbing.
+- Audio mixing.
+- Render output.
+
+FFmpeg core đã có các nghiệp vụ xử lý thật. Các model STT, dịch máy, TTS và audio separation phụ thuộc môi trường và provider.
+
+### 18.4. Audio & Effects
+
+- Audio filters.
+- Audio effects.
+- Beat analysis.
+- Stem separation.
+- Volume adjustment.
+- Audio mix.
+- Subtitle/caption burn.
+- Overlay render.
+- Preview processing.
+
+### 18.5. Các phương pháp sản xuất content
+
+Miro đã định hình bảy phương pháp sản xuất:
+
+| Phương pháp      | Mục đích                                           |
+| ---------------- | -------------------------------------------------- |
+| KOL Content      | Sử dụng footage creator hợp lệ để sản xuất content |
+| Video Remake     | Nghiên cứu cấu trúc video và tạo phiên bản mới     |
+| AI Video         | Sản xuất nội dung bằng công cụ video AI            |
+| AI Fashion       | Tạo hình ảnh/video thời trang nhất quán            |
+| AI Short Drama   | Sản xuất phim ngắn AI                              |
+| Manual Editing   | Chỉnh sửa thủ công                                 |
+| Batch Production | Sản xuất nhiều nội dung theo quy trình             |
+
+Đây là các phương pháp đã được nghiên cứu hoặc thiết kế cho sản phẩm, chưa phải bảy pipeline end-to-end hoàn chỉnh.
+
+Studio được báo cáo có 34 API routes trong các baseline đã khảo sát.
+
+Một số nghiệp vụ render đã tạo artifacts thật trên disk, nhưng nhiều tính năng vẫn cần hoàn thiện FE–BE integration và dependency.
+
+## 19. Content & Marketing Intelligence
+
+Đây là nhóm năng lực ứng dụng các công cụ nghiên cứu, AI và media vào sản xuất nội dung và marketing.
+
+Phạm vi định hướng:
+
+- Product Research.
+- Market Research.
+- Competitor Analysis.
+- Creator Research.
+- KOL/KOC Analysis.
+- Trend Research.
+- Social Listening.
+- Customer Insight.
+- Content Opportunity.
+- Content Analysis.
+- Content Strategy.
+- Hook Analysis.
+- Script Generation.
+- Storyboard.
+- Shot Planning.
+- Footage Matching.
+- Content Remake.
+- Content Repurposing.
+- Multi-platform Content.
+- Content Performance Analysis.
+- Campaign Review.
+- Affiliate Research.
+- Content Experimentation.
+- Trend Monitoring.
+
+Miro có thể hướng đến quy trình:
+
+Research → Evidence → Insight → Strategy → Script → Footage → Production → Review → Publish → Evaluate.
+
+Một số foundation đã tồn tại trong Browser, REA-Video, Research và Studio.
+
+Các prototype KANS 377 từng được sử dụng để mô phỏng trải nghiệm phân tích và lựa chọn chiến lược, nhưng không được coi là bằng chứng tất cả nghiệp vụ marketing đã chạy thật.
+
+Miro không nên đánh đồng lượt xem cao với khả năng chuyển đổi hoặc doanh thu. Các kết luận cần dựa trên evidence phù hợp.
+
+## 20. Publishing
+
+Publishing quản lý quá trình chuẩn bị, duyệt, phát hành và xác minh nội dung.
+
+Các chức năng:
+
+- Publication draft.
+- Publication preparation.
+- Media validation.
+- Account selection.
+- Platform selection.
+- Publication batch.
+- Approval.
+- Revision-bound approval.
+- Fingerprint.
+- Actor verification.
+- Target verification.
+- Browser context verification.
+- Dry-run.
+- Publication journal.
+- Idempotency.
+- Duplicate prevention.
+- Publish receipt.
+- Remote ID.
+- Reconciliation.
+- History.
+- Unknown-state management.
+- Recovery foundations.
+
+Nếu đã phát lệnh đăng bài nhưng chưa xác định được kết quả, Miro phải giữ trạng thái UNKNOWN và đối soát trước khi cân nhắc thao tác tiếp theo.
+
+Không tự động đăng lại chỉ vì thiếu acknowledgement.
+
+Threads hiện là publishing pipeline có nhiều bằng chứng triển khai nhất.
+
+Live publishing chưa được mở toàn diện; WRITE mặc định bị giới hạn theo policy.
+
+## 21. Platform Registry & Integrations
+
+Platform Registry giúp Miro quản lý các nền tảng và capability tương ứng.
+
+Các chức năng:
+
+- Platform registry.
+- Capability declaration.
+- Capability status.
+- Operation support.
+- Readiness.
+- Configuration.
+- Clone.
+- Capability patch.
+- History.
+- Rollback.
+- Account references.
+- Connections.
+- Verify account.
+- Verify tab.
+- Reconnect.
+- Pause.
+- Revoke.
+- Set default.
+- Credential references.
+- Evidence binding.
+- Redacted status.
+
+### Các platform và adapter được phát hiện
+
+| Platform/Integration | Thành phần đã được báo cáo                                                    | Giới hạn chính                     |
+| -------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| Threads              | Profile readback, media, prepare, publish, reconcile                          | WRITE gate-blocked                 |
+| Facebook             | Reel acquisition, candidate-diff, Reel publishing code                        | Comment/draft chưa port đầy đủ     |
+| TikTok               | Discovery, metadata, media acquisition, draft staging, interaction operations | Gate, caps và platform constraints |
+| Instagram            | Reel acquisition, snapshot scan, Reel publishing code                         | Draft/edit chưa đầy đủ             |
+| YouTube              | Videos/channel listing, API CRUD/upload components                            | Token, quota, channel verification |
+| Shopee               | Orders, research, profile operations                                          | Onboarding blocked                 |
+| Freelance platforms  | Reconnaissance                                                                | Read-only, posting unsupported     |
+| ChatGPT              | Conversation/transcript, prompt interaction                                   | Giới hạn adapter và policy         |
+| Flow                 | Generation interaction, readback                                              | Provider/permission readiness      |
+| AgentReach           | Search/read adapter                                                           | Chưa nối tổng quát vào Agent       |
+| ReaderRouter         | Lựa chọn phương thức đọc                                                      | Cần kiểm chứng từng provider       |
+| REA Reader           | Source reading                                                                | Theo phạm vi hỗ trợ                |
+| Local Reader         | Local content reading                                                         | Theo phạm vi hỗ trợ                |
+| LLM Provider         | Model invocation wrappers                                                     | Chưa nối đầy đủ production Agent   |
+| Vision Provider      | Visual model wrappers                                                         | Policy/readiness                   |
+| BrowserUse           | Browser interaction adapter                                                   | Chưa thống nhất đường Gateway      |
+| Captcha handling     | Confirmed-only handling                                                       | Không dùng để né access controls   |
+| Agent Desktop        | Windows automation primitives                                                 | Notepad pilot                      |
+
+Một adapter có source code không đồng nghĩa được phép thực thi mọi operation.
+
+MCP server, plugin framework, webhook engine và OAuth server tổng quát chưa được xác nhận tồn tại trong baseline kiểm kê.
+
+## 22. Scheduler
+
+Scheduler giúp thực hiện và quản lý công việc theo thời gian.
+
+Các thành phần hiện có:
+
+- Day-plan.
+- Ensure schedule.
+- Time slots.
+- Schedule status.
+- Pending state.
+- Unknown state.
+- Pause.
+- Resume foundations.
+- Persistent schedule state.
+- Dispatch.
+- Duplicate prevention.
+- Locking.
+- Auto-defer/reconcile behavior trong luồng hỗ trợ.
+
+Scheduler hiện chủ yếu gắn với Threads day-plan và cơ chế caller-driven, single-writer.
+
+Định hướng mở rộng:
+
+- Generic scheduled tasks.
+- Recurring jobs.
+- Cron.
+- Event-triggered execution.
+- Conditional trigger.
+- Watcher.
+- Missed-job recovery.
+- Retry.
+- Long-running jobs.
+- Resource scheduling.
+- Notification.
+- Cross-workspace automation.
+
+Không coi day-plan hiện tại là một durable workflow engine tổng quát.
+
+## 23. Workflow 01 — Automation Workflow
+
+Workflow 01 phục vụ tự động hóa công việc và nghiệp vụ.
+
+Phạm vi thiết kế:
+
+- Workflow Canvas.
+- Nodes.
+- Connections.
+- Triggers.
+- Actions.
+- Conditions.
+- Branching.
+- Loops.
+- Variables.
+- Input/output mapping.
+- Templates.
+- Scheduling.
+- Approval nodes.
+- Run history.
+- Progress.
+- Pause/resume/cancel.
+- Checkpoints.
+- Retry.
+- Recovery.
+- Reusable workflows.
+- Workflow versioning.
+
+Các node có thể liên kết với Browser, Research, Media, Studio, Publishing, Desktop và những capability khác.
+
+Ví dụ mục tiêu:
+
+Schedule Trigger → Research → Media Analysis → Content Preparation → Approval → Publishing → Verification.
+
+Workflow 01 cần tận dụng Task Engine, Runtime, permissions và các capability service hiện có.
+
+Không tạo một hệ thống execution cạnh tranh không cần thiết.
+
+**Hiện trạng:** Workflow Studio có FE prototype. Trong baseline được khảo sát chưa có Backend Workflow Execution Engine tổng quát, DAG executor, run store, loop/variable parser và workflow persistence.
+
+Miro có một số pipeline chuyên biệt chạy thật, nhưng chúng không được điều khiển bởi workflow definition tổng quát.
+
+## 24. Workflow 02 — Creative Workflow
+
+Workflow 02 là không gian sáng tạo dạng canvas, lấy cảm hứng từ Freepik Spaces.
+
+Đây là workflow thứ hai, không thay thế Workflow 01.
+
+Workflow 01 tập trung vào tự động hóa nghiệp vụ; Workflow 02 tập trung vào việc xây dựng, thử nghiệm và điều chỉnh quá trình sáng tạo.
+
+Phạm vi nghiên cứu và thiết kế:
+
+- Infinite Canvas.
+- Typed Nodes.
+- Connections.
+- Image Nodes.
+- Video Nodes.
+- Text Nodes.
+- Prompt Nodes.
+- Reference Nodes.
+- Character References.
+- Outfit References.
+- Product References.
+- Environment References.
+- Asset previews.
+- Model selection.
+- Dynamic model parameters.
+- Text-to-image.
+- Image-to-image.
+- Text-to-video.
+- Image-to-video.
+- Character consistency.
+- Character sheets.
+- Multi-reference generation.
+- First/last frame.
+- Prompt variables.
+- BYOK.
+- Gallery.
+- Image/video comparison.
+- Batch generation.
+- Partial execution.
+- Retry và regenerate.
+- Parallel DAG execution.
+- Templates.
+- AI Graph Editing.
+- Undo/redo.
+- Workflow versioning.
+- Library handoff.
+- Studio handoff.
+- Creative Workflow → Automation Workflow.
+
+### 24.1. 3D Director
+
+Một hướng nghiên cứu quan trọng là sử dụng 3D để điều khiển quá trình sáng tạo:
+
+- Character placement.
+- Pose.
+- Scene blocking.
+- Camera positioning.
+- Camera angle.
+- Camera movement.
+- Spatial relationships.
+- Scene composition.
+- Reference screenshot.
+- Multi-view consistency.
+
+3D không chỉ phục vụ trang trí giao diện. Nó có thể tạo reference để tăng khả năng kiểm soát bố cục, vị trí nhân vật và góc máy trong AI generation.
+
+### 24.2. Ví dụ AI Fashion
+
+Character Reference + Outfit Reference + Environment Reference → Image Generation → Select/Regenerate → Video Generation → Library → Studio → Export.
+
+### 24.3. Ví dụ AI Short Drama
+
+Character Sheets → Scene References → Storyboard → Camera/Blocking → Shot Generation → Continuity Review → Video Editor → Export.
+
+Workflow 02 đã được nghiên cứu qua bảy repository và hiện đang tạm dừng triển khai.
+
+Chưa có quyết định đưa toàn bộ các chức năng nghiên cứu này vào production.
+
+## 25. Library & Asset Management
+
+Library là kho tài nguyên dùng chung cho các workspace.
+
+Các loại tài sản:
+
+- Video.
+- Hình ảnh.
+- Audio.
+- Documents.
+- Research results.
+- Artifacts.
+- Evidence.
+- Collections.
+- Render outputs.
+- Publication references.
+- Generated assets.
+- Project resources.
+
+Các thành phần kỹ thuật đã có:
+
+- Asset persistence.
+- Asset listing.
+- Asset detail.
+- SHA-based deduplication.
+- Asset trace.
+- Render trace.
+- Publication trace.
+- Collections.
+- Tagging.
+- Auto-tagging.
+- Relink.
+- Archive.
+- Delete.
+- Import service.
+- Path safety.
+
+Không phải mọi service đều được expose thành HTTP API.
+
+B0 chưa có Library router.
+
+B1 có 7 GET operations, 0 mutation.
+
+B2 có 15 operations, gồm 8 GET và 7 mutation, nhưng các mutation mở rộng chưa được chấp nhận đưa vào canonical scope do thiếu authorization phù hợp.
+
+Định hướng Library:
+
+- Reusable assets.
+- Cross-project resource reuse.
+- Search.
+- Tag/collection management.
+- Resource lineage.
+- Provenance.
+- Versioning.
+- Asset export.
+- Full-text/semantic retrieval khi có nhu cầu.
+- Liên kết tài nguyên giữa Research, Studio, Workflow và Knowledge.
+
+## 26. Project Workspace & Context
+
+Project Workspace tổ chức công việc theo dự án, mục tiêu và ngữ cảnh.
+
+Phạm vi chức năng:
+
+- Project listing.
+- Project detail.
+- Project state.
+- Project revisions.
+- Project resources.
+- Project tasks.
+- Project artifacts.
+- Research handoff.
+- Studio projects.
+- Context attachments.
+- Project-specific instructions.
+- Project-specific knowledge.
+- Conversation association.
+- Evidence history.
+- Decision history.
+- Resource retrieval.
+- Project readiness.
+
+Định hướng là khi người dùng quay lại một dự án, AI có thể truy xuất những thông tin có liên quan thay vì bắt đầu lại từ đầu.
+
+Project Context hiện có các foundation và nghiệp vụ riêng lẻ, chưa có context intelligence và memory retrieval tổng quát hoàn chỉnh.
+
+## 27. Live Workspace
+
+Live Workspace giúp người dùng quan sát công việc AI đang thực hiện.
+
+Các thành phần và định hướng:
+
+- Live Task Card.
+- Task Monitor.
+- Execution Timeline.
+- Event Stream.
+- Current Action.
+- Plan Panel.
+- Progress.
+- Runtime Status.
+- Browser Status.
+- Desktop Status.
+- Artifact Preview.
+- Evidence Inspector.
+- Approval Requests.
+- Task Deep Links.
+- Stop.
+- Resume.
+- Emergency Stop.
+- Human Intervention.
+- Ownership Transfer.
+- Live Browser Preview.
+- Live Desktop Preview.
+- Replay.
+- Reconnection.
+- Task History.
+
+Một số operation stop, approve và transfer đã có Backend implementation.
+
+Human takeover trên một số màn hình FE vẫn chỉ là local state hoặc prototype.
+
+Không hiển thị trạng thái AI đang thực thi khi chưa có runtime evidence tương ứng.
+
+## 28. Remote Control & Cloud Connectivity
+
+Miro giữ định hướng Local-first, Cloud-connected.
+
+Máy tính chính chịu trách nhiệm thực thi những công việc phụ thuộc Windows, Chrome, media local và runtime.
+
+Trong tương lai, người dùng có thể:
+
+- Giao nhiệm vụ từ điện thoại.
+- Giao nhiệm vụ từ máy tính khác.
+- Theo dõi quá trình AI làm việc.
+- Duyệt hành động.
+- Dừng task.
+- Nhận thông báo.
+- Quản lý lịch.
+- Xem kết quả.
+- Điều khiển Miro từ xa.
+- Đồng bộ một phần dữ liệu.
+
+Các công nghệ từng được nghiên cứu:
+
+- Tailscale.
+- Cloudflare Access/Tunnel.
+- Supabase.
+- Vercel.
+- Cloud Control Center.
+- Remote device pairing.
+
+Cloud có thể hỗ trợ tiếp nhận và đồng bộ nhiệm vụ. Những công việc cần tài nguyên local vẫn yêu cầu máy thực thi hoạt động.
+
+**Hiện trạng:** Remote access tổng quát chưa nghiệm thu. Backend hiện phải giữ localhost boundary cho đến khi có authentication và authorization phù hợp.
+
+---
+
+# PHẦN IV. TRÍ TUỆ NHÂN TẠO VÀ KHẢ NĂNG TỰ CHỦ
+
+## 29. AI Conversation Foundation
+
+Miro cần hỗ trợ hội thoại tự nhiên, không chỉ nhận những câu lệnh có keyword cố định.
+
+Những thành phần đã được phát triển tại Slice05 P0/P1:
+
+- Conversation management.
+- Message history.
+- Conversation turns.
+- Follow-up.
+- Persistent conversation store.
+- SQLite conversations database.
+- LLM provider configuration.
+- Provider presets.
+- Provider testing.
+- Provider capability probing.
+- OpenAI-compatible adapter.
+- Fake provider dành cho kiểm thử.
+- Agent Loop.
+- Execution budget.
+- Turn events.
+- Event replay.
+- Cancellation.
+- Stop và stop-all.
+
+Nhánh `slice05/p0-p1`, commit `ac59ea3`, được báo cáo có 9 conversation endpoints và 5 settings/provider endpoints.
+
+Đây là implementation ở nhánh riêng, chưa integrated vào canonical Backend.
+
+P2 — khả năng dispatch công cụ tổng quát từ hội thoại — chưa hoàn thành.
+
+## 30. Agent Intelligence
+
+Agent Intelligence cần kết nối khả năng suy luận của model với toàn bộ hệ thống công cụ của Miro.
+
+Các thành phần hiện có hoặc đã được thiết kế:
+
+- Intent routing.
+- Keyword router.
+- ToolSpec.
+- Tool Registry.
+- Capability Router.
+- Template Planner.
+- Agent Executor.
+- Agent Loop.
+- Context.
+- Provider abstraction.
+- Permission-aware execution.
+- Tool schema.
+- Structured results.
+- Task association.
+- Event handling.
+- Budget management.
+- Result synthesis.
+
+Hiện tại TaskService là orchestrator production chủ yếu sử dụng keyword, regex, template và rule.
+
+Package `miro/agent/` có sáu ToolSpec cùng planner/executor. Kết quả reconciliation cho thấy các file chính của package này không thay đổi giữa B0, B1 và B2, và chưa phát hiện caller production nối đầy đủ vào `/tasks/run-message`.
+
+Các kiểm thử agent trong phạm vi hiện có không chứng minh AI Workspace đã tự chủ sử dụng được sáu công cụ trong production.
+
+## 31. Capability Discovery & Self-awareness
+
+Miro cần có khả năng nhận biết:
+
+- Mình đang có công cụ gì.
+- Công cụ đó thực hiện được operation nào.
+- Công cụ đang khả dụng hay không.
+- Công cụ cần dependency gì.
+- Công cụ có quyền thực thi hay không.
+- Công cụ đang phục vụ platform nào.
+- Công cụ có phù hợp với nhiệm vụ hiện tại hay không.
+- Có phương pháp thay thế hợp lệ nào hay không.
+- Phần nào của nhiệm vụ chưa thể hoàn thành.
+
+Cần phân biệt:
+
+| Trạng thái            | Ý nghĩa                                 |
+| --------------------- | --------------------------------------- |
+| Implemented           | Có code                                 |
+| Exposed               | Có interface gọi                        |
+| Integrated            | Đã nối vào production                   |
+| Ready                 | Môi trường và quyền đáp ứng             |
+| Runtime verified      | Đã thực thi thật trong phạm vi xác định |
+| Agent usable          | Agent có thể gọi                        |
+| Autonomously selected | Agent biết tự lựa chọn                  |
+| FE usable             | Người dùng có thể sử dụng               |
+| Accepted              | Đã được nghiệm thu theo phạm vi         |
+
+Master Capability Inventory hỗ trợ nhận biết năng lực, nhưng bản thân tài liệu không đủ để bảo đảm runtime Agent biết lựa chọn và sử dụng công cụ.
+
+## 32. Intent Understanding & Method Selection
+
+AI của Miro không nên áp dụng cùng một phương pháp cho mọi nhiệm vụ.
+
+Ví dụ:
+
+- Một câu hỏi kiến thức cơ bản có thể được trả lời trực tiếp.
+- Thông tin mới cần tìm kiếm và xác minh.
+- Quy định nền tảng cần nguồn chính thức.
+- Kinh nghiệm thực chiến có thể cần creator, cộng đồng và case study.
+- Video hướng dẫn có thể cần transcript và phân tích hình ảnh.
+- Nghiên cứu code cần đọc source.
+- Một công việc có side effect cần xác minh quyền và target.
+
+AI cần lựa chọn phương pháp dựa trên:
+
+- Mục tiêu người dùng.
+- Loại đầu ra.
+- Kiến thức đã có.
+- Khoảng trống thông tin.
+- Yêu cầu về độ chính xác.
+- Nguồn evidence cần thiết.
+- Readiness.
+- Quyền hạn.
+- Chi phí.
+- Thời gian.
+- Chất lượng mong muốn.
+
+Không ép AI phải luôn lên web, luôn dùng tất cả công cụ, luôn nghiên cứu một số lượng nguồn cố định hoặc luôn sử dụng một số lượng Agent nhất định.
+
+## 33. Adaptive Execution Strategy
+
+Miro đã nghiên cứu cách lựa chọn chiến lược thực thi theo ba chiều độc lập.
+
+| Chiều                  | Các phương án                              |
+| ---------------------- | ------------------------------------------ |
+| Nguồn kết quả          | Reuse evidence, thực thi mới hoặc kết hợp  |
+| Phương thức điều khiển | Deterministic, Hybrid, LLM exploratory     |
+| Độ quen thuộc          | Đã kiểm chứng, biến thể mới, chưa từng gặp |
+
+Nếu một phương pháp đã được xác minh và có thể tham số hóa, Miro có thể tái sử dụng thay vì yêu cầu AI suy luận lại toàn bộ.
+
+Nếu gặp công việc mới, AI có thể khám phá phương pháp, kiểm thử và điều chỉnh.
+
+Nếu điều kiện thay đổi, workflow cũ cần được kiểm tra lại.
+
+Mục tiêu là tối ưu chất lượng, độ tin cậy, thời gian và chi phí; không hy sinh chất lượng chỉ để giảm token.
+
+## 34. Model & Provider Management
+
+Miro hướng đến hỗ trợ nhiều loại model và provider:
+
+- LLM qua API.
+- OpenAI-compatible providers.
+- Local models.
+- Vision Language Models.
+- Speech-to-text.
+- Text-to-speech.
+- Translation models.
+- Image generation.
+- Video generation.
+- External AI services.
+
+Các năng lực cần thiết:
+
+- Provider configuration.
+- Model selection.
+- BYOK.
+- Capability probing.
+- Usage tracking.
+- Cost tracking.
+- Budget.
+- Timeout.
+- Retry.
+- Provider readiness.
+- Fallback hợp lệ.
+- Credential protection.
+- Policy enforcement.
+
+Không tự động chuyển sang provider trả phí hoặc gửi dữ liệu ra ngoài khi chưa được cấp quyền.
+
+Không dùng Fake Provider để giả lập thành công khi model thật gặp lỗi.
+
+## 35. Multi-Agent & External Agent Harness
+
+Miro đang nghiên cứu khả năng sử dụng nhiều Agent hoặc tận dụng Agent Runtime bên ngoài.
+
+Phạm vi tiềm năng:
+
+- Main Agent.
+- Subagents.
+- Specialized Agents.
+- Research Agents.
+- Planning Agents.
+- Execution Agents.
+- Independent Reviewer.
+- Parallel research.
+- Context sharing.
+- Task delegation.
+- Result aggregation.
+- Sandbox execution.
+- Skill discovery.
+- Long-running agent.
+- Event-driven agent.
+
+Miro có thể nghiên cứu và khai thác DeerFlow, AI-Manus, browser-use, OpenClaw hoặc các hệ thống khác.
+
+Không mặc định mọi nhiệm vụ phải dùng nhiều Agent.
+
+Không mặc định Miro cần một Multi-Runtime architecture phức tạp.
+
+Coding Agent, External Agent Harness và Miro Runtime Agent là ba khái niệm khác nhau, dù chúng có thể sử dụng chung một số công cụ.
+
+Việc lựa chọn kiến trúc tích hợp phải dựa trên proof thực tế.
+
+---
+
+# PHẦN V. TÍCH LŨY KIẾN THỨC VÀ NĂNG LỰC
+
+## 36. Knowledge & Memory
+
+Miro không nên chỉ lưu cuộc hội thoại.
+
+Hệ thống hướng đến lưu những tài sản có cấu trúc và có thể tra cứu:
+
+- Research knowledge.
+- Source references.
+- Evidence.
+- Project knowledge.
+- User-approved preferences.
+- Decisions.
+- Experience.
+- Execution history.
+- Successful methods.
+- Failed methods.
+- Corrections.
+- Feedback.
+- Reusable procedures.
+- Skills.
+- Workflows.
+- Known limitations.
+- Applicability conditions.
+
+Hiện tại Miro đã có task history, persistence, Library, evidence và correction memory dạng JSONL trong một số luồng.
+
+Long-term knowledge base, semantic retrieval, embedding/vector memory, skill memory và khả năng tái sử dụng kinh nghiệm giữa các phiên chưa được nghiệm thu tổng quát.
+
+## 37. Capability-Accumulating Agent
+
+Đây là một trong những định hướng dài hạn quan trọng nhất của Miro.
+
+Execution Agent tập trung vào việc hoàn thành nhiệm vụ hiện tại.
+
+Capability-Accumulating Agent còn có thể tạo ra những ứng viên phương pháp hoặc kỹ năng tái sử dụng được từ quá trình làm việc.
+
+Vòng đời mục tiêu:
+
+Discover → Execute → Verify → Extract → Generalize → Validate → Reuse.
+
+Không phải mọi công việc đều cần chuyển thành skill hoặc workflow.
+
+Cần lựa chọn những kinh nghiệm có khả năng tái sử dụng và đủ giá trị.
+
+## 38. Năm mức trưởng thành của tri thức
+
+| Mức                  | Ý nghĩa                                                 |
+| -------------------- | ------------------------------------------------------- |
+| Raw History          | Hệ thống đã làm gì                                      |
+| Evidence             | Bằng chứng về những gì đã xảy ra                        |
+| Experience           | Phương pháp và điều kiện có tác dụng                    |
+| Candidate Skill      | Ứng viên kỹ năng đã được tổng quát hóa                  |
+| Validated Capability | Kỹ năng được kiểm thử với input mới và phạm vi xác định |
+
+Một trace thành công không tự động trở thành một skill đúng.
+
+Một skill cần có:
+
+- Mục tiêu.
+- Input/output.
+- Preconditions.
+- Permissions.
+- Effects.
+- Failure semantics.
+- Cancellation.
+- Verification criteria.
+- Negative tests.
+- Version.
+- Scope.
+
+Nếu dependency, môi trường, dữ liệu hoặc quyền hạn thay đổi, cần đánh giá lại trước khi tái sử dụng.
+
+## 39. Workflow Extraction
+
+Miro hướng đến khả năng rút ra quy trình từ những nhiệm vụ đã thực hiện.
+
+Ví dụ:
+
+AI thực hiện thành công một quy trình nghiên cứu video. Hệ thống giữ lại các bước, điều kiện, dữ liệu cần thiết và evidence.
+
+Sau đó có thể hình thành một workflow có tham số để xử lý các video khác.
+
+Workflow này phải được kiểm thử trên input mới, không chỉ replay nguyên thao tác, tọa độ, ID hoặc tài nguyên cũ.
+
+## 40. Learning from Demonstration
+
+Người dùng có thể thực hiện mẫu một công việc để AI quan sát và học phương pháp.
+
+Phạm vi mục tiêu:
+
+- Quan sát thao tác.
+- Nhận biết ứng dụng và tài nguyên.
+- Ghi nhận trình tự.
+- Xác định mục tiêu từng bước.
+- Trích xuất biến có thể thay đổi.
+- Tạo candidate workflow.
+- Kiểm thử với dữ liệu mới.
+- Xác minh kết quả.
+- Tái sử dụng sau khi được duyệt.
+
+Việc ghi nhận demonstration phải minh bạch và do người dùng chủ động cho phép.
+
+Không ghi mật khẩu, credential hoặc dữ liệu ngoài phạm vi.
+
+Hiện chưa có bằng chứng Miro đã triển khai đầy đủ tính năng này.
+
+## 41. Failure Learning & Strategy Optimization
+
+Miro cần lưu cả thành công và thất bại.
+
+Khi thất bại, hệ thống có thể lưu:
+
+- Nhiệm vụ.
+- Phương pháp đã chọn.
+- Điều kiện thực thi.
+- Tool/provider.
+- Dependency.
+- Error.
+- Evidence.
+- Chẩn đoán.
+- Phương án khắc phục.
+- Kết quả kiểm thử lại.
+- Regression fixture nếu phù hợp.
+
+Miro cũng có thể hướng tới so sánh dự đoán với kết quả thực tế:
+
+- Expected time và actual time.
+- Expected cost và actual cost.
+- Expected output và actual output.
+- Quality.
+- Success rate.
+- Failure modes.
+- Resource usage.
+
+Từ đó lựa chọn chiến lược phù hợp hơn cho các nhiệm vụ sau.
+
+Không biến một kết quả đơn lẻ thành quy luật tổng quát.
+
+## 42. Mười ba tổ hợp năng lực nâng cao
+
+Đây là 13 hướng kết hợp năng lực đã được nghiên cứu trước đó.
+
+| ID nghiên cứu | Năng lực                    | Giá trị                                              |
+| ------------- | --------------------------- | ---------------------------------------------------- |
+| C01           | Reliable Execution          | Thực thi và xác minh hiệu ứng đáng tin cậy           |
+| C02           | Capability Self-awareness   | Nhận biết capability và blocker                      |
+| C03           | Intent Routing              | Hiểu nhiệm vụ và lựa chọn phương pháp                |
+| C04           | Workflow Extraction         | Rút workflow từ lịch sử thực thi                     |
+| C05           | Learning from Demonstration | Học từ thao tác mẫu                                  |
+| C06           | Targeted Regression         | Xác định phạm vi kiểm thử dựa trên thay đổi          |
+| C07           | Experience Memory           | Tích lũy kinh nghiệm và bài học thất bại             |
+| C08           | Creative Intelligence       | Kết hợp nghiên cứu, phân tích và sáng tạo            |
+| C09           | Recoverable Automation      | Tự động hóa có thể phục hồi                          |
+| C10           | Live Workspace              | Theo dõi, replay và can thiệp công việc              |
+| C11           | Strategy Optimization       | Tối ưu phương pháp thực thi                          |
+| C12           | Capability Gap Analysis     | Phân biệt thiếu capability, dependency, quyền và lỗi |
+| C13           | Independent Evaluation      | Đánh giá kết quả bằng evidence độc lập               |
+
+Một số có foundation hiện tại. Phần lớn các tổ hợp nâng cao chưa được triển khai hoặc nghiệm thu đầy đủ.
+
+---
+
+# PHẦN VI. BẢO MẬT, ĐỘ TIN CẬY VÀ QUẢN TRỊ
+
+## 43. Security & Governance
+
+Miro được xây dựng theo hướng capability thực thi phải chịu sự kiểm soát của runtime.
+
+Các cơ chế đã có hoặc được thiết kế:
+
+- Permission scope.
+- Approval.
+- Revision-bound approval.
+- Fingerprint-bound approval.
+- Actor verification.
+- Account verification.
+- Profile binding.
+- Tab binding.
+- Window binding.
+- Resource ownership.
+- Lease.
+- Lease fencing.
+- Desktop epoch.
+- Write gate.
+- Read/write separation.
+- Fail-closed.
+- Evidence TTL.
+- Receipt verification.
+- Reconciliation.
+- Duplicate prevention.
+- Network acquisition policy.
+- SSRF protection.
+- Credential separation.
+- Secret rejection.
+- Redacted status/logs.
+- Audit logs.
+- Storage isolation.
+- Path safety.
+- Migration guard.
+- Cost gate.
+- Cancellation.
+- Emergency stop.
+- Localhost boundary.
+
+AI có thể đề xuất hành động, nhưng không tự trở thành nguồn cấp quyền thực thi hành động đó.
+
+## 44. Evidence & Verification
+
+Miro phân biệt:
+
+- Hành động đã được gửi.
+- Hành động đã được thực hiện.
+- Hiệu ứng thực tế đã xảy ra.
+- Kết quả đã được xác minh.
+- Trạng thái nghiệp vụ đã được lưu.
+
+Ví dụ, HTTP 202 chỉ chứng minh một request được tiếp nhận, không chứng minh nhiệm vụ cuối cùng hoàn thành.
+
+Một URL video chỉ chứng minh đã tìm được nguồn, không chứng minh đã hiểu video.
+
+Evidence cần gắn với:
+
+- Source.
+- Resource identity.
+- Actor.
+- Environment.
+- Version.
+- Timestamp.
+- Scope.
+- Observation.
+- Actual result.
+- Limitations.
+
+Evidence hash hỗ trợ kiểm tra tính toàn vẹn, không tự chứng minh thông tin là đúng.
+
+## 45. Recovery & Reliability
+
+Các năng lực cần duy trì:
+
+- Safe retry.
+- Idempotent submission.
+- Write-ahead record.
+- Stop acknowledgement.
+- Resume.
+- Restart.
+- Checkpoint.
+- Reconciliation.
+- Cleanup.
+- Crash recovery.
+- Unknown-state preservation.
+
+Không replay mù quáng một operation có side effect chưa xác định.
+
+Không sử dụng provider thay thế để né hạn chế quyền hạn hoặc access controls.
+
+## 46. Những giới hạn bảo mật hiện tại
+
+Các khoảng trống đã được ghi nhận:
+
+- Authentication tổng quát chưa hoàn thiện.
+- RBAC/multi-user chưa có.
+- Approval state hiện có phần RAM-only, mất khi restart.
+- Permission retention cần quyết định riêng.
+- Remote auth chưa triển khai.
+- Một số test/mock endpoints cần rà soát production exposure.
+- Audit chưa có tamper-evident guarantees toàn diện.
+- Một số credentials/dependencies nằm ngoài cấu hình chuẩn.
+- Multi-process day-plan chưa được enforce đầy đủ.
+- Backup/restore và disaster recovery chưa nghiệm thu toàn diện.
+
+Vì vậy không được mở Backend ra LAN hoặc Internet chỉ vì ứng dụng đang chạy local ổn định.
+
+---
+
+# PHẦN VII. NGHIÊN CỨU VÀ KHAI THÁC CÔNG NGHỆ
+
+## 47. Triết lý nghiên cứu repository
+
+Miro không cần tự viết mọi thứ từ đầu.
+
+Khi nghiên cứu một repository, cần đánh giá nhiều hơn chức năng chính của nó.
+
+Các tài sản có thể khai thác:
+
+- Executable.
+- Module.
+- Algorithm.
+- Adapter.
+- API.
+- CLI.
+- Protocol.
+- Schema.
+- State machine.
+- Tool contract.
+- Agent Loop.
+- Prompt.
+- Skill.
+- Workflow.
+- UI interaction.
+- Test.
+- Fixture.
+- Evaluation.
+- Packaging.
+- Runbook.
+- Error handling.
+- Các bài học kiến trúc.
+
+Một cơ chế được thiết kế cho browser có thể hữu ích cho desktop, media editor hoặc workflow.
+
+Một cơ chế dùng để xác minh action có thể áp dụng cho publishing, task execution, file operations và hệ thống kiểm thử.
+
+Không bắt buộc tất cả repository đã nghiên cứu phải trở thành dependency của Miro.
+
+## 48. Tám repository nghiên cứu nền tảng
+
+### 48.1. agent-desktop
+
+Những tài sản được nghiên cứu:
+
+- Windows/Desktop CLI.
+- Accessibility Tree.
+- Snapshot.
+- Element references.
+- Locator.
+- Actionability.
+- Window identity.
+- Interaction lease.
+- Input policy.
+- Action verification.
+- Screenshot.
+- Cursor overlay.
+- Trace.
+- Batch execution.
+- Wait primitives.
+- Diagnostics.
+- Conformance testing.
+
+Ứng dụng tiềm năng: Desktop Automation, Live Workspace, Human Takeover, action verification, workflow recording và learning from demonstration.
+
+Miro đã có phần adapter/pilot liên quan; không đồng nghĩa toàn bộ upstream agent-desktop đã được tích hợp.
+
+### 48.2. agent-reach
+
+Những tài sản:
+
+- Platform channels.
+- Backend registry.
+- Search/read.
+- Capability checks.
+- Doctor.
+- Health fingerprint.
+- Ordered fallback.
+- Cooldown.
+- Error codes.
+- Session management.
+- Transcription pipeline.
+- Dependency management.
+- Release acceptance.
+
+Ứng dụng tiềm năng: Internet Research, provider routing, readiness, diagnostics, acquisition và capability discovery.
+
+Không mặc định agent-reach đã cung cấp đầy đủ khả năng TikTok.
+
+### 48.3. AI-Manus
+
+Những tài sản:
+
+- Agent Loop.
+- Planning.
+- Replanning.
+- Tool abstraction.
+- Skills.
+- Task lifecycle.
+- Wait/resume.
+- Sandbox.
+- Tool events.
+- File diff.
+- Chat interface.
+- Computer Panel.
+- Plan Panel.
+- Artifact preview.
+- Timeline.
+- Event replay.
+- Tests/evals.
+
+Ứng dụng tiềm năng: AI Workspace, Agent Intelligence, task orchestration, Live Workspace và UX của AI đang thực thi.
+
+### 48.4. browser-use
+
+Những tài sản:
+
+- Agent reasoning loop.
+- Dynamic action models.
+- Browser tools.
+- DOM serialization.
+- Accessibility information.
+- Visibility.
+- Interactive index.
+- State guards.
+- Multi-action execution.
+- Loop detection.
+- Replanning.
+- Agent history.
+- Replay.
+- Variable detection.
+- Context compaction.
+- Token usage.
+
+Ứng dụng tiềm năng: Browser Agent, REA-MẮT tổng quát, adaptive tool selection, workflow extraction và strategy optimization.
+
+Miro cần bảo toàn Gateway và browser security boundaries khi khai thác.
+
+### 48.5. OpenClaw
+
+Những tài sản:
+
+- Gateway lifecycle.
+- Daemon.
+- Cron.
+- Job lifecycle.
+- Plugin SDK.
+- Capability manifests.
+- Context engine.
+- Memory namespaces.
+- Provider runtime.
+- Model routing.
+- Channels.
+- Remote control.
+- Device pairing.
+- Doctor.
+- Migration.
+- Packaging.
+
+Ứng dụng tiềm năng: Standalone Runtime, Scheduler, Knowledge, provider management, Remote Control và diagnostics.
+
+Không mặc định cần dựng thêm một Gateway cạnh tranh với Miro Gateway.
+
+### 48.6. REA
+
+Repository REA được nghiên cứu là một hệ thống CLI/MCP và evidence-driven analysis, không đồng nhất với REA-MẮT hoặc REA-Video của Miro.
+
+Các tài sản:
+
+- Tool contracts.
+- Composition.
+- Evidence domain.
+- Observation.
+- Confidence/authority.
+- Residual unknowns.
+- Provenance.
+- Authenticated bundles.
+- Provider registry.
+- Error algebra.
+- Cleanup.
+- Doctor.
+- Conformance.
+
+Ứng dụng tiềm năng: Technical Research, Evidence, verification, capability routing, knowledge provenance và independent evaluation.
+
+### 48.7. TikTok-Api
+
+Các tài sản:
+
+- Video schema.
+- User schema.
+- Comment schema.
+- Hashtag.
+- Sound.
+- Playlist.
+- Search/trending concepts.
+- Cursor pagination.
+- Session lifecycle.
+- Metadata parsers.
+- Media interfaces.
+- Error handling.
+
+Ứng dụng tiềm năng: Content Intelligence, creator research, social listening, acquisition diagnosis và cross-platform content schema.
+
+Chỉ khai thác trong phạm vi access và phương thức thu thập hợp lệ.
+
+### 48.8. Trend Opportunity Radar
+
+Các tài sản:
+
+- Research context.
+- Query planning.
+- Sampling contract.
+- Signal schema.
+- Semantic review.
+- Clustering.
+- Comment/video evidence.
+- Opportunity scoring.
+- Confidence.
+- Findings.
+- Stage receipts.
+- Structured import.
+- Report generation.
+- Monitoring.
+- Compatible snapshots.
+- Release validation.
+
+Ứng dụng tiềm năng: Product Research, Content Intelligence, social listening, research quality, monitoring và decision support.
+
+## 49. Nghiên cứu Creative Workflow — Bảy repository
+
+| Repository     | Tài sản và cơ chế được quan tâm                                                         |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Vibe Workflow  | Canvas, node execution, validation, AI graph creation, provider configuration           |
+| HeliosGen      | Dynamic nodes, model settings, execution waves, groups, undo, persistence               |
+| BeatDesign     | Command kernel, versioning, asset handoff, Canvas → Editor, AI/MCP interaction          |
+| Noder          | DAG execution, parallel layers, partial execution, prompt variables, templates, gallery |
+| Open Canvas TV | 3D Director, character/pose/scene/camera, screenshot references, video references       |
+| NodeTool       | Graph planning, tool execution, validation, provider abstraction, evaluation            |
+| Nodaro         | Creative/automation handoff, workflow snapshots, execution isolation, provider seams    |
+
+Các repository này được nghiên cứu để tìm cơ chế tái sử dụng, không phải quyết định fork hoặc tích hợp toàn bộ.
+
+License, transitive dependency, provider costs và khả năng chạy thực tế phải được kiểm tra trước khi dùng.
+
+Workflow 02 hiện đang tạm dừng triển khai.
+
+## 50. DeerFlow — Hướng nghiên cứu mới
+
+DeerFlow của ByteDance đang được nghiên cứu như một ứng viên Agent Runtime/Harness có thể giúp Miro hoàn thiện những khoảng trống ở tầng Agent Intelligence.
+
+Các nhóm năng lực cần khảo sát:
+
+- Agent Harness.
+- Agent Runtime.
+- Agent Loop.
+- Planning.
+- Multi-Agent.
+- Subagents.
+- Tool registration.
+- Skills.
+- Context management.
+- Memory.
+- Sandbox.
+- File workspace.
+- Long-running tasks.
+- Goal evaluation.
+- Browser Session Manager.
+- Event/streaming.
+- Scheduler.
+- Agent communication.
+- Model/provider integration.
+- Frontend/Backend interaction.
+- External Agent API.
+- Embedded Python Client.
+
+Những trao đổi sơ bộ đã nhận diện DeerFlow có khả năng cung cấp các cơ chế hữu ích về agent orchestration, context, skills, memory và sandbox.
+
+Browser session management theo thread không đồng nghĩa có khả năng điều khiển đa Chrome Profile thật, Edge, Firefox hoặc toàn bộ Desktop. Đây là những nội dung cần được kiểm chứng riêng.
+
+### 50.1. Tại sao DeerFlow đáng nghiên cứu đối với Miro?
+
+Miro đã tích lũy nhiều capability thực thi, nhưng tầng AI tổng quát vẫn chưa nối đầy đủ.
+
+DeerFlow có thể là nguồn tham khảo hoặc nguồn component để hoàn thiện một số khoảng trống:
+
+- AI Conversation.
+- Agent Runtime.
+- Context.
+- Memory.
+- Multi-Agent.
+- Skills.
+- Research orchestration.
+- Long-running tasks.
+- Task evaluation.
+- Streaming.
+- Agent workspace.
+
+Không kết luận rằng DeerFlow có thể thay thế toàn bộ Miro hoặc giải quyết tất cả các khoảng trống hiện tại.
+
+### 50.2. Phương thức khai thác đã thống nhất
+
+Linked Repository + Local Editable Dependency + In-process Integration + Selective Component Reuse.
+
+Hướng thử nghiệm:
+
+1. Clone DeerFlow độc lập vào C:/Miro/repos.
+2. Nghiên cứu toàn bộ source tree.
+3. Xác định entry points, registration, runtime và dependency.
+4. Phân biệt active, inactive, experimental và obsolete components.
+5. Kiểm tra các interface có thể sử dụng.
+6. Nghiên cứu editable install của deerflow-harness.
+7. Kiểm tra Embedded Client/DeerFlowClient.
+8. Đánh giá Python và dependency compatibility.
+9. Thử nghiệm kết nối một capability Miro trong môi trường cách ly khi được duyệt.
+10. Kiểm tra permission, ownership, cancellation, streaming và evidence.
+11. Chỉ chọn component tích hợp sau khi có proof.
+
+### 50.3. Vai trò Miro cần bảo toàn
+
+Miro tiếp tục sở hữu:
+
+- Task và business state.
+- Permission.
+- Approval.
+- Ownership.
+- Credentials.
+- Browser Gateway.
+- Desktop gates.
+- Platform integrations.
+- Media/Studio nghiệp vụ.
+- Publishing.
+- Library.
+- Workflow.
+- Evidence và verification.
+
+DeerFlow có thể được nghiên cứu như một phương án cung cấp reasoning/orchestration hoặc component tương ứng, nhưng không tự động trở thành owner của toàn bộ những trách nhiệm trên.
+
+**Hiện trạng:** Agent đang clone và rà soát DeerFlow. Chưa có báo cáo PoC cuối cùng, chưa có quyết định production integration và chưa thay đổi canonical Miro theo DeerFlow.
+
+## 51. Technology Solution Map
+
+Ngoài các repository trên, những công nghệ và nhóm giải pháp đã từng được xem xét gồm:
+
+| Công nghệ           | Vị trí ứng dụng tiềm năng     |
+| ------------------- | ----------------------------- |
+| agent-desktop       | Desktop Execution             |
+| agent-reach         | Internet Research             |
+| OpenCLI             | Platform adapters             |
+| yt-dlp              | Media acquisition             |
+| FFmpeg              | Media processing              |
+| VideoMD/REA Native  | Video Intelligence            |
+| Sherpa-ONNX/STT     | Audio Intelligence            |
+| LangGraph           | Agent orchestration           |
+| Ollama              | Local LLM                     |
+| pgvector/Qdrant     | Knowledge retrieval           |
+| APScheduler         | Scheduling                    |
+| n8n                 | Workflow integration          |
+| Temporal            | Durable execution             |
+| SQLite              | Local persistence             |
+| Supabase            | Cloud data/auth/sync          |
+| Tailscale           | Remote connectivity           |
+| Cloudflare          | Remote access và deployment   |
+| Vercel              | Cloud frontend                |
+| ripgrep/Tree-sitter | Project Intelligence          |
+| MCP                 | Tool/context interoperability |
+| GitHub              | Development/versioning        |
+| Docker              | Packaging/deployment          |
+| Grafana             | Monitoring                    |
+
+Danh sách này là kho giải pháp, không phải dependency list đã được phê duyệt.
+
+## 52. Phương pháp chuyển nghiên cứu thành capability
+
+Vòng đời:
+
+Research → Source Mapping → Compatibility → Feasibility → PoC → Integration Decision → Implementation → Acceptance.
+
+Các phương án xử lý tài sản nghiên cứu:
+
+- REUSE: sử dụng trực tiếp.
+- ADAPT: xây adapter.
+- EXTRACT: trích xuất component.
+- PORT: chuyển implementation.
+- CONTRACT: tái sử dụng schema/protocol.
+- LEARN: học nguyên lý.
+- TEST: tái sử dụng test/eval.
+- COMPARE: so sánh.
+- DEFER: hoãn.
+- REJECT: không sử dụng.
+
+Không đánh giá thấp một repository chỉ vì nó sử dụng ngôn ngữ lập trình khác Miro.
+
+Có thể khai thác qua CLI/JSON, API, IPC, MCP, library import hoặc FFI nếu phù hợp và được kiểm soát.
+
+---
+
+# PHẦN VIII. FRONTEND VÀ TRẢI NGHIỆM SẢN PHẨM
+
+## 53. Hệ thống giao diện
+
+### Workspace
+
+- Overview.
+- AI Workspace.
+- Projects.
+- Tasks.
+- Live Workspace.
+- Approvals.
+
+### Automation
+
+- Workflows.
+- Schedules.
+
+### Tools & Creation
+
+- Browser.
+- Desktop.
+- Research.
+- Media Intelligence.
+- Creative Studio.
+- Video Editor.
+- Library.
+- Publishing.
+- Creative Workflow trong tương lai.
+
+### Knowledge
+
+- Knowledge.
+- Skills.
+- Experience và reusable methods trong định hướng.
+
+### System
+
+- Capabilities.
+- Integrations.
+- Runtime.
+- Activity.
+- Diagnostics.
+- Settings.
+
+Một số mục là trang riêng; một số là drawer, panel hoặc tính năng dùng chung.
+
+## 54. Các thành phần UX dùng chung
+
+- Global Sidebar.
+- Global Header.
+- Sidebar collapse.
+- Command Palette.
+- Global Search theo phạm vi thiết kế.
+- Favorites/recent resources theo định hướng.
+- Task Monitor Drawer.
+- Approval Center Drawer.
+- Contextual AI Assistant.
+- Live Task Card.
+- Resource Picker.
+- Artifact Viewer.
+- Evidence Inspector.
+- Technical Inspector.
+- Project Context Selector.
+- Runtime Bridge Banner.
+- Ownership Banner.
+- Capability Readiness.
+- Notifications.
+- Real Mode.
+- Demo Mode.
+- Loading/error/empty states.
+- Responsive layout.
+- Theme.
+- Language.
+- Design tokens.
+
+## 55. Định hướng thiết kế giao diện
+
+Miro đã trải qua nhiều giai đoạn thử nghiệm giao diện.
+
+Các định hướng lịch sử gồm Midnight Lime, Navy Cream, Light Mode và phong cách command/control.
+
+Những đợt thiết kế gần đây còn nghiên cứu Design Hub, AIO English và Medical visual language, hướng đến:
+
+- Giao diện rõ ràng.
+- Tính thẩm mỹ cao nhưng thực dụng.
+- Không quá dày đặc thông tin.
+- Paper/tactile visual language.
+- Typography có phân cấp.
+- Pastel accents.
+- Reusable Design System.
+- Progressive disclosure.
+- Compact navigation.
+- Inspector đóng mặc định khi không cần.
+- Phân biệt công việc chính với thông tin debug.
+
+Các mức Expressive, Balanced và Focused có thể phù hợp cho những màn hình khác nhau.
+
+Three.js và 3D chỉ nên đưa vào khi phục vụ chức năng, đặc biệt là Creative Canvas/3D Director, không mặc định sử dụng trang trí khắp ứng dụng.
+
+Miro không nên đánh đổi tính năng và độ ổn định để đổi UI liên tục.
+
+## 56. Real Mode và Demo Mode
+
+Demo phục vụ nghiên cứu trải nghiệm và thiết kế.
+
+Real Mode phải sử dụng Backend state, actual task IDs, actual events, actual receipts và artifacts thật.
+
+Không cho phép:
+
+- Fake task xuất hiện như task thật.
+- Fake approval.
+- Fake publication receipt.
+- Fake progress.
+- Fake project.
+- Fake research results.
+- Fake success.
+- Local demo state âm thầm thay thế Backend state.
+- Badge demo xuất hiện trong Real Mode.
+
+Hydration guards có thể sửa lỗi render giữa server/client, nhưng không giải quyết việc dữ liệu lấy từ sai nguồn. Cần kiểm soát cả hai.
+
+Frontend cần được đánh giá ở từng action, không chỉ dựa trên giao diện đẹp, build xanh hoặc route truy cập được.
+
+---
+
+# PHẦN IX. NHỮNG NĂNG LỰC CHƯA ĐƯỢC KHAI THÁC
+
+## 57. Underutilized Capability Register
+
+Source inventory ban đầu phát hiện 16 nhóm năng lực chưa được khai thác đầy đủ.
+
+| ID  | Tài sản                     | Khoảng trống                                         |
+| --- | --------------------------- | ---------------------------------------------------- |
+| U01 | Agent package               | Registry/planner/executor chưa nối production đầy đủ |
+| U02 | AgentReach                  | Search/read chưa nối vào Agent tổng quát             |
+| U03 | Studio operations           | Khoảng 25 operations chưa expose thành Agent Tools   |
+| U04 | LLM/Vision                  | Wrappers thiếu production orchestration caller       |
+| U05 | LivePage driver             | Browser drivers chưa thống nhất                      |
+| U06 | BrowserUse                  | Chưa thống nhất với Gateway                          |
+| U07 | Workflow nodes              | FE nodes chưa nối execution engine                   |
+| U08 | Research Search             | Search stub trong khi có adapter tiềm năng           |
+| U09 | Library                     | Service nhiều hơn API được phép expose               |
+| U10 | Desktop CLI                 | Khoảng 23 lệnh chưa có caller được phát hiện         |
+| U11 | Studio heavy operations     | Một số FE forms chưa kết nối                         |
+| U12 | Media frames/audio          | FE chưa khai thác đầy đủ kết quả                     |
+| U13 | Multimodal pipeline         | Chưa nối vào production video-check                  |
+| U14 | Publishing receipts/batches | API chưa được UI khai thác đầy đủ                    |
+| U15 | Research To Project         | Surface hạn chế và runtime defect được báo cáo       |
+| U16 | Observability endpoints     | History/receipt/acknowledgement chưa surface đầy đủ  |
+
+Đây là inventory findings theo các snapshot đã khảo sát. Một số có thể thay đổi sau correction và FE integration.
+
+Không coi đây là lệnh phải lập tức expose tất cả capability.
+
+## 58. Cross-Domain Intelligence
+
+Giá trị lớn của Miro đến từ việc kết hợp các capability hiện có.
+
+Ví dụ:
+
+- Browser + REA-MẮT + Research.
+- Research + REA-Video + Knowledge.
+- REA-Video + Library + Studio.
+- Studio + Scheduler + Publishing.
+- Browser + Desktop + Live Workspace.
+- Task History + Evidence + Experience Memory.
+- Experience + Workflow Extraction.
+- Creative Workflow + Library + Video Editor.
+- AI Conversation + Capability Discovery + Task Engine.
+- Remote Control + Approval + Local Runtime.
+
+Cross-Domain Matrix được lập để xác định những quan hệ đã nối thật, nối một phần, đang mock hoặc chưa có.
+
+Mục tiêu là tận dụng hạ tầng chung để tạo năng lực mới, không xây một hệ thống độc lập cho mỗi use case.
+
+---
+
+# PHẦN X. NHỮNG ỨNG DỤNG THỰC TẾ
+
+## 59. Application Map
+
+Những nhóm ứng dụng Miro có thể hướng tới:
+
+| Nhóm ứng dụng        | Capability cần phối hợp                              |
+| -------------------- | ---------------------------------------------------- |
+| Nghiên cứu Internet  | Search, Reader, Browser, Research                    |
+| Nghiên cứu video     | Acquisition, REA-Video, STT, Vision                  |
+| Nghiên cứu Affiliate | Research, Platform Adapters, Media, Knowledge        |
+| Product Research     | Browser, Research, structured findings               |
+| Creator Research     | Platform discovery, REA-MẮT, REA-Video               |
+| Trend Research       | Sampling, Research, monitoring                       |
+| Content Strategy     | Research, Evidence, AI reasoning                     |
+| KOL Content          | Library, Media Intelligence, Studio                  |
+| Video Remake         | REA-Video, Creative Intelligence, Editor             |
+| AI Fashion           | Creative Workflow, References, Generation            |
+| AI Short Drama       | Character continuity, Storyboard, Generation, Editor |
+| Dubbing/Localization | STT, Translation, TTS, Subtitles, Studio             |
+| Video Editing        | Timeline, Media, Render, Export                      |
+| Batch Production     | Templates, Library, Workflow                         |
+| Publishing           | Approval, Platform, Publishing, Scheduler            |
+| Account Management   | Connections, Registry, Browser                       |
+| Desktop Tasks        | Agent Desktop, Task Engine, Evidence                 |
+| Personal Assistant   | Conversation, Context, Tools                         |
+| Knowledge Research   | Research, Evidence, Knowledge                        |
+| Reusable Automation  | Tasks, Workflow, Skills, Scheduler                   |
+| Learning from User   | Demonstration, Evidence, Workflow Extraction         |
+| Remote Work Control  | Remote Access, Live Workspace, Approval              |
+| Technical Research   | Repository research, source mapping, evaluation      |
+
+Không phải tất cả các use case này đã được triển khai.
+
+Chúng là bản đồ ứng dụng của toàn hệ sinh thái, gồm cả những trường hợp đã có foundation và những trường hợp thuộc định hướng.
+
+## 60. Ví dụ: Nghiên cứu Affiliate
+
+Người dùng giao nhiệm vụ nghiên cứu cách làm Affiliate TikTok và Shopee.
+
+Miro trong trạng thái mục tiêu có thể:
+
+- Hiểu người dùng đang ở trình độ nào.
+- Xác định kiến thức cần nghiên cứu.
+- Lựa chọn nguồn phù hợp.
+- Đọc chính sách chính thức.
+- Nghiên cứu creator có kinh nghiệm.
+- Tiếp nhận nội dung thật từ bài đăng và video.
+- Đọc bình luận khi phù hợp.
+- So sánh các phương pháp.
+- Phân biệt kinh nghiệm cá nhân với bằng chứng.
+- Tạo báo cáo Markdown.
+- Lưu nguồn và knowledge.
+- Tái sử dụng kiến thức để xây kế hoạch thực hành.
+
+Các bài test OpenCode gần đây cho thấy việc mở rộng số lượng nguồn chưa đồng nghĩa tăng chiều sâu nghiên cứu.
+
+Một vấn đề cần giải quyết là phân biệt tìm thấy nguồn với thực sự học được nội dung từ nguồn đó.
+
+Một vấn đề khác là Agent bên ngoài chưa tự động biết cách khai thác các capability Miro.
+
+Đây là những vấn đề cần được cô lập và kiểm thử riêng, không mặc định toàn bộ lỗi nằm ở Backend hoặc một model cụ thể.
+
+## 61. Ví dụ: Sản xuất content từ nghiên cứu
+
+Người dùng đưa thông tin sản phẩm và một kho footage được phép sử dụng.
+
+Miro trong trạng thái mục tiêu có thể:
+
+- Nghiên cứu sản phẩm.
+- Phân tích footage.
+- Xác định các cảnh có giá trị.
+- Tìm content opportunities.
+- Đề xuất nhiều hướng sáng tạo.
+- Viết script.
+- Matching script với footage.
+- Tạo storyboard.
+- Chuẩn bị timeline.
+- Render.
+- Review.
+- Xuất bản sau khi được duyệt.
+- Giữ lại tài sản và bài học.
+
+Mỗi bước cần trả về trạng thái thật. Nếu chưa có transcript hoặc khả năng hiểu hình ảnh tương ứng, phải ghi nhận giới hạn thay vì bịa nội dung.
+
+## 62. Ví dụ: Một nhiệm vụ trở thành tài sản lâu dài
+
+Lần đầu thực hiện một công việc mới, Miro có thể cần AI khám phá phương pháp.
+
+Sau khi hoàn thành, hệ thống có thể trích xuất những bước ổn định, xác định tham số và điều kiện cần thiết.
+
+Quy trình được kiểm thử trên dữ liệu mới.
+
+Nếu đạt, người dùng có thể tái sử dụng dưới dạng skill hoặc workflow.
+
+Những lần sau, Miro có thể sử dụng phương pháp đã kiểm chứng thay vì bắt đầu lại toàn bộ.
+
+Đây là cách năng lực hệ thống có thể tăng trưởng thông qua sử dụng, không chỉ thông qua nâng cấp model.
+
+---
+
+# PHẦN XI. LỊCH SỬ PHÁT TRIỂN VÀ ROADMAP
+
+## 63. Lịch sử Slice
+
+| Slice | Mục tiêu                      | Trạng thái theo các báo cáo                              |
+| ----- | ----------------------------- | -------------------------------------------------------- |
+| 01    | Browser Bridge                | Đã đạt trong phạm vi nghiệm thu lịch sử                  |
+| 01B   | Persistent Connection         | Pairing/reconnect đạt có giới hạn                        |
+| 02A   | Browser Observation           | REA-MẮT đạt trong phạm vi thử                            |
+| 02B   | Browser Interaction           | Rule-based interaction đạt theo báo cáo                  |
+| 03    | Media Intelligence            | Level 1–2 đạt, 3–4 partial, 5 blocked                    |
+| 04    | Standalone Runtime & Frontend | Đã có implementation, nghiệm thu tổng thể còn dang dở    |
+| 05    | Agent Intelligence            | Conversation P0/P1 có ở nhánh riêng                      |
+| 06    | Autonomous Execution          | Scheduler foundations; workflow engine tổng quát chưa có |
+| 07    | Remote & Cloud                | Định hướng, chưa nghiệm thu                              |
+
+Project Context Grounding là một luồng công việc xuyên suốt, không phải Slice thay thế roadmap hiện tại.
+
+Các milestone lịch sử không bảo đảm mọi test vẫn còn pass trên commit mới. Cần kiểm tra lại khi có thay đổi ảnh hưởng.
+
+## 64. Các giai đoạn sản phẩm mục tiêu
+
+### Foundation
+
+Browser, Gateway, Connection, Navigation, Evidence và security foundations.
+
+### Consolidation
+
+Kiểm kê, đối chiếu implementation, xử lý defects, ổn định runtime, bảo tồn kiến thức và kết nối FE–BE.
+
+### Miro Alpha
+
+Một phiên bản Miro sử dụng độc lập, cho phép người dùng trực tiếp khai thác những capability đã hoạt động.
+
+### Miro Beta
+
+AI có thể hiểu yêu cầu, hội thoại, lựa chọn công cụ và phối hợp capability linh hoạt hơn.
+
+### Miro Autonomous
+
+Scheduler, workflow, event, watcher, recovery và tự động hóa đáng tin cậy.
+
+### Miro Connected
+
+Remote control, mobile interaction và đồng bộ dữ liệu theo quyền hạn.
+
+### Miro Ecosystem
+
+Mở rộng các capability, integration, knowledge, skill và creative workflows.
+
+Đây là các giai đoạn định hướng từng được đề xuất, không phải tên release chính thức hoặc cam kết thời điểm triển khai.
+
+## 65. Trạng thái công việc ngày 30/11/2026
+
+| Workstream                       | Trạng thái                                                          |
+| -------------------------------- | ------------------------------------------------------------------- |
+| Master Capability Inventory      | Reconciliation hoàn thành, 166 IDs, chờ Checker/commit theo báo cáo |
+| Backend canonical reconciliation | B1 được chọn làm nền, correction batch                              |
+| Backend Runtime Verification     | Đã có evidence, còn findings cần xử lý                              |
+| Frontend integration             | Đang hoàn thiện kết nối chức năng                                   |
+| Frontend Functional Verification | Chờ kết quả tổng hợp                                                |
+| AI Research Behavior             | Đang nghiên cứu và thực nghiệm                                      |
+| DeerFlow                         | Đang clone và rà soát độc lập                                       |
+| Conversation Recovery            | Tạm dừng tích hợp                                                   |
+| Automation Workflow 01           | Giữ định hướng hiện có                                              |
+| Creative Workflow 02             | Nghiên cứu đã thực hiện, tạm dừng triển khai                        |
+| Knowledge Consolidation          | Đang tổng hợp                                                       |
+| Capability expansion             | Chưa mở rộng hàng loạt                                              |
+
+Không tự thay đổi thứ tự ưu tiên hoặc mở task implementation mới từ tài liệu này.
+
+## 66. Các corrections Backend đang được theo dõi
+
+Canonical base đề xuất là `87b9bc9`.
+
+Các selective patches cần đối chiếu từ `c535ea9`:
+
+1. Unknown-tool fail-closed với UNSUPPORTED_INTENT.
+2. Acquisition duration check sau metadata resolution.
+3. MC-18 two-process test.
+4. Acquisition guards và regression coverage.
+5. Agent negative tests.
+
+Không lấy các Library mutation mở rộng, DispatchLock trong schedule save path hoặc STT heuristic đã bị loại trong reconciliation.
+
+Các runtime findings:
+
+| ID       | Vấn đề                                                                |
+| -------- | --------------------------------------------------------------------- |
+| D-01     | Research To Project HTTP 500, no event loop trong AnyIO worker thread |
+| D-02     | Threads Prepare HTTP 500, cần tái hiện với request hợp lệ đầy đủ      |
+| D-03     | Test order dependency giữa threads_publish_http và contracts          |
+| F-RVW-10 | Multi-process day-plan chưa được enforce đầy đủ                       |
+
+Cần xác định actual commit sau correction và chạy lại full regression/runtime verification trước khi chốt canonical cuối cùng.
+
+## 67. Các quyết định MD còn mở
+
+| ID    | Quyết định                   |
+| ----- | ---------------------------- |
+| MD-01 | Production migration         |
+| MD-02 | STT model                    |
+| MD-03 | Diarization scope            |
+| MD-04 | yt-dlp và acquisition policy |
+| MD-05 | VLM/paid provider            |
+| MD-06 | Single-instance enforcement  |
+| MD-07 | Permission retention         |
+| MD-08 | Remote authentication        |
+
+Những quyết định này cần được Product Owner xử lý theo từng phạm vi.
+
+Không coi việc nghiên cứu một công nghệ hoặc viết tài liệu là phê duyệt cài đặt dependency, mở network, sử dụng API trả phí hoặc thực thi production WRITE.
+
+---
+
+# PHẦN XII. DEVELOPMENT INTELLIGENCE
+
+## 68. Project Intelligence dành cho quá trình phát triển Miro
+
+Cần phân biệt:
+
+- Runtime Intelligence: trí tuệ phục vụ người sử dụng Miro.
+- Development Intelligence: hệ thống hỗ trợ Coding Agent hiểu và phát triển Miro.
+
+Development Intelligence gồm:
+
+- AGENTS.md.
+- Project documentation.
+- Source mapping.
+- Capability Map.
+- Preflight.
+- Runbooks.
+- Architecture records.
+- Decision records.
+- Dependency mapping.
+- Git snapshots.
+- Change logs.
+- Verification.
+- Regression.
+- Cold-start acceptance.
+- Knowledge writeback.
+- Independent Review.
+
+Mục đích là tránh tình trạng một Coding Agent mới bắt đầu phiên làm việc mà không biết Miro đã có những gì.
+
+Project Intelligence không phải một bộ não thực thi nghiệp vụ dành cho người dùng Miro.
+
+## 69. Quy trình phát triển
+
+Vai trò đã được sử dụng trong quá trình phát triển:
+
+| Vai trò                    | Trách nhiệm                                           |
+| -------------------------- | ----------------------------------------------------- |
+| Product Owner              | Mục tiêu, ưu tiên, phạm vi và quyết định cuối         |
+| ChatGPT                    | Phân tích, tổng hợp, phản biện, thiết kế và điều phối |
+| OpenCode/BE Engineering    | Backend implementation                                |
+| Antigravity/FE Engineering | Frontend implementation                               |
+| Research Agents            | Nghiên cứu repository và công nghệ                    |
+| Independent Reviewer       | Review độc lập                                        |
+| Checker                    | Kiểm tra tài liệu và bằng chứng                       |
+| Verification Agents        | Runtime, functional và integration testing            |
+
+Công việc có thể được chia cho subagents khi trách nhiệm đủ rõ.
+
+Không để nhiều Engineering Agent sửa cùng một vấn đề trên các candidate khác nhau mà thiếu điều phối.
+
+Không sử dụng báo cáo của Agent triển khai như bằng chứng duy nhất để nghiệm thu.
+
+## 70. Quality Assurance
+
+Quá trình nghiệm thu cần phân biệt:
+
+- Source review.
+- Unit test.
+- Contract test.
+- Mock integration.
+- Runtime verification.
+- Actual HTTP verification.
+- Functional verification.
+- End-to-end business outcome.
+- Persistence verification.
+- Restart/recovery.
+- Negative tests.
+- Security boundaries.
+- Independent acceptance.
+
+Một full suite xanh không chứng minh mọi chức năng production đều hoạt động.
+
+Ví dụ, Runtime Verification đã phát hiện D-01 mặc dù candidate B có 594 automated tests pass.
+
+Performance cũng cần được kiểm tra riêng:
+
+- Cold/warm startup.
+- Idle CPU/RAM.
+- API latency.
+- P50/P95.
+- Concurrent requests.
+- Soak test.
+- Media processing time.
+- Resource cleanup.
+
+Không dùng thời gian chạy test suite làm tốc độ phản hồi thực tế của sản phẩm.
+
+---
+
+# PHẦN XIII. QUẢN LÝ TÀI LIỆU VÀ TRI THỨC DỰ ÁN
+
+## 71. Mục đích của Master Document
+
+MIRO-MASTER.md là tài liệu trung tâm mô tả:
+
+- Miro là gì.
+- Mục tiêu sản phẩm.
+- Kiến trúc.
+- Hệ sinh thái năng lực.
+- Những phần đã triển khai.
+- Những phần chưa tích hợp.
+- Những phần còn bị giới hạn.
+- Những hướng nghiên cứu.
+- Các công nghệ có thể khai thác.
+- Lịch sử phát triển.
+- Roadmap.
+- Các nguyên tắc.
+- Những quyết định cần theo dõi.
+
+Tài liệu này không thay thế source code, Capability Catalog hoặc verification evidence.
+
+## 72. Các nguồn tài liệu hiện tại
+
+Theo cấu trúc thư mục C:/Miro/docs được cung cấp:
+
+| Nguồn                                | Vai trò cần tra cứu                          |
+| ------------------------------------ | -------------------------------------------- |
+| README.md                            | Điểm bắt đầu và chỉ mục tài liệu             |
+| capability/                          | Capability Map và tài liệu năng lực          |
+| foundation/                          | Kiến trúc nền tảng, Slice và proposals       |
+| integration/                         | Hợp đồng và tích hợp                         |
+| readers/                             | Reader-related documentation                 |
+| reread/                              | Tài liệu đối chiếu và rà soát                |
+| research/                            | Các nghiên cứu và ứng viên kỹ thuật          |
+| security/                            | Security policies và constraints             |
+| verify/                              | Evidence, verification và handoffs           |
+| ba-ben/                              | Tài liệu phối hợp và đối chiếu giữa các bên  |
+| trao_doi_chatgpt/                    | Các trao đổi, lập luận và kiến thức ChatGPT  |
+| PLATFORM_RUNBOOK.md                  | Platform operations và runbook               |
+| STANDALONE.md                        | Standalone runtime                           |
+| web-screens-report.md                | Frontend screens và tính năng                |
+| medical-spec.md                      | Nguồn tham khảo thiết kế giao diện           |
+| affiliate-huong-dan-tiktok-shopee.md | Artifact của thử nghiệm nghiên cứu Affiliate |
+
+Vai trò cụ thể của từng thư mục cần được đối chiếu với nội dung thực tế; danh sách trên không phải kết quả khảo sát đệ quy filesystem.
+
+## 73. Bộ tài liệu tham chiếu cần giữ
+
+- MIRO-MASTER.md.
+- MIRO-MASTER-CAPABILITY-INVENTORY.md.
+- capabilities.json.
+- Toàn bộ 15 tài liệu source inventory.
+- MIRO-Research-Consolidation-v1.md.
+- Creative Workflow Research Consolidation.
+- Các báo cáo Slice.
+- Các kiến trúc và proposal.
+- Backend closeout reports.
+- Independent Acceptance reports.
+- Backend Real Runtime Verification.
+- Frontend Functional Verification.
+- Decision records.
+- DeerFlow research khi hoàn thành.
+- Các cuộc trao đổi quan trọng chưa chuyển thành source documentation.
+
+Ưu tiên cập nhật tài liệu hiện có đúng trách nhiệm, không tạo nhiều bản Master cạnh tranh nhau.
+
+## 74. Nguyên tắc duy trì tri thức
+
+Mỗi thông tin cần được lưu với trạng thái phù hợp:
+
+- Implemented.
+- Integrated.
+- Runtime verified.
+- Accepted trong scope.
+- Partial.
+- Blocked.
+- Denied.
+- Branch-only.
+- Mock.
+- Designed.
+- Researched.
+- Proposed.
+- Historical.
+- Superseded.
+- Unknown.
+
+Khi một capability hoặc quyết định thay đổi, cần giữ nguồn cũ và ghi rõ bản nào thay thế bản nào.
+
+Không xóa một ý tưởng chỉ vì chưa triển khai.
+
+Không biến một ý tưởng cũ thành yêu cầu hiện tại nếu chưa được xác nhận.
+
+Không tuyên bố đã phục hồi 100% tri thức nếu còn nguồn tài liệu hoặc cuộc trò chuyện chưa truy xuất được.
+
+Repository là nguồn tri thức kỹ thuật có quản lý phiên bản.
+
+ChatGPT Project hoặc các workspace AI khác có thể lưu bản tham chiếu để hỗ trợ thảo luận và tra cứu giữa các phiên.
+
+---
+
+# PHẦN XIV. BỨC TRANH TỔNG KẾT
+
+## 75. Miro hiện tại thực sự sở hữu những gì?
+
+| Hệ thống                    | Hiện trạng tổng quát                                      |
+| --------------------------- | --------------------------------------------------------- |
+| Standalone Runtime          | Có foundation hoạt động                                   |
+| Task Engine                 | Nhiều nghiệp vụ thật                                      |
+| Browser Connection          | Có kết nối, binding và lease                              |
+| REA-MẮT                     | Có collectors và observation                              |
+| Browser Interaction         | Có các luồng chuyên biệt                                  |
+| Generic Browser Agent       | Chưa hoàn chỉnh                                           |
+| Multi-browser/Multi-profile | Chưa nghiệm thu tổng quát                                 |
+| Desktop Automation          | Notepad pilot và primitives                               |
+| REA-Video                   | Media processing và analysis một phần                     |
+| Audio Intelligence          | Partial, STT/diarization còn giới hạn                     |
+| Multimodal Understanding    | Chưa tích hợp và nghiệm thu đầy đủ                        |
+| Research                    | Có API, provider abstraction và một số adapters           |
+| Deep Research               | Chưa hoàn chỉnh                                           |
+| Creative Studio             | Có nhiều nghiệp vụ và artifacts thật                      |
+| Video Editor                | Có implementation/API/FE ở các mức khác nhau              |
+| Dubbing                     | Có pipeline, còn dependency limits                        |
+| Content Intelligence        | Foundation, prototype và nghiên cứu                       |
+| Publishing                  | Dry-run và gates, live WRITE còn khóa                     |
+| Integrations                | Có registry, connections và adapters                      |
+| Scheduler                   | Threads day-plan, single-writer                           |
+| Automation Workflow 01      | FE prototype, chưa có engine tổng quát                    |
+| Creative Workflow 02        | Nghiên cứu, tạm dừng                                      |
+| Library                     | Service và 7 GET trong B1                                 |
+| Project Context             | Một phần                                                  |
+| AI Conversation             | Có P0/P1 ở nhánh riêng                                    |
+| Agent Intelligence          | Production dispatcher cứng, agent package chưa nối đầy đủ |
+| Capability Discovery        | Có catalog, runtime discovery chưa hoàn chỉnh             |
+| Knowledge & Skills          | Foundation hạn chế, phần lớn định hướng                   |
+| Experience Memory           | Có lịch sử/correction records, chưa tổng quát             |
+| Live Workspace              | Monitoring và controls một phần                           |
+| Human Takeover              | Một số primitives thật, UX tổng quát chưa đạt             |
+| Remote/Cloud                | Định hướng                                                |
+| Security/Governance         | Có nhiều gates, còn các giới hạn auth/retention           |
+| DeerFlow                    | Đang nghiên cứu độc lập                                   |
+
+## 76. Điểm mạnh hiện tại
+
+Miro không bắt đầu từ con số không.
+
+Dự án đã tích lũy một lượng đáng kể các tài sản kỹ thuật:
+
+- Browser Runtime.
+- Gateway.
+- REA-MẮT.
+- REA-Video.
+- Task Engine.
+- Media Studio.
+- Platform Adapters.
+- Publishing.
+- Scheduler.
+- Desktop primitives.
+- Library.
+- Provider abstractions.
+- Security gates.
+- Persistence.
+- Evidence.
+- Frontend.
+- Conversation Foundation ở nhánh riêng.
+- Các nghiên cứu repository.
+- Các phương án kiến trúc và trải nghiệm.
+- Các bộ kiểm thử và báo cáo nghiệm thu.
+
+Điểm quan trọng là nhiều tài sản có thể tiếp tục được khai thác, kết hợp hoặc hoàn thiện mà không cần xây lại từ đầu.
+
+## 77. Khoảng trống quan trọng nhất
+
+Miro hiện chưa có một AI Agent tổng quát có thể chủ động khai thác toàn bộ kho capability đã sở hữu.
+
+Các khoảng trống tập trung ở:
+
+- Conversation integration.
+- Capability discovery.
+- Tool exposure.
+- Production orchestration.
+- Intent understanding.
+- Method selection.
+- Research depth.
+- Completion evaluation.
+- Multi-agent coordination.
+- Multimodal semantic understanding.
+- Knowledge retrieval.
+- Experience reuse.
+- Workflow execution.
+- FE–BE functional integration.
+- Runtime reliability.
+- Remote authentication.
+
+Những khoảng trống này không mặc định phải được giải quyết bằng cách xây thêm một module riêng cho từng mục.
+
+Cần đánh giá khả năng tái sử dụng các thành phần hiện có và những công nghệ đang nghiên cứu như DeerFlow.
+
+## 78. Đích đến của Miro
+
+Miro hướng tới một môi trường AI nơi người dùng có thể:
+
+- Giao tiếp với AI.
+- Giao nhiệm vụ.
+- Quan sát AI làm việc.
+- Sử dụng công cụ thủ công.
+- Điều khiển browser và desktop.
+- Nghiên cứu Internet.
+- Hiểu video, hình ảnh và âm thanh.
+- Sản xuất nội dung.
+- Sử dụng workflow.
+- Lập lịch công việc.
+- Quản lý tài nguyên.
+- Xuất bản nội dung.
+- Kiểm chứng kết quả.
+- Can thiệp và cấp quyền.
+- Truy xuất kiến thức cũ.
+- Tái sử dụng kỹ năng.
+- Điều khiển từ xa.
+- Mở rộng năng lực thông qua nghiên cứu, tích hợp và kinh nghiệm.
+
+Miro không chỉ nhằm tạo ra một AI có nhiều công cụ.
+
+Mục tiêu là tạo ra một hệ thống mà các công cụ có thể phối hợp với nhau, AI biết khi nào cần sử dụng chúng, người dùng kiểm soát được quá trình thực thi và những gì đã học được có thể tiếp tục tạo ra giá trị.
+
+**Miro — An independent, local-first, capability-accumulating AI Operating Workspace.**
+
+---
+
+## Ghi chú về phạm vi tài liệu
+
+Tài liệu này là bản tổng hợp cấp dự án dựa trên các báo cáo, tài liệu lịch sử và kết quả reconciliation đã được cung cấp đến ngày 30/11/2026.
+
+Nó không thay thế danh mục 166 capability chi tiết, source code, Git snapshot hoặc kết quả nghiệm thu độc lập.
+
+Những nội dung đang nghiên cứu, thiết kế, nằm ở nhánh riêng hoặc chưa được tích hợp không được coi là tính năng production-ready.
+
+Tài liệu tiếp tục được cập nhật khi Backend, Frontend, DeerFlow Research và những đợt verification mới hoàn thành.
+
+Bản lần này đã bao gồm cả những phần mà các bản tổng hợp trước dễ bỏ quên: **78 mục, 14 phần**, từ lịch sử Slice, ba phương thức vận hành, toàn bộ hệ sinh thái công cụ, hai Workflow, khả năng tích lũy năng lực, nghiên cứu repository, DeerFlow, đến phương pháp phát triển và quản lý tri thức.
+
+Để dễ hình dung, đây là kiến trúc mục tiêu cô đọng của toàn bộ Miro:
+
+# **miro.**
+
+**AI Operating Workspace**
+
+Independent · Local-first · Capability-accumulating
+
+Manual Control
+
+AI Control
+
+Autonomous
+
+### **Intelligence & Orchestration**
+
+Conversation
+
+Agent Runtime
+
+Planning
+
+Context
+
+Tool Selection
+
+Model Routing
+
+Research Strategy
+
+Multi-Agent
+
+Evaluation
+
+DeerFlow và các Agent Harness là ứng viên nghiên cứu cho lớp này.
+
+### **Execution & Capabilities**
+
+REA-MẮT
+
+Browser
+
+Desktop
+
+Research
+
+REA-Video
+
+Media
+
+Studio
+
+Publishing
+
+Integrations
+
+**Automation Workflow**
+
+Triggers · Tasks · Scheduler · Recovery
+
+**Creative Workflow**
+
+Canvas · Generation · 3D Director · Assets
+
+### **Knowledge & Capability Evolution**
+
+Library
+
+Projects
+
+Artifacts
+
+Evidence
+
+Knowledge
+
+Memory
+
+Experience
+
+Skills
+
+Feedback
+
+Execute → Verify → Learn → Validate → Reuse
+
+### **Core Infrastructure & Governance**
+
+Runtime
+
+Task Engine
+
+Persistence
+
+Permission
+
+Ownership
+
+Security
+
+Verification
+
+Recovery
+
+Diagnostics
+
+**Local-first · Remote-connected**
+
+Máy tính · Điện thoại · Remote Workspace
+
+Kiến trúc tổng thể mục tiêu, không phải tất cả các khối đã được triển khai.
+
+Có ba điểm tôi muốn bạn lưu ý khi sử dụng bản Master này:
+
+- Tôi đã phục hồi được những ý chính về DeerFlow từ phiên trò chuyện bên kia, nhưng chưa có kết quả rà soát source cuối cùng của Agent đó.
+- Tôi đã có báo cáo xác nhận 166 Capability IDs, nhưng chưa nhận đầy đủ bản `capabilities.json` mới nhất và 15 tài liệu sau reconciliation, nên không tự bịa thêm danh sách 33 ID mới.
+- Tôi giữ nguyên những nghiên cứu và định hướng cũ, đồng thời cập nhật trạng thái theo các báo cáo mới hơn. Các tài liệu cũ về Slice và roadmap không bị loại bỏ chỉ vì hiện trạng dự án đã thay đổi.&#x20;

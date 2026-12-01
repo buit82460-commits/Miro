@@ -1,7 +1,12 @@
 // BFF → BE passthrough cho nhóm Tasks/Runtime/Schedule.
 // BE sở hữu state (http://127.0.0.1:8770); BFF chỉ forward status + body,
 // không bịa state. BE down → 503 fail-closed, UI tự hiển thị message + action.
-const BE_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8770").replace(/\/+$/, "");
+// C9: base-url server-side duy nhất; override NEXT_PUBLIC_API_BASE (fallback MIRO_BE_BASE).
+const BE_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE ??
+  process.env.MIRO_BE_BASE ??
+  "http://127.0.0.1:8770"
+).replace(/\/+$/, "");
 
 export function beBase() {
   return BE_BASE;

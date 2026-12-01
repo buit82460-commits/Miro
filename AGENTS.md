@@ -63,6 +63,39 @@
 
 ## Bootstrap đầu phiên và đọc theo nhu cầu
 
+0. **Quy tắc đọc bắt buộc mở rộng (khóa cứng): nếu `AGENTS.md` này nhắc tới
+   hay link tới bất kỳ thư mục/file nào (`docs/...`, `apps/...`, `miro/...`,
+   `contracts/...`, `workers/...`, `services/...`, `C:\dubtool`, `D:\JARVIS-Assistant`...),
+   agent BẮT BUỘC đọc hết toàn bộ nội dung liên quan trong cùng task,
+   không hỏi lại user có đọc hay không.** Chỉ được dừng khi đã đọc đủ các mục
+   bootstrap ở §1–§3a bên dưới theo đúng phạm vi task (đăng bài → thêm
+   PLATFORM_RUNBOOK; UI → thêm DESIGN_SYSTEM; schedule/history → thêm §History
+   và Schedule bên dưới). Không suy đoán nội dung file chưa đọc.
+
+0a. **History và Schedule là khái niệm bắt buộc trong dự án, luôn áp dụng
+   cùng luật đọc ở §0:**
+   - **History (lịch sử asset↔render↔post):** nguồn thật là
+     `history_for` trong `apps/backend/src/miro/threads/flow.py`
+     (trace qua `LibraryService.trace_*` + journal `attempts/threads-*.json`
+     + `PublicationStore.list_by_publication`), expose qua
+     `GET /threads/history` (`apps/backend/src/miro/routers/threads.py`)
+     và `platforms/store.py::history()`; FE đọc qua tab `Lịch sử` trong
+     `apps/web/src/features/tactile-publishing/TactilePublishingPage.tsx`,
+     `lib/threads/flow.ts`, `query-keys.platformsHistory`.
+     Luật: chỉ `verified` có url readback mới là posted, không suy đoán.
+   - **Schedule (kế hoạch ngày/posting schedule):** nguồn thật là
+     `apps/backend/src/miro/scheduling/schedule.py` (port nguyên
+     `C:\dubtool\core\posting_schedule.py`: `build_day_plan`, `due_slots`,
+     `record_submit_unknown`, `should_auto_pause`, carryover giữ `task_id`,
+     UNKNOWN giữ slot + tính cap, `reconcile_queue` append-only, paused outrank),
+     route trong `apps/backend/src/miro/routers/schedule.py`
+     (`/schedule/ensure|day-plan|day-plan/status`), persist tại
+     `var/threads-day-plan.json`; tham khảo thêm
+     `docs/research/miro-capability-inventory/agents/06-tasks-jobs-scheduling.md`
+     và `domain/types.ts::ScheduleRunHistory`.
+     Luật: `paused` chặn trước mọi Phase A, chỉ slot `pending` đến hạn vào post,
+     UNKNOWN không chạy lại trong cùng plan.
+
 1. Xác nhận đang ở `C:\Miro`. **BẮT BUỘC đọc `docs/README.md` TRƯỚC TIÊN
    (bản đồ tài liệu, không được bỏ qua)**, sau đó đọc `docs/verify/verify-threads-loop.md` và
    `docs/verify/verify-foundation.md` để biết việc nào ĐẠT/CHƯA (mục mới nhất
@@ -78,6 +111,10 @@
    flow chuẩn + checklist trinh sát REA), mở tiếp báo cáo verify mới nhất trong
    `docs/verify/verify-threads-loop.md` cho đúng platform/account để biết hôm nay lấy gì,
    đăng lúc nào, suất nào bị hoãn — trước khi đọc bất kỳ module nào khác.
+3b. Khi vào task UI / Frontend: **BẮT BUỘC đọc `docs/foundation/DESIGN_SYSTEM.md`
+   (hoặc `DESIGN_SYSTEM.md` ở root) TRƯỚC TIÊN.** Mọi màn hình, component, token màu,
+   typography và trạng thái tương tác đều phải tuân thủ nghiêm ngặt chuẩn Miro Tactile
+   Design System; cấm tự phát minh style riêng hoặc dùng component thô.
 4. Theo task, chọn module từ source, tìm symbol bằng grep và đọc source/test
    liên quan. Tài liệu là chỉ dẫn; code và bằng chứng hiện tại quyết định kết luận.
 5. `docs/ba-ben/` là ngoài luồng: đọc/ghi tự do, KHÔNG bao giờ
@@ -141,6 +178,38 @@
   nhãn `rea-eye`). VLM/remake/generation trả phí cấm auto-run — cần approval
   đúng task (`require_generation_approval`).**
 - Test backend: `python -m pytest tests -q` trong `C:\Miro\apps\backend`.
+- **LUẬT CỨNG UI & DESIGN SYSTEM (khóa cứng, áp dụng mọi agent làm giao diện Frontend / Web / UI):
+  Mọi giao diện web trong `apps/web/` BẮT BUỘC tuân thủ chuẩn Miro Tactile Design System
+  đã quy ước tại `docs/foundation/DESIGN_SYSTEM.md` (và `DESIGN_SYSTEM.md`). Không có ngoại lệ:**
+  1. **Nguồn sự thật duy nhất về UI:**
+     - Đặc tả tài liệu: `docs/foundation/DESIGN_SYSTEM.md`.
+     - Bộ token & style: `apps/web/src/features/design-system/tokens/design-tokens.ts` và `tactile-ds.css`.
+     - Bộ linh kiện tái sử dụng: `apps/web/src/features/design-system/components/TactileCommonComponents.tsx`,
+       `MiroDomainComponents.tsx`, và hệ icon/minh họa vector `MiroIllustrations.tsx`.
+     - Phòng Lab & màn tham chiếu trực quan: route `/design-system` và `/design-system/lab`.
+  2. **12 DNA thị giác Tactile Intelligent Workspace (hợp nhất AIO English + DHTN V3):**
+     - Bầu không khí ấm áp, xúc giác (`bg-[#fdfbf7]`), bo góc mềm thân thiện (`rounded-2xl` / `rounded-3xl`),
+       shadow đa tầng đổ bóng mềm (`0 8px 30px rgba(0,0,0,0.04)`), viền tinh tế phân tách rõ ràng.
+     - 6 Module Ramp đặc trưng: Studio (Violet), Pipeline (Blue), Analytics (Amber), Channels (Emerald),
+       Agent Team (Rose), Settings (Slate). Mỗi module có 8 vai trò màu xác định.
+     - Header Banner nhận diện: dải màu pastel ấm với illustration/badge 3D nổi và họa tiết sao lấp lánh.
+     - Danh sách nhiệm vụ dạng hàng kép (2-row): hàng 1 hiển thị thẻ phân loại + trích yếu đậm,
+       hàng 2 hiển thị thời gian + metadata + nút hành động.
+     - Bộ lọc tìm kiếm inline có chấm tín hiệu `data-has-value` và nút Xóa nhanh (clearable).
+     - Modal kỷ luật: duy nhất 1 thanh cuộn (`max-h-[85vh]`), tiêu đề và nút hành động ghim cố định.
+  3. **CẤM TUYỆT ĐỐI KHI LÀM UI:**
+     - **CẤM** style SaaS admin xám xịt/nhàm chán hoặc giao diện Dark AI HUD viễn tưởng lạc lõng.
+     - **CẤM** hardcode mã màu Hex (`#...`) hay RGB thô trong component; bắt buộc dùng CSS token
+       `--tactile-*` hoặc `hsl(var(--v3-*))`.
+     - **CẤM** viết thẻ HTML thô (`<button>`, `<input>`, `<select>`, `<dialog>`, `<table>`) cho các luồng
+       chính; bắt buộc dùng component chuẩn (`TactileButton`, `TactileInput`, `TactileModal`, `TactileSemanticBadge`, v.v.).
+     - **CẤM "làm đẹp giả tạo" (beauty-masking) che đậy trạng thái hệ thống:** Agent/Worker trạng thái
+       `UNKNOWN`, `BLOCKED`, `PARTIAL`, `DRIFT` cấm tô xanh lá thành công; phải hiển thị chính xác
+       bằng semantic badge / warning / error token kèm link Evidence tươi.
+     - **CẤM** làm vỡ layout responsive hoặc thiếu trạng thái Loading (`Loader2 size-4/size-6/size-8`),
+       Empty State (kèm hình minh họa), Error State, và Focus ring dễ tiếp cận.
+  4. **Kiểm thử giao diện:** Mọi thay đổi UI phải vượt qua `npm run typecheck` trong `apps/web/`
+     với mã thoát 0 trước khi coi là hoàn thành.
 
 ## Kết thúc task có thay đổi đáng kể
 

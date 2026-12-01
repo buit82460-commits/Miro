@@ -1,9 +1,13 @@
 "use client";
-import { YoucareShell, EmptyState } from "@/components/youcare/YoucareShell";
+
+import React from 'react';
+import { AppShell } from '@/components/miro-layout/AppShell';
+import { WorkflowsPage } from '@/features/workflows/WorkflowsPage';
+
 export default function WorkflowsPageRoute() {
   return (
-    <YoucareShell title="Quy trình" subtitle="Danh sách workflow — BE chưa có endpoint riêng, hiển thị trung thực.">
-      <EmptyState text="BE chưa có API workflows riêng. Trang này giữ trống trung thực — không tạo workflow mẫu." />
-    </YoucareShell>
+    <AppShell>
+      <WorkflowsPage />
+    </AppShell>
   );
 }

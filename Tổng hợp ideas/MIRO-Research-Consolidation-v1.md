@@ -1,4 +1,4 @@
-# MIRO — Research Consolidation v1
+o# MIRO — Research Consolidation v1
 
 **Ngày:** 26/11/2026  
 **Trạng thái:** Tổng hợp nghiên cứu / ứng viên kỹ thuật — chưa phê duyệt tích hợp  

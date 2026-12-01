@@ -21,14 +21,13 @@ import { useMiroStore } from '../../stores/useMiroStore';
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
 import {
   TactileButton,
-  TactileMetaChip,
-  TactileSemanticBadge,
 } from '@/features/design-system/components/TactileCommonComponents';
 import { resolveBreadcrumbFromPath } from './navigation-config';
 
 export function GlobalHeader() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [statusOpen, setStatusOpen] = React.useState(false);
 
   const setTaskMonitorOpen = useMiroStore((s) => s.setTaskMonitorOpen);
   const setApprovalCenterOpen = useMiroStore((s) => s.setApprovalCenterOpen);
@@ -40,7 +39,6 @@ export function GlobalHeader() {
     projects,
     activeProjectId,
     setActiveProjectId,
-    activeProject,
     sidebarMode,
     setSidebarMode,
     cycleSidebarMode,
@@ -53,6 +51,7 @@ export function GlobalHeader() {
     tasks,
     approvals,
     publications,
+    browserProfiles,
   } = useMiroScenario();
   const notifications = useMiroStore((s) => s.notifications);
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -63,7 +62,10 @@ export function GlobalHeader() {
   const pendingApprovalCount = approvals.filter((a) => a.status === 'pending').length;
   const unknownCount = publications.filter((p) => p.status === 'UNKNOWN').length;
 
-  const { groupLabel, parentItem, activeChild } = resolveBreadcrumbFromPath(location.pathname);
+  const { parentItem, activeChild } = resolveBreadcrumbFromPath(location.pathname);
+  const primaryProfile = browserProfiles[0];
+  const activeTab = primaryProfile?.tabs.find((t) => t.id === primaryProfile.activeTabId);
+  const statusDetailOpen = statusOpen;
 
   return (
     <header className="flex items-center justify-between gap-3 h-[56px] px-4 bg-[#F2EDE1] border-b-[1.5px] border-[#CFC4B0] shrink-0 select-none">
@@ -96,12 +98,8 @@ export function GlobalHeader() {
           {sidebarMode === 'hidden' && <span>Hiện Sidebar</span>}
         </button>
 
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C7465] hidden xl:inline">
-            {groupLabel}
-          </span>
-          <ChevronRight className="size-3.5 text-[#9E9585] hidden xl:inline shrink-0" />
+        {/* Breadcrumb — single line, no persistent group technical label */}
+        <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-[13px] min-w-0 max-w-[420px]">
           <button
             type="button"
             onClick={() => navigate(parentItem.to)}
@@ -112,7 +110,7 @@ export function GlobalHeader() {
           {activeChild && (
             <>
               <ChevronRight className="size-3.5 text-[#9E9585] shrink-0" />
-              <span className="font-bold text-[#6E582C] truncate max-w-[190px]">
+              <span className="font-bold text-[#6E582C] truncate">
                 {activeChild.label}
               </span>
             </>
@@ -145,18 +143,56 @@ export function GlobalHeader() {
         </div>
       </div>
 
-      {/* Right: Runtime & REA-MẮT Badge + Live Workspace + Approvals + Tasks + Remote Companion + Focus Mode + AI Assistant */}
+      {/* Right: Runtime status (popover detail) + Live + Approvals + Tasks + Remote + Focus + AI */}
       <div className="flex items-center gap-1.5 shrink-0">
-        {/* Runtime & REA-MẮT Status Pill */}
-        <button
-          type="button"
-          onClick={() => navigate('/browser')}
-          title="Browser Gateway & REA-MẮT Eye Collector Online trên Profile 20"
-          className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF7F1] border border-[#8EC9A3] text-[#185C37] text-[11.5px] font-extrabold cursor-pointer hover:bg-[#CBE3D3]"
-        >
-          <Eye className="size-3.5" />
-          <span>REA-MẮT · Profile 20</span>
-        </button>
+        {/* Runtime status — technical metadata (IP/lease/gateway) lives in popover only */}
+        <div className="relative hidden 2xl:block">
+          <button
+            type="button"
+            onClick={() => setStatusOpen((v) => !v)}
+            aria-expanded={statusDetailOpen}
+            title="Trạng thái REA-MẮT · bấm để xem chi tiết Profile / Gateway / Tab"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF7F1] border border-[#8EC9A3] text-[#185C37] text-[11.5px] font-extrabold cursor-pointer hover:bg-[#CBE3D3]"
+          >
+            <Eye className="size-3.5" />
+            <span>REA-MẮT · Kết nối</span>
+          </button>
+          {statusDetailOpen && (
+            <div className="absolute right-0 top-full mt-2 z-50 w-72 rounded-[16px] bg-[#FEFDFA] border-[1.5px] border-[#CFC4B0] shadow-[0_3px_0_#C2B295,0_12px_24px_rgba(29,28,39,0.16)] p-3 space-y-2 text-left">
+              <div className="text-[12px] font-extrabold text-[#1D1C27]">
+                {primaryProfile?.name ?? 'REA-MẮT Gateway'}
+              </div>
+              <dl className="space-y-1 text-[11.5px] text-[#4E4A40]">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="font-bold text-[#7C7465]">Gateway</dt>
+                  <dd className="font-mono font-bold">127.0.0.1:{primaryProfile?.bridgePort ?? 18767}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="font-bold text-[#7C7465]">Tab lease</dt>
+                  <dd className="font-mono font-bold">{activeTab?.id ?? 'tab-13029'}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="font-bold text-[#7C7465]">Actor</dt>
+                  <dd className="font-bold truncate">{activeTab?.actorAccount ?? '@haodaojrk5'}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="font-bold text-[#7C7465]">Eye-scan</dt>
+                  <dd className="font-bold text-right">{activeTab?.lastEyeScan ?? 'Fresh'}</dd>
+                </div>
+              </dl>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusOpen(false);
+                  navigate('/browser');
+                }}
+                className="w-full px-2.5 py-1.5 rounded-[10px] bg-[#EFE6D1] border border-[#C9BBA0] text-[12px] font-extrabold text-[#1D1C27] hover:bg-[#E7DEC9] cursor-pointer"
+              >
+                Mở Browser Workspace
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Quick Live Workspace Button */}
         <TactileButton

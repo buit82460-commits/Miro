@@ -1,12 +1,19 @@
 "use client";
-import { useParams } from "next/navigation";
-import { YoucareShell, EmptyState } from "@/components/youcare/YoucareShell";
-export default function WorkflowDetailPage() {
-  const p = useParams<{ workflowId: string }>();
-  const id = Array.isArray(p?.workflowId) ? p.workflowId[0] : p?.workflowId;
+
+import React from 'react';
+import { useParams } from 'next/navigation';
+import { AppShell } from '@/components/miro-layout/AppShell';
+import { WorkflowsPage } from '@/features/workflows/WorkflowsPage';
+
+export default function WorkflowDetailPageRoute() {
+  const params = useParams<{ workflowId: string }>();
+  const workflowId = Array.isArray(params?.workflowId)
+    ? params.workflowId[0]
+    : params?.workflowId;
+
   return (
-    <YoucareShell title={`Quy trình ${id ?? "—"}`} subtitle="Chi tiết workflow.">
-      <EmptyState text="BE chưa có API workflow-detail — trang giữ trống trung thực." />
-    </YoucareShell>
+    <AppShell>
+      <WorkflowsPage initialWorkflowId={workflowId} />
+    </AppShell>
   );
 }
