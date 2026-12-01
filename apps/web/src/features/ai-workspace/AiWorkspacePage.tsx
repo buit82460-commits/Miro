@@ -26,6 +26,7 @@ import {
 import { AppShell } from '@/components/miro-layout/AppShell';
 import {
   useMiroScenario,
+  isScenarioDemoEnabled,
   type ConversationTimelineItem,
   type ExecutionStrategyId,
 } from '@/lib/scenario/kans377-scenario';
@@ -786,7 +787,9 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
             {/* Conversation Timeline Stream */}
             <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
-              {/* Demo Mode banner: timeline KANS-377 là kịch bản mẫu, chưa phải execution thật */}
+              {/* Demo Mode banner — chỉ hiện khi demo bật tường minh.
+                  Demo tắt (mặc định): timeline trống trung thực, không gắn nhãn demo sai. */}
+              {isScenarioDemoEnabled() && (
               <div
                 role="note"
                 className="px-3 py-2 rounded-xl bg-[var(--sem-warning-bg)] border border-[var(--sem-warning-border)] text-[12px] text-[var(--sem-warning-fg)]"
@@ -795,6 +798,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                 Conversation API nên timeline chưa phản ánh execution thật. Runtime thật (BE
                 online/offline, platforms, tasks) hiển thị ở banner phía trên.
               </div>
+              )}
               {/* Epistemic & No Private Chain-of-Thought Notice */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--ds-paper-inset)] border border-[var(--ds-border-standard)] text-[11.5px] text-[var(--ds-ink-secondary)]">
                 <div className="flex items-center gap-2">

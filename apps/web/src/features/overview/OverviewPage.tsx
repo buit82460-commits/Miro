@@ -812,6 +812,14 @@ export function OverviewPage() {
               <TactileMetaChip label="Ngữ cảnh" value={activeProject.code} highlight />
             </div>
 
+            {/* Batch 00.1 — Data Honesty: BE/scenario trống (activeProject.id rỗng)
+                → empty state trung thực, không render card dự án/research/studio mẫu. */}
+            {!activeProject.id ? (
+              <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-dashed border-[var(--ds-border-standard)] p-5 text-center space-y-1.5">
+                <h3 className="text-[15px] font-extrabold text-[var(--ds-ink-primary)]">Chưa có dự án</h3>
+                <p className="text-[12.5px] text-[var(--ds-ink-secondary)]">Backend chưa có dự án nào. Bật Demo Mode (?demo=1) để xem dữ liệu mẫu KANS 377.</p>
+              </div>
+            ) : (
             <div className="space-y-2.5">
               {/* 1. Active Project Card */}
               <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -902,6 +910,7 @@ export function OverviewPage() {
               </div>
               ) : null}
             </div>
+            )}
           </section>
 
           {/* Right 5 cols: Recent Results & REA-MẮT Evidence */}
@@ -921,6 +930,14 @@ export function OverviewPage() {
               <TactileMetaChip label="SHA-256" value="Verified" highlight />
             </div>
 
+            {/* Batch 00.1 — Data Honesty: artifact rỗng (sentinel id '') → empty state,
+                không render card artifact mẫu. */}
+            {!renderArtifact.id ? (
+              <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-dashed border-[var(--ds-border-standard)] p-5 text-center space-y-1.5">
+                <h3 className="text-[15px] font-extrabold text-[var(--ds-ink-primary)]">Chưa có kết quả</h3>
+                <p className="text-[12.5px] text-[var(--ds-ink-secondary)]">Backend chưa có artifact render nào. Bật Demo Mode (?demo=1) để xem dữ liệu mẫu.</p>
+              </div>
+            ) : (
             <div className="space-y-2.5">
               {/* Render Artifact Card */}
               <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-3.5 space-y-2.5">
@@ -992,6 +1009,7 @@ export function OverviewPage() {
                 </div>
               </div>
             </div>
+            )}
           </section>
         </div>
 

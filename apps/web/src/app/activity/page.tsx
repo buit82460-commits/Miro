@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Activity, Eye, Filter, ShieldAlert, Terminal } from "lucide-react";
 import { AppShell } from "@/components/miro-layout/AppShell";
 import { useBeTasks } from "@/hooks/data/useRuntime";
-import { useMiroScenario } from "@/lib/scenario/kans377-scenario";
+import { useMiroScenario, isScenarioDemoEnabled } from "@/lib/scenario/kans377-scenario";
 import {
   FourDimStateBar,
   MaturityBadge,
@@ -102,6 +102,9 @@ export default function ActivityPageRoute() {
   );
 
   const filteredEvents = useMemo(() => {
+    // Batch 00.1 — Data Honesty: KANS audit fixture chỉ khi demo bật tường minh.
+    // Mặc định TẮT → timeline rỗng trung thực (BE thật ở panel dưới, không trộn fixture).
+    if (!isScenarioDemoEnabled()) return [];
     return KANS_AUDIT_EVENTS.filter((ev) => {
       if (streamFilter !== "all" && ev.stream !== streamFilter) return false;
       if (search.trim()) {
@@ -128,7 +131,7 @@ export default function ActivityPageRoute() {
             pills={[
               { id: "be", label: q.isError ? "BE :8770 Standby" : `BE Tasks: ${beList.length}` },
               { id: "scen", label: `${tasks.length} Scenario Tasks` },
-              { id: "audit", label: `${KANS_AUDIT_EVENTS.length} Audit Events` },
+              { id: "audit", label: isScenarioDemoEnabled() ? `${KANS_AUDIT_EVENTS.length} Audit Events` : "Audit: BE feed" },
             ]}
             action={<MaturityBadge level="Integrated" track="Track A" />}
           />
