@@ -15,17 +15,17 @@ Context cũ Phase 01B / WP-B→F / candidate `39adfde` / `86cdbbe` / `5b8f73f` b
 
 | Batch | Phạm vi | Trạng thái 2026-12-01 |
 |---|---|---|
-| Batch 00 | Repository Convergence & Project Foundation | **ACCEPTED_WITH_LIMITATIONS** tại `7278e76` (645P/3S/0F) · successor `70ed50b` (FE Data Honesty) **CHƯA nghiệm thu browser đầy đủ, chưa hội tụ canonical, chưa push** |
-| Batch 01 | AI Workspace & Agent Core | **CHƯA bắt đầu** (next) |
-| Batch 02 | Browser & Desktop | MỞ (`verify_via_browser` prod caller dồn về đây) |
-| Batch 03 | Research & Library | MỞ |
-| Batch 04 | Media Intelligence & Creative Studio | MỞ |
-| Batch 05 | Video Editor | MỞ |
-| Batch 06 | Publishing & Product Scheduler | MỞ (`should_auto_pause` dồn về đây) |
-| Batch 07 | Automation & Creative Workflow | MỞ |
-| Batch 08 | Knowledge & Skills | MỞ |
+| Batch 00 | Repository Convergence & Project Foundation | **ACCEPTED_WITH_LIMITATIONS** tại `7278e76` (645P/3S/0F) · successor `70ed50b` (FE Data Honesty, chờ FE browser verification) + `fa695e7` (continuity sync; remote `origin/batch00/fe-data-honesty` đã khớp `fa695e7` qua `ls-remote` 2026-12-01; `origin/batch00/convergence` vẫn `7278e76` — hội tụ do Integration Owner thực hiện sau khi FE đạt yêu cầu) · HEAD hiện `374b16a` (FE Batch00.1 gate audit-timeline/project-cards khi demo tắt, thuộc FE Lead) |
+| Batch 01 | AI Workspace & Agent Core | **READY** (chờ giao BE/FE riêng; task record tạo khi bắt đầu, không claim trước) |
+| Batch 02 | Browser & Desktop | **PROPOSED** (`verify_via_browser` prod caller dồn về đây) |
+| Batch 03 | Research & Library | **PROPOSED** |
+| Batch 04 | Media Intelligence & Creative Studio | **PROPOSED** |
+| Batch 05 | Video Editor | **PROPOSED** |
+| Batch 06 | Publishing & Product Scheduler | **PROPOSED** (`should_auto_pause` dồn về đây) |
+| Batch 07 | Automation & Creative Workflow | **PROPOSED** |
+| Batch 08 | Knowledge & Skills | **PROPOSED** |
 
-Limitations kế thừa từ Batch00 (xem History checkpoint): runtime-sync pending, worker policy → Batch01, Projects approve check, mock/capability gaps → Batch01–08.
+Kế hoạch Batch01–08 giữ trong Project State (file này); task record (`coord/tasks/`) chỉ tạo khi Batch tương ứng bắt đầu với claim + ownership thật — không claim ownership hàng loạt. Limitations kế thừa từ Batch00 (History checkpoint): runtime-sync pending, worker policy → Batch01, Projects approve check, mock/capability gaps → Batch01–08.
 Module Schedule hiện có (`POST /schedule/ensure`, day-plan publishing) là **product scheduler** (Batch06), KHÔNG phải tracker kế hoạch Batch01–08 — kế hoạch Batch do History task records + file này quản lý cho tới khi có tracker riêng.
 
 ## 1. Roadmap position (Phase 01B — context cũ, giữ làm lịch sử)
