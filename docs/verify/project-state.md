@@ -5,17 +5,17 @@
 > Phân biệt **Engineering-reported** vs **Independent-Accepted** — không tự ACCEPTED.
 > Bốn nguồn sự thật: Git = source hiện tại · History = việc đã làm · Schedule = việc cần làm · Project State (file này) = trạng thái tổng thể + hướng hiện hành. Không nguồn nào thay thế nguồn khác — History/Schedule nói gì vẫn phải đối chiếu Git + runtime trước khi kết luận.
 
-Cập nhật: 2026-12-01 (continuity sync — checkout `70ed50b` branch `batch00/fe-data-honesty`; Batch00 ACCEPTED tại `7278e76`, correction `70ed50b` CHƯA nghiệm thu; Batch01 CHƯA bắt đầu).
-Checkout hiện tại (`git rev-parse HEAD` 2026-12-01): **`70ed50b`** branch `batch00/fe-data-honesty`, tracked tree sạch (chỉ untracked: `.playwright-mcp/` logs, `repos/*` nested externals, `var-backup-*`).
-Accepted baseline: **`7278e76`** (Batch00 convergence, `batch00/convergence`, 645P/3S/0F — xem History `batch00-closure-official` + checkpoint continuity 2026-12-01). **`70ed50b` là successor, KHÔNG phải accepted baseline.**
-Runtime kiểm chứng 2026-12-01: **BE 8770 LISTENING** (CWD `C:/Miro/apps/backend`, không suy ra revision từ CWD) · **FE không chạy** · **Bridge 18767 không chạy** — KHÔNG tuyên bố runtime fully operational.
+Cập nhật: 2026-12-01 (canonical hội tụ `9882826` — fast-forward `7278e76`→`374b16a` + cherry-pick `a5ee911`; Batch00/00.1 xong; Batch01 CHƯA bắt đầu).
+Checkout hiện tại (`git rev-parse HEAD` 2026-12-01): **`9882826`** branch `batch00/convergence`, tracked tree sạch (chỉ untracked: `.playwright-mcp/` logs, `var-backup-*`).
+Accepted baseline: **`9882826`** (`batch00/convergence`, remote khớp exact SHA; BE diff rỗng vs `7278e76` nên regression 645P/3S/0F vẫn bao phủ BE; FE Data Honesty + browser verification thuộc FE Lead — xem History `batch00-final-sync-9882826` ACCEPTED).
+Runtime kiểm chứng 2026-12-01: **BE 8770 launcher 200** (root `C:\Miro`, PID 14000) · **FE 3100 200/200** (từ `C:/Miro-batch00`, BFF 95 tasks, wiring `bridge_config`) · **Bridge 18767 launcher** (2 live tabs — Hotfix đang dùng) — runtime operational, FE chưa vào manifest launcher (C:\Miro dirty 9 files FE khác, launcher restart sau khi FE xong).
 Context cũ Phase 01B / WP-B→F / candidate `39adfde` / `86cdbbe` / `5b8f73f` bên dưới được GIỮ NGUYÊN làm lịch sử, không phải kế hoạch hiện hành. Kế hoạch hiện hành: **Batch00 → Batch01–08** (§1 mới dưới đây).
 
 ## 0. Kế hoạch hiện hành — Batch 00 → Batch 01–08 (sau Full Product Capability Reconciliation)
 
 | Batch | Phạm vi | Trạng thái 2026-12-01 |
 |---|---|---|
-| Batch 00 | Repository Convergence & Project Foundation | **ACCEPTED_WITH_LIMITATIONS** tại `7278e76` (645P/3S/0F) · successor `70ed50b` (FE Data Honesty, chờ FE browser verification) + `fa695e7` (continuity sync; remote `origin/batch00/fe-data-honesty` đã khớp `fa695e7` qua `ls-remote` 2026-12-01; `origin/batch00/convergence` vẫn `7278e76` — hội tụ do Integration Owner thực hiện sau khi FE đạt yêu cầu) · HEAD hiện `374b16a` (FE Batch00.1 gate audit-timeline/project-cards khi demo tắt, thuộc FE Lead) |
+| Batch 00 | Repository Convergence & Project Foundation | **CLOSED** tại `9882826` (`batch00/convergence`, remote khớp; BE diff rỗng vs `7278e76` nên 645P/3S/0F giữ nguyên; FE Data Honesty `70ed50b`+`374b16a` + continuity `fa695e7` + plan-sync `a5ee911` đã hội tụ fast-forward/cherry-pick — xem History `batch00-final-sync-9882826` ACCEPTED) |
 | Batch 01 | AI Workspace & Agent Core | **READY** (chờ giao BE/FE riêng; task record tạo khi bắt đầu, không claim trước) |
 | Batch 02 | Browser & Desktop | **PROPOSED** (`verify_via_browser` prod caller dồn về đây) |
 | Batch 03 | Research & Library | **PROPOSED** |
