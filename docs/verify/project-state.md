@@ -3,13 +3,32 @@
 > Owner: Integration Owner (BE Lead). Cập nhật xuyên suốt batch, không chỉ cuối batch.
 > FE/Reviewer cập nhật handoff thuộc ownership mình qua file riêng, không ghi đè.
 > Phân biệt **Engineering-reported** vs **Independent-Accepted** — không tự ACCEPTED.
+> Bốn nguồn sự thật: Git = source hiện tại · History = việc đã làm · Schedule = việc cần làm · Project State (file này) = trạng thái tổng thể + hướng hiện hành. Không nguồn nào thay thế nguồn khác — History/Schedule nói gì vẫn phải đối chiếu Git + runtime trước khi kết luận.
 
-Cập nhật: 2026-12-01 (FINAL INTEGRATION — candidate `39adfde`, chờ Reviewer + PO).
-Worktree chính: be-closeout `86cdbbe` CLEAN. Integration candidate: `C:/Miro-unified` **`39adfde`** = BE `86cdbbe` + FE `5b8f73f` (auto-merge clean, 0 conflicts).
-Integration cũ `C:/Miro-integrate` `ea5d563`: **FAIL per Reviewer — RETIRED, không dùng**.
-FE: successor `5b8f73f` / verify source `fd10250` (clean worktree `C:/Miro-fe-verify-fd10250`), Engineering Freeze. Remote `origin/ui/port-prototype-v2` vẫn `6d73cc9` (freeze commits chưa push — thuộc FE Owner).
+Cập nhật: 2026-12-01 (continuity sync — checkout `70ed50b` branch `batch00/fe-data-honesty`; Batch00 ACCEPTED tại `7278e76`, correction `70ed50b` CHƯA nghiệm thu; Batch01 CHƯA bắt đầu).
+Checkout hiện tại (`git rev-parse HEAD` 2026-12-01): **`70ed50b`** branch `batch00/fe-data-honesty`, tracked tree sạch (chỉ untracked: `.playwright-mcp/` logs, `repos/*` nested externals, `var-backup-*`).
+Accepted baseline: **`7278e76`** (Batch00 convergence, `batch00/convergence`, 645P/3S/0F — xem History `batch00-closure-official` + checkpoint continuity 2026-12-01). **`70ed50b` là successor, KHÔNG phải accepted baseline.**
+Runtime kiểm chứng 2026-12-01: **BE 8770 LISTENING** (CWD `C:/Miro/apps/backend`, không suy ra revision từ CWD) · **FE không chạy** · **Bridge 18767 không chạy** — KHÔNG tuyên bố runtime fully operational.
+Context cũ Phase 01B / WP-B→F / candidate `39adfde` / `86cdbbe` / `5b8f73f` bên dưới được GIỮ NGUYÊN làm lịch sử, không phải kế hoạch hiện hành. Kế hoạch hiện hành: **Batch00 → Batch01–08** (§1 mới dưới đây).
 
-## 1. Roadmap position (Phase 01B)
+## 0. Kế hoạch hiện hành — Batch 00 → Batch 01–08 (sau Full Product Capability Reconciliation)
+
+| Batch | Phạm vi | Trạng thái 2026-12-01 |
+|---|---|---|
+| Batch 00 | Repository Convergence & Project Foundation | **ACCEPTED_WITH_LIMITATIONS** tại `7278e76` (645P/3S/0F) · successor `70ed50b` (FE Data Honesty) **CHƯA nghiệm thu browser đầy đủ, chưa hội tụ canonical, chưa push** |
+| Batch 01 | AI Workspace & Agent Core | **CHƯA bắt đầu** (next) |
+| Batch 02 | Browser & Desktop | MỞ (`verify_via_browser` prod caller dồn về đây) |
+| Batch 03 | Research & Library | MỞ |
+| Batch 04 | Media Intelligence & Creative Studio | MỞ |
+| Batch 05 | Video Editor | MỞ |
+| Batch 06 | Publishing & Product Scheduler | MỞ (`should_auto_pause` dồn về đây) |
+| Batch 07 | Automation & Creative Workflow | MỞ |
+| Batch 08 | Knowledge & Skills | MỞ |
+
+Limitations kế thừa từ Batch00 (xem History checkpoint): runtime-sync pending, worker policy → Batch01, Projects approve check, mock/capability gaps → Batch01–08.
+Module Schedule hiện có (`POST /schedule/ensure`, day-plan publishing) là **product scheduler** (Batch06), KHÔNG phải tracker kế hoạch Batch01–08 — kế hoạch Batch do History task records + file này quản lý cho tới khi có tracker riêng.
+
+## 1. Roadmap position (Phase 01B — context cũ, giữ làm lịch sử)
 
 Mục tiêu gốc: **Cleaner · Stronger · More Capable** — 6 trục: Protect · Stabilize · Clean & Consolidate · Complete · Activate & Prepare · Verify & Handoff.
 

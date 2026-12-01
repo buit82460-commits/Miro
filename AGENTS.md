@@ -179,6 +179,7 @@
    `git worktree list` nếu sửa source. 5. Claim task qua `POST /history/claim`
    (O_EXCL — đã có người giữ → 409, đọc chứ không ghi đè). 6. Ghi checkpoint sau mỗi
    milestone/commit qua `POST /history/task/{id}/mutate` (`checkpoint` hoac `transfer_to` + `state`); ban giao ghi remaining + next action. Dinh huong + trang thai: `docs/capability/capability-map.md` + `docs/verify/project-state.md`; revision: `git rev-parse HEAD`.
+   7. Duy trì continuity trong cùng task: mọi commit/thay đổi quan trọng, handoff hoặc limitation mới đều phải kèm checkpoint History (`/mutate`) + cập nhật `docs/verify/project-state.md` (accepted baseline vs development HEAD, runtime kiểm chứng, next actions) — không để source tiến lên nhưng History/Project State đứng yên. Mọi báo cáo phân biệt accepted canonical baseline với development HEAD.
 
 ### Task Mode
 
