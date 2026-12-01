@@ -16,10 +16,11 @@ def _ensure_isolated_storage() -> None:
     var = base / "var"
     var.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MIRO_BE_DB_DIR", str(var))
+    os.environ.setdefault("MIRO_COORD_DIR", str(var / "coord"))
     os.environ.setdefault("MIRO_STUDIO_ROOT", str(var / "studio"))
     os.environ.setdefault("MIRO_THREADS_BASE", str(var / "threads" / "batch"))
     os.environ.setdefault("MIRO_THREADS_ATTEMPTS", str(var / "threads" / "social-attempts"))
-    for key in ("MIRO_BE_DB_DIR", "MIRO_STUDIO_ROOT", "MIRO_THREADS_BASE", "MIRO_THREADS_ATTEMPTS"):
+    for key in ("MIRO_BE_DB_DIR", "MIRO_COORD_DIR", "MIRO_STUDIO_ROOT", "MIRO_THREADS_BASE", "MIRO_THREADS_ATTEMPTS"):
         val = os.path.realpath(os.environ[key])
         prod = os.path.realpath(r"C:\Miro\var")
         if val == prod or val.startswith(prod + os.sep):
