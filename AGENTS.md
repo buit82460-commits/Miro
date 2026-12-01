@@ -1,4 +1,4 @@
-# Quy ước làm việc trong Miro
+﻿# Quy ước làm việc trong Miro
 
 ## Quyền thực thi theo task
 
@@ -178,7 +178,7 @@
 3. Đọc History Index tail + task record nếu có Task ID. 4. Kiểm tra Git baseline +
    `git worktree list` nếu sửa source. 5. Claim task qua `POST /history/claim`
    (O_EXCL — đã có người giữ → 409, đọc chứ không ghi đè). 6. Ghi checkpoint sau mỗi
-   milestone/commit; bàn giao ghi remaining + next action.
+   milestone/commit qua `POST /history/task/{id}/mutate` (`checkpoint` hoac `transfer_to` + `state`); ban giao ghi remaining + next action. Dinh huong + trang thai: `docs/capability/capability-map.md` + `docs/verify/project-state.md`; revision: `git rev-parse HEAD`.
 
 ### Task Mode
 
