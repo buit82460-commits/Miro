@@ -1,4 +1,4 @@
-﻿# Quy ước làm việc trong Miro
+# Quy ước làm việc trong Miro
 
 ## Quyền thực thi theo task
 
