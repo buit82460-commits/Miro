@@ -29,6 +29,7 @@ def client(tmp_path, monkeypatch):
     purge miro.main so _init_threads_state re-injects router stores,
     serve via `with` so lifespan closes only this test's own DBs."""
     monkeypatch.setenv("MIRO_BE_DB_DIR", str(tmp_path / "var"))
+    monkeypatch.setenv("MIRO_COORD_DIR", str(tmp_path / "coord"))
     monkeypatch.setenv("MIRO_STUDIO_ROOT", str(tmp_path / "studio"))
     for mod in [m for m in list(sys.modules)
                 if m == "miro.main" or m.startswith("miro.main.")]:
@@ -100,7 +101,12 @@ def test_f_rvw03_permission_denied_stays_409_with_readable_code(client):
 
 def test_c1_library_history_stay_404(client):
     assert client.get("/library").status_code == 404
-    assert client.get("/history").status_code == 404
+    # Batch00: Project Intelligence mount GET /history (day view, fail-open
+    # read-only). /library van 404. Unknown task id van TASK_NOT_FOUND.
+    r = client.get("/history")
+    assert r.status_code == 200
+    assert "coord_events" in r.json()
+    assert client.get("/history/task/does-not-exist").status_code == 404
 
 
 def test_c2_publish_response_carries_remote_id(client):
