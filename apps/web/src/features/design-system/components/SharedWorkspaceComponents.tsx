@@ -722,7 +722,7 @@ export function SharedResourcePickerModal() {
                     </TactileSemanticBadge>
                   </div>
                   <p className="text-[12px] font-mono text-[#7C7465] truncate">
-                    {asset.filename} · {asset.sizeLabel} {asset.duration ? `· ${asset.duration}` : ''} · {asset.sha256.slice(0, 22)}…
+                    {asset.filename} · {asset.sizeLabel} {asset.duration ? `· ${asset.duration}` : ''} · {(asset.sha256 ?? '').slice(0, 22)}…
                   </p>
                   <p className="text-[12.5px] text-[#4E4A40]">{asset.previewSummary}</p>
                 </div>
@@ -775,7 +775,7 @@ export function SharedArtifactViewerModal() {
       open={artifactViewerOpen}
       onClose={() => setArtifactViewerOpen(false)}
       title={`Chi tiết Artifact: ${selectedAsset.title}.`}
-      quotaBadge={selectedAsset.sha256.slice(0, 18)}
+      quotaBadge={(selectedAsset.sha256 ?? '').slice(0, 18)}
       size="lg"
       footer={
         <>
@@ -858,7 +858,7 @@ export function SharedEvidenceInspectorDrawer() {
     browserProfiles,
   } = useMiroScenario();
 
-  const profile20 = browserProfiles[0];
+  const profile20 = browserProfiles[0] ?? ({ id: '', name: 'Chưa có profile', bridgePort: 0, eyeRecords: [] } as unknown as (typeof browserProfiles)[number]);
 
   return (
     <TactileModal
@@ -887,7 +887,7 @@ export function SharedEvidenceInspectorDrawer() {
               <CheckCircle2 className="size-4" />
             </div>
             <ul className="space-y-1.5 text-[#164228] list-disc pl-4">
-              {selectedAnalysis.observedFacts.map((f, i) => (
+              {(selectedAnalysis.observedFacts ?? []).map((f, i) => (
                 <li key={i}>{f}</li>
               ))}
             </ul>
@@ -899,7 +899,7 @@ export function SharedEvidenceInspectorDrawer() {
               <Layers className="size-4" />
             </div>
             <ul className="space-y-1.5 text-[#1B3F60] list-disc pl-4">
-              {selectedAnalysis.derivedInsights.map((f, i) => (
+              {(selectedAnalysis.derivedInsights ?? []).map((f, i) => (
                 <li key={i}>{f}</li>
               ))}
             </ul>
@@ -911,7 +911,7 @@ export function SharedEvidenceInspectorDrawer() {
               <Lock className="size-4" />
             </div>
             <ul className="space-y-1.5 text-[#5A3606] list-disc pl-4">
-              {selectedAnalysis.residualUnknowns.map((f, i) => (
+              {(selectedAnalysis.residualUnknowns ?? []).map((f, i) => (
                 <li key={i}>{f}</li>
               ))}
             </ul>
@@ -927,7 +927,7 @@ export function SharedEvidenceInspectorDrawer() {
             <TactileMetaChip label="Bridge" value={`127.0.0.1:${profile20.bridgePort}`} highlight />
           </div>
           <div className="space-y-2">
-            {profile20.eyeRecords.map((rec) => (
+            {(profile20.eyeRecords ?? []).map((rec) => (
               <div
                 key={rec.id}
                 className="rounded-[12px] bg-[#FEFDFA] border border-[#CFC4B0] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]"

@@ -111,15 +111,18 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
     }
   }, [initialTaskId, tasks, setSelectedTaskId]);
 
+  // Batch 00.1 — Data Honesty: sentinel rỗng khi không có task thật.
+  // Detail panel hiển thị "Chưa có task" trung thực, nút điều hướng bị khóa.
   const currentTask: ScenarioTask =
     (initialTaskId ? tasks.find((t) => t.id === initialTaskId) : undefined) ??
-    selectedTask;
+    selectedTask ?? tasks[0] ?? ({ id: '', title: 'Chưa có task', status: 'completed', goal: '', targetResource: '', actorAccount: '', progressLabel: '', projectId: '', runs: [] } as unknown as ScenarioTask);
+  const hasTask = tasks.length > 0;
 
   // Reset run/attempt indices when switching task
   useEffect(() => {
     setSelectedRunIndex(0);
     setSelectedAttemptIndex(0);
-  }, [currentTask.id]);
+  }, [currentTask?.id]);
 
   // Summary Counters
   const counters = useMemo(() => {
@@ -190,7 +193,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
   const activeAttempt =
     activeRun?.attempts[selectedAttemptIndex] ?? activeRun?.attempts[0];
 
-  const getTaskTone = (status: ScenarioTask['status']): SemanticBadgeTone => {
+  const getTaskTone = (status: ScenarioTask['status'] | undefined): SemanticBadgeTone => {
     switch (status) {
       case 'completed':
         return 'success';
@@ -629,7 +632,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                     {currentTask.id}
                   </span>
                   <TactileSemanticBadge tone={getTaskTone(currentTask.status)}>
-                    {currentTask.status.toUpperCase()}
+                    {(currentTask.status ?? '').toUpperCase() || '—'}
                   </TactileSemanticBadge>
                 </div>
                 <h2 className="text-[19px] font-extrabold text-[#1D1C27]">

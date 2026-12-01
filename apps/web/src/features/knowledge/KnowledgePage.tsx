@@ -150,7 +150,7 @@ export function KnowledgePage({
     );
   }, [knowledgeItems, searchQuery]);
 
-  const activeItem: ScenarioSkillOrKnowledge = useMemo(
+  const activeItem: ScenarioSkillOrKnowledge | undefined = useMemo(
     () =>
       knowledgeItems.find((k) => k.id === selectedId) ??
       filteredItems[0] ??
@@ -158,7 +158,8 @@ export function KnowledgePage({
     [knowledgeItems, filteredItems, selectedId]
   );
 
-  const stalenessTone = (s: ScenarioSkillOrKnowledge['staleness']): SemanticBadgeTone => {
+  const stalenessTone = (s: ScenarioSkillOrKnowledge['staleness'] | undefined): SemanticBadgeTone => {
+    if (!s) return 'neutral';
     if (s.includes('Fresh')) return 'success';
     if (s.includes('Review')) return 'warning';
     return 'error';
@@ -358,6 +359,14 @@ export function KnowledgePage({
           </div>
 
           {/* Right 7 cols: Full 13 Governance Attributes Inspector */}
+          {/* Batch 00.1 — Data Honesty: trống → empty state, không bịa tri thức. */}
+          {!activeItem ? (
+            <div className="lg:col-span-7 ds-tactile-card p-8 text-center space-y-2">
+              <h2 className="text-[17px] font-extrabold text-[#1D1C27]">Chưa có tri thức</h2>
+              <p className="text-[13px] text-[#4E4A40]">Kho tri thức trống — bật Demo Mode (?demo=1) để xem dữ liệu mẫu, hoặc chờ Batch Knowledge ghép BE thật.</p>
+            </div>
+          ) : null}
+          {activeItem ? (
           <div className="lg:col-span-7 ds-tactile-card p-5 bg-[#FEFDFA] space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DED6C6] pb-3.5">
               <div>
@@ -367,7 +376,7 @@ export function KnowledgePage({
                     value={activeItem.kind}
                     highlight
                   />
-                  <TactileSemanticBadge tone={stalenessTone(activeItem.staleness)}>
+                  <TactileSemanticBadge tone={stalenessTone(activeItem?.staleness)}>
                     Staleness: {activeItem.staleness}
                   </TactileSemanticBadge>
                 </div>
@@ -506,6 +515,7 @@ export function KnowledgePage({
               </div>
             </div>
           </div>
+          ) : null}
         </div>
       )}
 

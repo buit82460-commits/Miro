@@ -151,7 +151,7 @@ export function MediaIntelligencePage({ initialAnalysisId }: MediaIntelligencePa
   // giữ nguyên + nhãn rõ, KHÔNG fake shot/transcript ở real mode.
   // Level 5 VLM vẫn cần approval gate (modal có sẵn), cấm auto-run.
   const mediaAnalysis = useMediaIntelAnalysis();
-  const studioMediaProbe = useStudioMediaProbe(selectedAsset.linkedStudioProjectId);
+  const studioMediaProbe = useStudioMediaProbe(selectedAsset?.linkedStudioProjectId ?? '');
   const [beVideoUrl, setBeVideoUrl] = useState('');
   const [beAnalysis, setBeAnalysis] = useState<{
     evidence: string;
@@ -266,6 +266,18 @@ export function MediaIntelligencePage({ initialAnalysisId }: MediaIntelligencePa
     setSelectedAssetId(selectedAnalysis.assetId);
     navigate(destination);
   };
+
+  // Batch 00.1 — Data Honesty: BE/scenario trống → empty state trung thực, early return.
+  if (!selectedAnalysis?.id) {
+    return (
+      <AppShell>
+        <div className="p-8 max-w-[720px] mx-auto text-center space-y-3">
+          <h2 className="text-[18px] font-extrabold text-[#1D1C27]">Chưa có phân tích media</h2>
+          <p className="text-[13px] text-[#4E4A40]">Chưa có media analysis nào. Bật Demo Mode (?demo=1) để xem dữ liệu mẫu KANS 377, hoặc phân tích video thật qua panel BE khi có asset.</p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

@@ -232,6 +232,11 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
   const pendingTiktokApproval = approvals.find((a) => a.id === 'appr-kans-tiktok-01');
   const unknownThreadsPub = publications.find((p) => p.id === 'pub-kans-threads-01');
 
+  // Batch 00.1 — Data Honesty: hiển thị trống trung thực khi BE/scenario rỗng.
+  // Không tự bịa hội thoại, dự án, task — số liệu 0 là thật (BE trống).
+  const hasProjects = projects.length > 0;
+  const hasConversations = conversations.length > 0 || customConversations.length > 0;
+
   // Ownership banner chỉ hiện khi có execution liên quan (takeover / stop / unknown / pending gate)
   const pendingApprovalsCount = approvals.filter((a) => a.status === 'pending').length;
   const unknownPubsCount = publications.filter((p) => p.status === 'UNKNOWN').length;
@@ -289,6 +294,12 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
     const text = (overridePrompt ?? composerText).trim();
     if (!text) return;
 
+    // Batch 00.1 — Data Honesty: không có hội thoại thật thì không tự bịa.
+    // Hướng dẫn bật Demo Mode hoặc tạo hội thoại local rõ ràng.
+    if (!activeConversation) {
+      setBeSubmitNote('Chưa có hội thoại — BE trống. Tạo hội thoại mới (local) hoặc bật Demo Mode (?demo=1) để xem dữ liệu mẫu.');
+      return;
+    }
     const convId = activeConversation.id;
     // Demo local: luôn tạo task scenario để timeline phản hồi tức thì.
     // F-DUALID-01: gắn nhãn "Demo local" rõ để không nhầm với BE task thật.
@@ -681,7 +692,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                             {t.id}
                           </span>
                           <span className="font-bold text-[var(--ds-ink-muted)]">
-                            {t.runs[0]?.triggeredBy.includes('Schedule') ? 'Từ Schedule' : 'Từ Workspace'}
+                            {t.runs[0]?.triggeredBy?.includes('Schedule') ? 'Từ Schedule' : 'Từ Workspace'}
                           </span>
                         </div>
                         <p className="font-bold text-[var(--ds-ink-primary)] truncate">{t.title}</p>

@@ -194,20 +194,23 @@ export default function ActivityPageRoute() {
             </div>
           </div>
 
-          {/* 3-Stream Timeline */}
+          {/* 3-Stream Timeline — Batch 00.1: KANS audit là fixture demo, gắn nhãn rõ. BE thật ở panel dưới. */}
           <div className="ds-tactile-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-[16px] font-extrabold text-[#1D1C27] flex items-center gap-2">
                 <Activity className="size-4 text-[#6E582C]" /> Dòng thời gian Sự kiện & Kiểm toán ({filteredEvents.length})
               </h2>
-              <TactileButton
-                variant="tactile-pill"
-                size="xs"
-                icon={<Eye className="size-3.5" />}
-                onClick={() => setEvidenceInspectorOpen(true)}
-              >
-                Mở Evidence Inspector
-              </TactileButton>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-[#7C7465] border border-dashed border-[#CFC4B0] rounded-full px-2 py-0.5">Demo fixture — không phải dữ liệu người dùng</span>
+                <TactileButton
+                  variant="tactile-pill"
+                  size="xs"
+                  icon={<Eye className="size-3.5" />}
+                  onClick={() => setEvidenceInspectorOpen(true)}
+                >
+                  Mở Evidence Inspector
+                </TactileButton>
+              </div>
             </div>
 
             <div className="space-y-2.5">

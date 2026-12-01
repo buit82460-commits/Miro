@@ -2547,6 +2547,21 @@ const MiroScenarioContext = createContext<MiroScenarioContextValue | null>(null)
 // writes live in React state + localStorage under `miro-demo-scenario-v1-*`.
 // Not a production DB, does not fake any API.
 const DEMO_Persist_PREFIX = 'miro-demo-scenario-v1-';
+
+// Batch 00.1 — Data Honesty gate: scenario data chỉ xuất hiện khi demo được bật
+// tường minh (env NEXT_PUBLIC_MIRO_DEMO=1, localStorage miro-demo-mode=1,
+// hoặc URL ?demo=1). Mặc định TẮT → provider trả rỗng trung thực, BE là source
+// of truth. Không xóa localStorage mù quáng — chỉ không đọc seed vào state.
+export function isScenarioDemoEnabled(): boolean {
+  if (typeof window !== 'undefined') {
+    try {
+      const q = new URLSearchParams(window.location.search).get('demo');
+      if (q === '1') return true;
+      if (window.localStorage.getItem('miro-demo-mode') === '1') return true;
+    } catch { /* ignore */ }
+  }
+  return process.env.NEXT_PUBLIC_MIRO_DEMO === '1';
+}
 function loadDemoPersist<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
   try {
@@ -2567,22 +2582,29 @@ function saveDemoPersist(key: string, value: unknown) {
 }
 
 export function MiroScenarioProvider({ children }: { children: React.ReactNode }) {
-  const [projects, setProjects] = useState<ScenarioProject[]>(INITIAL_PROJECTS);
-  const [conversations, setConversations] = useState<ScenarioConversation[]>(INITIAL_CONVERSATIONS);
-  const [tasks, setTasks] = useState<ScenarioTask[]>(() => loadDemoPersist('tasks', INITIAL_TASKS));
-  const [researchSessions] = useState<ScenarioResearchSession[]>(INITIAL_RESEARCH_SESSIONS);
-  const [collections] = useState<ScenarioCollection[]>(INITIAL_COLLECTIONS);
-  const [assets, setAssets] = useState<ScenarioAsset[]>(INITIAL_ASSETS);
-  const [mediaAnalyses] = useState<ScenarioMediaAnalysis[]>(INITIAL_MEDIA_ANALYSES);
-  const [studioProjects, setStudioProjects] = useState<ScenarioStudioProject[]>(() => loadDemoPersist('studioProjects', INITIAL_STUDIO_PROJECTS));
-  const [publications, setPublications] = useState<ScenarioPublication[]>(() => loadDemoPersist('publications', INITIAL_PUBLICATIONS));
-  const [approvals, setApprovals] = useState<ScenarioApproval[]>(() => loadDemoPersist('approvals', INITIAL_APPROVALS));
-  const [workflows, setWorkflows] = useState<ScenarioWorkflow[]>(INITIAL_WORKFLOWS);
-  const [dayPlanSlots, setDayPlanSlots] = useState<ScenarioDayPlanSlot[]>(INITIAL_DAY_PLAN_SLOTS);
-  const [browserProfiles] = useState<ScenarioBrowserProfile[]>(INITIAL_BROWSER_PROFILES);
-  const [desktopWindows, setDesktopWindows] = useState<ScenarioDesktopWindow[]>(INITIAL_DESKTOP_WINDOWS);
+  // Batch 00.1 — Data Honesty gate: mặc định TẮT demo → lists rỗng trung thực.
+  // Bật tường minh qua NEXT_PUBLIC_MIRO_DEMO=1 | localStorage miro-demo-mode=1 | URL ?demo=1.
+  const demoOn = isScenarioDemoEnabled();
+  const pick = <T,>(seed: T[]): T[] => (demoOn ? seed : []);
+  const pickPersist = <T,>(key: string, seed: T[]): T[] =>
+    (demoOn ? loadDemoPersist(key, seed) : []);
+  const [projects, setProjects] = useState<ScenarioProject[]>(() => pick(INITIAL_PROJECTS));
+  const [conversations, setConversations] = useState<ScenarioConversation[]>(() => pick(INITIAL_CONVERSATIONS));
+  const [tasks, setTasks] = useState<ScenarioTask[]>(() => pickPersist('tasks', INITIAL_TASKS));
+  const [researchSessions] = useState<ScenarioResearchSession[]>(() => pick(INITIAL_RESEARCH_SESSIONS));
+  const [collections] = useState<ScenarioCollection[]>(() => pick(INITIAL_COLLECTIONS));
+  const [assets, setAssets] = useState<ScenarioAsset[]>(() => pick(INITIAL_ASSETS));
+  const [mediaAnalyses] = useState<ScenarioMediaAnalysis[]>(() => pick(INITIAL_MEDIA_ANALYSES));
+  const [studioProjects, setStudioProjects] = useState<ScenarioStudioProject[]>(() => pickPersist('studioProjects', INITIAL_STUDIO_PROJECTS));
+  const [publications, setPublications] = useState<ScenarioPublication[]>(() => pickPersist('publications', INITIAL_PUBLICATIONS));
+  const [approvals, setApprovals] = useState<ScenarioApproval[]>(() => pickPersist('approvals', INITIAL_APPROVALS));
+  const [workflows, setWorkflows] = useState<ScenarioWorkflow[]>(() => pick(INITIAL_WORKFLOWS));
+  const [dayPlanSlots, setDayPlanSlots] = useState<ScenarioDayPlanSlot[]>(() => pick(INITIAL_DAY_PLAN_SLOTS));
+  const [browserProfiles] = useState<ScenarioBrowserProfile[]>(() => pick(INITIAL_BROWSER_PROFILES));
+  const [desktopWindows, setDesktopWindows] = useState<ScenarioDesktopWindow[]>(() => pick(INITIAL_DESKTOP_WINDOWS));
   const [demonstrations] = useState<ScenarioDemonstration[]>(INITIAL_DEMONSTRATIONS);
-  const [knowledgeItems, setKnowledgeItems] = useState<ScenarioSkillOrKnowledge[]>(INITIAL_KNOWLEDGE_AND_SKILLS);
+  const [knowledgeItems, setKnowledgeItems] = useState<ScenarioSkillOrKnowledge[]>(() => pick(INITIAL_KNOWLEDGE_AND_SKILLS));
+  // Batch 00.1 — taxonomy/capability là định nghĩa tĩnh, không phải dữ liệu người dùng → giữ nguyên.
   const [capabilityGroups] = useState<ScenarioCapabilityGroup[]>(INITIAL_CAPABILITY_GROUPS);
   const [compositeCapabilities] = useState<ScenarioCompositeCapability[]>(INITIAL_COMPOSITE_CAPABILITIES);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
@@ -3099,37 +3121,43 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
     [activeProjectId]
   );
 
+  // Batch 00.1 — Data Honesty: sentinel rỗng khi demo tắt. Consumer đọc field
+  // nhận chuỗi rỗng/0 thay vì crash; list filter ra rỗng → empty state.
+  const EMPTY_STATS = { researchSessions: 0, mediaAssets: 0, studioProjects: 0, publications: 0, activeTasks: 0, pendingApprovals: 0 };
   // Derived active objects
   const activeProject = useMemo(
-    () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
+    () =>
+      projects.find((p) => p.id === activeProjectId) ??
+      projects[0] ??
+      ({ id: '', title: 'Chưa có dự án', code: '—', status: 'draft', summary: '', updatedAt: '', moduleColor: 'lavender', stats: EMPTY_STATS, contextInstructions: [], constraints: [], goals: [], openDecisions: [], linkedIds: { researchIds: [], assetIds: [], analysisIds: [], studioProjectIds: [], publicationIds: [], workflowIds: [], taskIds: [] } } as ScenarioProject),
     [projects, activeProjectId]
   );
   const selectedAsset = useMemo(
-    () => assets.find((a) => a.id === selectedAssetId) ?? assets[0],
+    () => assets.find((a) => a.id === selectedAssetId) ?? assets[0] ?? ({ id: '', title: 'Chưa có asset', filename: '', sha256: '', sizeLabel: '', status: 'missing_file', kind: 'video', previewSummary: '' } as unknown as ScenarioAsset),
     [assets, selectedAssetId]
   );
   const selectedAnalysis = useMemo(
-    () => mediaAnalyses.find((m) => m.id === selectedAnalysisId) ?? mediaAnalyses[0],
+    () => mediaAnalyses.find((m) => m.id === selectedAnalysisId) ?? mediaAnalyses[0] ?? ({ id: '', assetId: '', projectId: '', title: 'Chưa có phân tích', verificationLevel: 'Level 1 Partial (Audio-only)', status: 'partial', adapterUsed: 'miro/media_intel', durationSec: 0, shotCount: 0, femaleVoiceRatio: '', bpmEstimate: 0, observedFacts: [], derivedInsights: [], residualUnknowns: [], shots: [], audioStems: [] } as unknown as ScenarioMediaAnalysis),
     [mediaAnalyses, selectedAnalysisId]
   );
   const selectedStudioProject = useMemo(
-    () => studioProjects.find((s) => s.id === selectedStudioProjectId) ?? studioProjects[0],
+    () => studioProjects.find((s) => s.id === selectedStudioProjectId) ?? studioProjects[0] ?? ({ id: '', projectId: '', title: 'Chưa có studio project', productionMethod: 'manual_editing', activeStageNumber: 0, revision: '', fingerprint: '', aspectRatio: '9:16 (1080x1920)', targetDurationSec: 0, status: 'in_production', stages: [], creativeAngles: [], scriptVariants: [], references: [], shotMappings: [], timelineClips: [], renderQueue: [] } as unknown as ScenarioStudioProject),
     [studioProjects, selectedStudioProjectId]
   );
   const selectedTask = useMemo(
-    () => tasks.find((t) => t.id === selectedTaskId) ?? tasks[0],
+    () => tasks.find((t) => t.id === selectedTaskId) ?? tasks[0] ?? ({ id: '', title: 'Chưa có task', status: 'completed', goal: '', targetResource: '', actorAccount: '', progressLabel: '', projectId: '', runs: [] } as unknown as ScenarioTask),
     [tasks, selectedTaskId]
   );
   const selectedWorkflow = useMemo(
-    () => workflows.find((w) => w.id === selectedWorkflowId) ?? workflows[0],
+    () => workflows.find((w) => w.id === selectedWorkflowId) ?? workflows[0] ?? ({ id: '', projectId: '', title: 'Chưa có workflow', version: '', maturity: 'Draft', status: 'paused', description: '', nodes: [], runs: [], executionLog: [] } as unknown as ScenarioWorkflow),
     [workflows, selectedWorkflowId]
   );
   const selectedResearch = useMemo(
-    () => researchSessions.find((r) => r.id === selectedResearchId) ?? researchSessions[0],
+    () => researchSessions.find((r) => r.id === selectedResearchId) ?? researchSessions[0] ?? ({ id: '', projectId: '', title: 'Chưa có research', status: 'partial', updatedAt: '', question: '', strategy: '', sources: [], sampling: '', comparison: [], findings: [], counterevidence: [], confidence: '', limitations: [], reportSummary: '' } as unknown as ScenarioResearchSession),
     [researchSessions, selectedResearchId]
   );
   const selectedPublication = useMemo(
-    () => publications.find((p) => p.id === selectedPublicationId) ?? publications[0],
+    () => publications.find((p) => p.id === selectedPublicationId) ?? publications[0] ?? ({ id: '', status: 'UNKNOWN', attempts: [] } as unknown as ScenarioPublication),
     [publications, selectedPublicationId]
   );
 

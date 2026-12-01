@@ -204,10 +204,12 @@ export function OverviewPage() {
     navigate('/workspace');
   };
 
-  const profile20 = browserProfiles[0];
+  const profile20 = browserProfiles[0] ?? ({ id: '', name: 'Chưa có profile', chromeDir: '', tabs: [], eyeRecords: [], bridgePort: 0 } as unknown as (typeof browserProfiles)[number]);
   const primaryResearch = researchSessions[0];
   const primaryStudio = studioProjects[0];
-  const renderArtifact = assets.find((a) => a.id === 'ast-kans-render-v2') ?? assets[0];
+  // Batch 00.1 — Data Honesty: rỗng khi demo tắt → consumer guard hiển thị trống.
+  // Sentinel đủ shape để prerender không sập (duration/sha256/title).
+  const renderArtifact = assets.find((a) => a.id === 'ast-kans-render-v2') ?? assets[0] ?? ({ id: '', title: 'Chưa có artifact', filename: '', sha256: '', duration: '', sizeLabel: '' } as unknown as (typeof assets)[number]);
 
   return (
     <AppShell>
@@ -840,6 +842,7 @@ export function OverviewPage() {
               </div>
 
               {/* 2. KOL Research Session */}
+              {primaryResearch ? (
               <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -861,8 +864,10 @@ export function OverviewPage() {
                   Mở Báo cáo
                 </TactileButton>
               </div>
+              ) : null}
 
               {/* 3. Studio Project in Stage 4-7 & Video Editor */}
+              {primaryStudio ? (
               <div className="rounded-[16px] bg-[var(--ds-surface-clean)] border-[1.5px] border-[var(--ds-border-standard)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -895,6 +900,7 @@ export function OverviewPage() {
                   </TactileButton>
                 </div>
               </div>
+              ) : null}
             </div>
           </section>
 

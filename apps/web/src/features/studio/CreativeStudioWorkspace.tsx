@@ -337,7 +337,8 @@ export function CreativeStudioWorkspace({
   }, [projectIdFromRoute, studioProjects, selectedStudioProject]);
 
   // Fallback to primary KANS 377 data if secondary project has empty arrays
-  const primaryTemplateProject = studioProjects[0];
+  // Batch 00.1 — Data Honesty: demo tắt → studioProjects rỗng → dùng sentinel đủ shape, không sập prerender.
+  const primaryTemplateProject = studioProjects[0] ?? selectedStudioProject ?? ({ id: '', stages: [], activeStageNumber: 0, creativeAngles: [], scriptVariants: [], references: [], shotMappings: [], timelineClips: [], renderQueue: [], productionMethod: 'manual_editing' } as unknown as (typeof studioProjects)[number]);
   const stages = currentProject.stages.length > 0 ? currentProject.stages : DEFAULT_NINE_STAGES;
   const activeStage = currentProject.activeStageNumber || 7;
   const creativeAngles =
@@ -374,8 +375,8 @@ export function CreativeStudioWorkspace({
     PRODUCTION_METHODS.find((m) => m.id === currentProject.productionMethod) ??
     PRODUCTION_METHODS[0];
 
-  const primaryResearch = researchSessions.find((r) => r.id === 'res-kans-kol') ?? researchSessions[0];
-  const primaryAnalysis = mediaAnalyses.find((a) => a.id === 'ana-kans-01') ?? mediaAnalyses[0];
+  const primaryResearch = researchSessions.find((r) => r.id === 'res-kans-kol') ?? researchSessions[0] ?? ({ id: '', findings: [], counterevidence: [], sources: [], comparison: [] } as unknown as (typeof researchSessions)[number]);
+  const primaryAnalysis = mediaAnalyses.find((a) => a.id === 'ana-kans-01') ?? mediaAnalyses[0] ?? ({ id: '', assetId: '', projectId: '', title: 'Chưa có phân tích', verificationLevel: 'Level 1 Partial (Audio-only)', status: 'partial', adapterUsed: 'miro/media_intel', durationSec: 0, shotCount: 0, femaleVoiceRatio: '', bpmEstimate: 0, observedFacts: [], derivedInsights: [], residualUnknowns: [], shots: [], audioStems: [] } as unknown as (typeof mediaAnalyses)[number]);
   const paidGenApproval = approvals.find((a) => a.id === 'appr-kans-vlm-02') ?? approvals[0];
 
   const handleSelectStage = (stageNumber: number) => {
@@ -446,7 +447,7 @@ export function CreativeStudioWorkspace({
         maturity="Verified"
         track={currentMethodSpec.requiresPaidApproval ? 'Track B' : 'Track A'}
         customDomainLabel={`Studio ${currentProject.id} · Stage 0${activeStage}/09 · ${currentProject.revision}`}
-        customEvidenceLabel={`REA-MEDIA (${primaryAnalysis.verificationLevel.split(' ')[0]} ${primaryAnalysis.verificationLevel.split(' ')[1]})`}
+        customEvidenceLabel={`REA-MEDIA (${(primaryAnalysis.verificationLevel ?? '').split(' ')[0] ?? ''} ${(primaryAnalysis.verificationLevel ?? '').split(' ')[1] ?? ''})`}
       />
 
       {/* 2. Project Context & 11-Step Journey Stepper */}
