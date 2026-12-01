@@ -10,3 +10,8 @@ dist/
 
 .miro-runtime/
 var/
+
+# Reference clones / research material - giu local, khong push len remote
+repos/
+
+repos/
