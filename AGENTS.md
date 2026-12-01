@@ -149,3 +149,70 @@
   lệnh + kết quả. Commit, KHÔNG push (push sau khi user hoặc Checker xác nhận).
 - Giữ verify ngắn; dẫn tới chi tiết, không chép lại lịch sử.
 - Phân biệt kiểm chứng fixture/local/production; không ghi thành công thiếu bằng chứng.
+
+## Project Intelligence — History & Schedule xuyên phiên (Workstream D)
+
+### REQUIRED — đọc khi bắt đầu mọi task có thay đổi source/state
+
+- `C:\Miro\var\coord\history-index.jsonl` — event log xuyên phiên (claim/state/transfer/backfill);
+  đọc tail 50 dòng để biết task nào đang IN_PROGRESS, ai giữ, blocker gì.
+- Task hiện tại: `coord/tasks/<task-id>.json` (nếu có Task ID) — đọc `state`, `epoch`,
+  `holder`, `checkpoints`, `blockers` trước khi chạm source.
+- API history (BE chạy): `GET /history?date=<YYYY-MM-DD>` (day view),
+  `GET /history/task/<id>` (task view: coord + task events + lifecycle).
+
+### CONDITIONAL — đọc khi thuộc phạm vi
+
+- Task đăng bài → `docs/PLATFORM_RUNBOOK.md` + publication/journal (SoT đăng).
+- Task sửa BE → `apps/backend/src/miro/coord/`, `history/`, `scheduling/` trong source.
+- Task cần biết quyết định cũ → grep `history-index.jsonl` theo `"kind": "decision"`.
+
+### REFERENCE — tham khảo khi cần
+
+- `scripts/ws_d_backfill.py` — nguồn backfill P0–P5 (idempotent, rerun an toàn).
+- `docs/verify/verify-foundation.md` — log verify (không chép lịch sử vào đây).
+
+### Bootstrap tối thiểu (bổ sung, không thay thế mục Bootstrap trên)
+
+1. Đọc AGENTS.md (file này). 2. Xác định mode: DEVELOPMENT / OPERATION / VERIFICATION.
+3. Đọc History Index tail + task record nếu có Task ID. 4. Kiểm tra Git baseline +
+   `git worktree list` nếu sửa source. 5. Claim task qua `POST /history/claim`
+   (O_EXCL — đã có người giữ → 409, đọc chứ không ghi đè). 6. Ghi checkpoint sau mỗi
+   milestone/commit; bàn giao ghi remaining + next action.
+
+### Task Mode
+
+- DEVELOPMENT: sửa Miro (fix/refactor/feature/test). - OPERATION: dùng Miro
+  (browser/research/media/studio/publish/schedule) — BẮT BUỘC qua execution route
+  của Miro, không tự viết script thay thế. - VERIFICATION: kiểm thử/nghiệm thu.
+
+### Miro-first (OPERATION)
+
+`Discover → Capabilities → Entry point → Runtime check → Execute → Verify → Checkpoint`.
+Thiếu capability → phân loại MISSING/NOT_EXPOSED/UNAVAILABLE/PERMISSION_REQUIRED/
+BLOCKED_BY_POLICY/UNKNOWN; BLOCKED_BY_POLICY không được bypass. Không hợp nhất
+truth: History = sự kiện/quyết định, Schedule = task state, Roadmap = định hướng,
+Git = source, publication/journal = trạng thái đăng.
+
+### Shared state
+
+SSoT = `C:\Miro\var\coord` (ngoài mọi repo/worktree; `MIRO_COORD_DIR` override khi test).
+Claim O_EXCL; mutate dưới lock + re-read epoch; im lặng ≠ chuyển quyền (takeover cần
+chứng minh owner chết); crash → BLOCKED + reconcile read-only, không replay UNKNOWN.
+
+## Git Ownership & Incremental Commit (tiêu chuẩn lâu dài)
+
+Mỗi Agent chịu trách nhiệm bảo toàn toàn bộ thành quả thuộc nhiệm vụ của mình trước khi bàn giao.
+
+| Đầu phiên | Trong phiên | Cuối phiên |
+|---|---|---|
+| Xác minh baseline | Checkpoint | Commit đúng phạm vi |
+| Xác định ownership | Test | Cập nhật History |
+| Kiểm tra Git status | Incremental commit | Cập nhật Schedule |
+| Cách ly công việc (branch/worktree riêng) | Ghi nhận evidence | Báo cáo Git status |
+
+- Chỉ stage file thuộc phạm vi nhiệm vụ; cấm `git add -A` / `git add .`.
+- Kiểm tra staged diff trước mỗi commit; không commit thay đổi của Agent khác.
+- Không reset/clean/stash shared working tree; không merge/push khi chưa được phép.
+- Phân biệt dữ liệu Git (source/test/docs) với state động (DB runtime, lock,
+  heartbeat, checkpoint tạm) — state động không commit máy móc.

@@ -100,9 +100,20 @@ def _atomic_replace(tmp_name: str, path: Path) -> None:
 
 def save_plan(plan: dict, var_dir: str | Path | None = None) -> dict:
     """Persist plan (atomic tmp+replace+fsync). Tu-lock (RLock reentrant) nen
-    caller goi le hay tu ensure/touch_* long nhau deu an toan."""
-    with _STORE_LOCK:
-        return _save_plan_locked(plan, var_dir)
+    caller goi le hay tu ensure/touch_* long nhau deu an toan.
+
+    Batch00: boc them cross-process plan_lock (ws-d/intel) NGOAI _STORE_LOCK
+    de 2 BE process khong last-writer-wins am tham. Thu tu lock:
+    plan_lock (ngoai) -> _STORE_LOCK (trong), thong nhat moi mutate path.
+    """
+    from miro.scheduling.lock import with_plan_lock
+    _var = var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")
+
+    def _save():
+        with _STORE_LOCK:
+            return _save_plan_locked(plan, var_dir)
+
+    return with_plan_lock(_var, _save)
 
 
 def _save_plan_locked(plan: dict, var_dir: str | Path | None = None) -> dict:
@@ -144,31 +155,49 @@ def ensure_day_plan(policy: dict, new_items: list[dict], *,
     today = date_str or _dt.now(_tz(_td(hours=7))).date().isoformat()
     action = _sched.boot_action(was_clean_shutdown,
                                 str((policy or {}).get("status", "active")))
-    with _STORE_LOCK:
-        current = load_plan(var_dir)
-        if action == "respect" and isinstance(current, dict) \
-                and current.get("date") == today:
-            return current, action
-        plan = _sched.build_day_plan(today, policy or {}, carryover or [],
-                                     new_items or [])
-        _save_plan_locked(plan, var_dir)
-        return plan, action
+    from miro.scheduling.lock import with_plan_lock as _with_plan_lock
+    _var = var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")
+
+    def _ensure():
+        with _STORE_LOCK:
+            current = load_plan(var_dir)
+            if action == "respect" and isinstance(current, dict) \
+                    and current.get("date") == today:
+                return current, action
+            plan = _sched.build_day_plan(today, policy or {}, carryover or [],
+                                         new_items or [])
+            _save_plan_locked(plan, var_dir)
+            return plan, action
+
+    return _with_plan_lock(_var, _ensure)
 
 
 def touch_unknown(plan: dict, task_id: str,
                   var_dir: str | Path | None = None) -> dict:
-    with _STORE_LOCK:
-        _sched.record_submit_unknown(plan, task_id)
-        _save_plan_locked(plan, var_dir)
-        return plan
+    from miro.scheduling.lock import with_plan_lock as _wpl
+    _var = var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")
+
+    def _touch():
+        with _STORE_LOCK:
+            _sched.record_submit_unknown(plan, task_id)
+            _save_plan_locked(plan, var_dir)
+            return plan
+
+    return _wpl(_var, _touch)
 
 
 def touch_verified(plan: dict, task_id: str,
                    var_dir: str | Path | None = None) -> dict:
-    with _STORE_LOCK:
-        _sched.mark_slot_verified(plan, task_id)
-        _save_plan_locked(plan, var_dir)
-        return plan
+    from miro.scheduling.lock import with_plan_lock as _wpl
+    _var = var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")
+
+    def _touch():
+        with _STORE_LOCK:
+            _sched.mark_slot_verified(plan, task_id)
+            _save_plan_locked(plan, var_dir)
+            return plan
+
+    return _wpl(_var, _touch)
 
 
 def set_status(status: str,
@@ -180,10 +209,16 @@ def set_status(status: str,
     thay vi _load/_save roi rac (xem evidence doc). Tra plan moi, None neu
     chua co plan.
     """
-    with _STORE_LOCK:
-        plan = load_plan(var_dir)
-        if not isinstance(plan, dict):
-            return None
-        plan["status"] = status
-        _save_plan_locked(plan, var_dir)
-        return plan
+    from miro.scheduling.lock import with_plan_lock as _wpl
+    _var = var_dir or os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var")
+
+    def _set():
+        with _STORE_LOCK:
+            plan = load_plan(var_dir)
+            if not isinstance(plan, dict):
+                return None
+            plan["status"] = status
+            _save_plan_locked(plan, var_dir)
+            return plan
+
+    return _wpl(_var, _set)
