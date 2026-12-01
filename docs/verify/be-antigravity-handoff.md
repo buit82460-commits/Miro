@@ -9,9 +9,8 @@ Luật: BE additive-only, giữ nguyên status; FE đọc `error.code`, không s
   (`apps/backend/src/miro/routers/threads.py:66-70`).
   `POST /publications` yêu cầu `channel` non-empty, không enum
   (`apps/backend/src/miro/routers/publisher.py:15-19`). Không có Pydantic enum ở BE.
-- **FE hiện tại gửi:** `"threads"` (threads flow); `contracts/publisher.json` (MC-13)
-  document C3: BE nhận free-form, BFF gate enum duy nhất
-  `threads|youtube|tiktok|facebook|instagram`. BE không enforce.
+- **FE hiện tại gửi:** `"threads"` (threads flow), các contract cũ ghi `youtube|tiktok|facebook|instagram`
+  (`contracts/publisher.json:15`) — đó là doc cũ, BE không enforce.
 - **Antigravity chốt:** định nghĩa 1 enum duy nhất ở BFF/rewrite layer:
   `"threads" | "youtube" | "tiktok" | "facebook" | "instagram"`, validate tại BFF (422 sớm),
   forward string nguyên trạng xuống BE. BE giữ nhận string tự do (không siết enum — tránh break FE cũ).
@@ -33,7 +32,7 @@ Luật: BE additive-only, giữ nguyên status; FE đọc `error.code`, không s
 
 ## 3. Zero-auth boundary
 
-- **Actual (MC-13):** 100 EP, không header auth nào. Grep `Depends|APIKey|OAuth2|HTTPBearer|JWT` trong
+- **Actual:** 88 EP, không header auth nào. Grep `Depends|APIKey|OAuth2|HTTPBearer|JWT` trong
   `apps/backend/src/miro/routers/` = 0 hit (audit §4 P0 vận hành). An toàn hiện tại = localhost-only + approval nội bộ.
 - **Required FE change:** không gửi credential nào; không lưu token ở FE. Mọi deploy ngoài localhost
   (LAN/internet) PHẢI có authN gateway trước BE — ngoài phạm vi patch này, Antigravity không tự expose.
@@ -172,18 +171,14 @@ Antigravity sanitize `request_id` ở BFF trước khi forward.
 | Day-plan đọc/cập nhật/ensure | `GET /schedule/day-plan`, `PATCH /schedule/day-plan/status`, `POST /schedule/ensure` | single-writer P1 — last-writer-wins, hiển thị không che | GO |
 | Projects compat (5 EP) | `GET /projects/{id}`, `POST /projects/{id}/{approve\|operations\|renders}`, `PUT /projects/{id}/subtitles/{clip}` | `project id == studio video_id`; revision như studio | CONDITIONAL (F-RVW-02) |
 | Desktop Notepad pilot (3 EP) | `POST /desktop/{init\|act\|transfer}` | fail-closed 503 `CLI_UNAVAILABLE` / 409 `STALE_EPOCH`; chỉ Notepad pilot | CONDITIONAL (pilot-only) |
-| Health / readiness (BE-A-003) | COMPLETED — 3 EP: `GET /health` → `{status}`,
-  `GET /livez`, `GET /readyz` (checks tasks_db/threads/dirs fatal; optional
-  deps/bridge/migration informational) |
+| Health probe | `GET /health` → `{status}` | readiness probe, không contract riêng | GO |
 
-## 10. Capability readiness matrix (MC-13 recount live-boot 2026-11-28, isolated TEMP)
+## 10. Capability readiness matrix (Wave 03 — đếm live routes 2026-11-28)
 
-Live: **104 route entries = 100 EP + 4 docs** (`/docs`, `/docs/oauth2-redirect`,
-`/openapi.json`, `/redoc`). Thay the moi con so cu "92 routes = 88 EP" (BE-E Wave 00+01,
-truoc library/health-mount day du) va "93 EP" neu con sot o doc khac — KHONG giu stale counts.
-OpenAPI `/openapi.json` phan anh du API paths (lech 1 do normalize `{account_id}` vs
-`{account_id:path}`, 4 docs routes khong nam trong `paths` — **khong snapshot chet**,
-verify = registry test doc live routes moi lan chay, MC-13).
+Live: **92 routes = 88 EP + 4 docs** (`/docs`, `/docs/oauth2-redirect`,
+`/openapi.json`, `/redoc`). OpenAPI `/openapi.json` phản ánh đủ 85 API paths
+(lệch duy nhất do normalize `{account_id}` vs `{account_id:path}` + 4 docs routes
+không nằm trong `paths` — **không snapshot chết**, verify BE-E3).
 
 `agent` router rỗng, không mount — không gọi. Mọi EP: mounted ✓, schema ✓ (Pydantic
 hoặc dict-documented), validation tại boundary ✓, error envelope
@@ -192,9 +187,9 @@ zero-auth localhost-only ✓ (WRITE fail-closed).
 
 | Domain | EP | mounted | schema | validation | error | permission | readiness | blockers |
 |---|---|---|---|---|---|---|---|---|
-| tasks | 14 | ✅ | ✅ | ✅ boundary | ✅ | localhost | GO | run-message 200-fail: FE branch theo `error` string |
+| tasks | 14 | ✅ | ✅ | ✅ boundary | ✅ F-RVW-03 doc | localhost | GO | run-message 200-fail: FE branch theo `error` string |
 | threads | 5 | ✅ | ✅ | ✅ | ✅ | approval-bound | GO dry-run / **BLOCKED prod-post** | WRITE-disabled; SPLIT history truth ở threads |
-| studio | 34 | ✅ | ✅ | ✅ `request_id` pattern | ✅ | localhost | CONDITIONAL (F-RVW-02) / **BLOCKED** media-egress | sanitize `request_id` ở BFF; H1/H2/H4 chờ user (PART L.2) |
+| studio | 31 | ✅ | ✅ | ✅ `request_id` pattern | ✅ | localhost | CONDITIONAL (F-RVW-02) / **BLOCKED** media-egress | sanitize `request_id` ở BFF; H1/H2/H4 chờ user (PART L.2) |
 | renders/publications | 4 | ✅ | ✅ | ✅ | ✅ | localhost | GO / **BLOCKED prod-post** | SPLIT unify chờ BE-B-001 AMBER-2 |
 | connections | 10 | ✅ | ✅ | ✅ 404/400 guard | ✅ | localhost | GO / **BLOCKED** mock-tab prod | mock verify-tab test-only |
 | platforms | 6 | ✅ | ✅ | ✅ | ✅ | localhost | GO | `_persist` nuốt OSError (P1) |
@@ -202,13 +197,10 @@ zero-auth localhost-only ✓ (WRITE fail-closed).
 | research | 6 | ✅ | ✅ | ✅ | ✅ | localhost | GO | — |
 | schedule | 3 | ✅ | ✅ | ✅ | ✅ | localhost | GO | single-writer P1 last-writer-wins |
 | desktop | 3 | ✅ | ✅ | ✅ fail-closed | ✅ | localhost | CONDITIONAL pilot-only | chỉ Notepad; 503/409 fail-closed |
-| health/livez/readyz | 3 | ✅ | ✅ | n/a | n/a | none | GO | — |
-| library | 7 | ✅ | ✅ | ✅ limit clamp | ✅ | none (read-only) | GO | mutations NOT activated (`x-mutations-disabled`) |
-| **Tổng** | **100** | **100/100** | ✅ | ✅ | ✅ | — | — | xem §8 + §9 |
-| docs (non-EP) | 4 | — | — | — | — | — | n/a | `/docs`, `/docs/oauth2-redirect`, `/openapi.json`, `/redoc` |
+| health | 1 | ✅ | ✅ | n/a | n/a | none | GO | — |
+| **Tổng** | **88** | **88/88** | ✅ | ✅ | ✅ | — | **GO-read 49 · CONDITIONAL-write 39 · BLOCKED-prod 5** | xem §8 + §9 |
 
-\* Phân loại action-level cũ (Wave 03, 88-EP baseline — SUPERSEDED bởi bảng MC-13
-100-EP ở trên; giữ để trace, KHÔNG dùng làm evidence mới):
+\* Phân loại action-level (1 EP có thể vừa GO read vừa CONDITIONAL/BLOCKED write):
 GO-read 49 (tasks 14 + threads 4 + renders/pub read 2 + connections 9 + platforms 6 +
 research 6 + schedule 3 + studio read 4 + desktop 0 + health 1);
 CONDITIONAL-write 39 (studio mutations 27 + projects 5 + desktop 3 + threads publish dry-run +
