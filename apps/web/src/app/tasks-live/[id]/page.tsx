@@ -3,6 +3,10 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { YoucareShell } from "@/components/youcare/YoucareShell";
 import { RuntimeService } from "@/lib/services/runtime.service";
+import {
+  TactileButton,
+  TactileInput,
+} from "@/features/design-system/components/TactileCommonComponents";
 import { useBeApprove, useBeEvents, useBeRestart, useBeResume, useBeRevoke, useBeStop, useBeTask, useBeWaitStop } from "@/hooks/data/useRuntime";
 
 function short(v: unknown): string {
@@ -51,11 +55,11 @@ export default function TaskDetailPage() {
       <h1 data-testid="detail-title" style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>Task {id}</h1>
       {task.isLoading ? <p>Đang tải task…</p> : null}
       {task.isError ? (
-        <p style={{ color: "#B52E2E" }}>
+        <p className="text-[13px] font-bold" style={{ color: "var(--sem-error-fg)" }}>
           {friendly(task.error)}{" "}
-          <button type="button" onClick={() => task.refetch()} style={{ textDecoration: "underline" }}>
+          <TactileButton variant="ghost" size="xs" type="button" onClick={() => task.refetch()}>
             Thử lại
-          </button>
+          </TactileButton>
         </p>
       ) : null}
       {task.data ? (
@@ -66,18 +70,18 @@ export default function TaskDetailPage() {
             {task.data.error ? ` · ${task.data.error.code}: ${task.data.error.message}` : ""}
           </p>
           {task.data.evidence ? (
-            <pre data-testid="detail-evidence" style={{ background: "#fafaff", border: "1px solid #eceaf4", padding: 12, borderRadius: 12, maxWidth: 860, overflow: "auto", fontSize: 12 }}>
+            <pre data-testid="detail-evidence" className="rounded-[12px] p-3 overflow-auto text-[12px] max-w-[860px]" style={{ background: "var(--ds-surface-cream)", border: "1px solid var(--ds-border-standard)" }}>
               {short(task.data.evidence)}
             </pre>
           ) : (
             <p data-testid="detail-no-evidence" className="yc-sub">Chưa có evidence.</p>
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
-            <button className="yc-btn" data-testid="detail-stop" disabled={pending} onClick={() => act("Dừng", () => stop)}>
+            <TactileButton size="sm" data-testid="detail-stop" disabled={pending} onClick={() => act("Dừng", () => stop)}>
               Dừng task
-            </button>
-            <button
-              className="yc-btn"
+            </TactileButton>
+            <TactileButton
+              size="sm"
               data-testid="detail-wait-stop"
               disabled={pending}
               onClick={() => {
@@ -92,46 +96,44 @@ export default function TaskDetailPage() {
               }}
             >
               Chờ dừng (10s)
-            </button>
-            <button className="yc-btn" data-testid="detail-restart" disabled={pending} onClick={() => act("Khởi động lại", () => restart)}>
+            </TactileButton>
+            <TactileButton size="sm" data-testid="detail-restart" disabled={pending} onClick={() => act("Khởi động lại", () => restart)}>
               Khởi động lại
-            </button>
-            <button className="yc-btn" data-testid="detail-resume" disabled={pending} onClick={() => act("Tiếp tục", () => resume)}>
+            </TactileButton>
+            <TactileButton size="sm" data-testid="detail-resume" disabled={pending} onClick={() => act("Tiếp tục", () => resume)}>
               Tiếp tục
-            </button>
+            </TactileButton>
           </div>
           <details style={{ maxWidth: 860, margin: "8px 0" }}>
             <summary>Approval (RAM-only — mất sau restart BE, cần duyệt lại)</summary>
             <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
               <label>
                 item{" "}
-                <input
+                <TactileInput
                   data-testid="detail-approve-item"
                   value={approval.item}
                   onChange={(e) => setApproval((a) => ({ ...a, item: e.target.value }))}
-                  style={{ width: 60, border: "1px solid #eceaf4", borderRadius: 8, padding: "6px 10px", fontFamily: "inherit" }}
                 />
               </label>
               <label>
                 scope{" "}
-                <input
+                <TactileInput
                   data-testid="detail-approve-scope"
                   value={approval.scope}
                   onChange={(e) => setApproval((a) => ({ ...a, scope: e.target.value }))}
-                  style={{ width: 120, border: "1px solid #eceaf4", borderRadius: 8, padding: "6px 10px", fontFamily: "inherit" }}
                 />
               </label>
               <label>
                 revision{" "}
-                <input
+                <TactileInput
                   data-testid="detail-approve-rev"
                   value={approval.revision}
                   onChange={(e) => setApproval((a) => ({ ...a, revision: e.target.value }))}
-                  style={{ width: 80, border: "1px solid #eceaf4", borderRadius: 8, padding: "6px 10px", fontFamily: "inherit" }}
                 />
               </label>
-              <button
-                className="yc-btn primary"
+              <TactileButton
+                variant="warm-bronze"
+                size="sm"
                 data-testid="detail-approve"
                 disabled={approve.isPending}
                 onClick={() => {
@@ -146,9 +148,9 @@ export default function TaskDetailPage() {
                 }}
               >
                 Duyệt
-              </button>
-              <button
-                className="yc-btn"
+              </TactileButton>
+              <TactileButton
+                size="sm"
                 data-testid="detail-revoke"
                 disabled={revoke.isPending}
                 onClick={() => {
@@ -163,7 +165,7 @@ export default function TaskDetailPage() {
                 }}
               >
                 Thu hồi
-              </button>
+              </TactileButton>
             </div>
           </details>
           {msg ? <p data-testid="detail-msg">{msg}</p> : null}
@@ -174,11 +176,11 @@ export default function TaskDetailPage() {
         <h4>Tiến độ / sự kiện</h4>
         {events.isLoading ? <p>Đang tải events…</p> : null}
         {events.isError ? (
-          <p style={{ color: "#B52E2E" }}>
+          <p className="text-[13px] font-bold" style={{ color: "var(--sem-error-fg)" }}>
             {friendly(events.error)}{" "}
-            <button type="button" onClick={() => events.refetch()} style={{ textDecoration: "underline" }}>
+            <TactileButton variant="ghost" size="xs" type="button" onClick={() => events.refetch()}>
               Thử lại
-            </button>
+            </TactileButton>
           </p>
         ) : null}
         {!events.isLoading && !events.isError && (events.data ?? []).length === 0 ? (
