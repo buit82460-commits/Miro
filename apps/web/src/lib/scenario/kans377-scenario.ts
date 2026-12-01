@@ -655,41 +655,41 @@ export const INITIAL_EXECUTION_STRATEGIES: ExecutionStrategySpec[] = [
     id: 'reuse_result',
     name: 'Reuse Existing Results',
     viName: '1. Tái sử dụng kết quả & bằng chứng có sẵn',
-    badge: '0đ · Tức thì',
-    rationale: 'Phát hiện 15 biên bản REA-MẮT và phân tích Shot Level 2 của video KANS 377 đã lưu trong kho SHA-256.',
-    preflightReadiness: '100% Đạt (Không cần mở tab mới)',
-    estimatedCost: '0 token VLM · 0.4s',
-    verificationMethod: 'Đối chiếu mã băm SHA-256 & Epoch còn hạn',
+    badge: 'Tức thì · Demo local',
+    rationale: 'Dùng lại dữ liệu demo local đã lưu (biên bản REA-MẮT và phân tích mẫu KANS 377 trong kho SHA-256 demo). Không chạy bước live.',
+    preflightReadiness: 'Chưa kiểm tra với BE — demo local',
+    estimatedCost: 'Chưa có ước tính (chờ Backend Strategy Engine)',
+    verificationMethod: 'Đối chiếu mã băm SHA-256 demo & Epoch demo',
   },
   {
     id: 'reuse_skill',
     name: 'Reuse Validated Skills',
     viName: '2. Chạy kỹ năng đã kiểm chứng (Validated Skill)',
     badge: 'Chuẩn hóa · An toàn',
-    rationale: 'Áp dụng kỹ năng "Phân tách Hook Khoa học Da liễu KANS 377 v2.4" đã vượt qua 12/12 test cases.',
-    preflightReadiness: 'Đạt (Cần quyền đọc Library + Media Intel)',
-    estimatedCost: '~1.2K tokens · 4s',
-    verificationMethod: 'Schema Validator + Epistemic Tagging E02',
+    rationale: 'Áp dụng kỹ năng demo "Phân tách Hook Khoa học Da liễu KANS 377 v2.4". Mức validated là nhãn demo, chưa có BE xác nhận.',
+    preflightReadiness: 'Chưa kiểm tra với BE — demo local',
+    estimatedCost: 'Chưa có ước tính (chờ Backend Strategy Engine)',
+    verificationMethod: 'Schema Validator + Epistemic Tagging E02 (demo)',
   },
   {
     id: 'execute_workflow',
     name: 'Execute Existing Workflow',
     viName: '3. Thực thi Workflow định sẵn (DAG)',
     badge: '7 Nodes · Có cổng duyệt',
-    rationale: 'Chạy quy trình "wf-kans-daily-radar" từ trinh sát Profile 20 → Cắt cảnh → Soạn bài → Cổng duyệt Write Gate.',
-    preflightReadiness: 'Đạt (Profile 20 Online · Write Gate sẵn sàng)',
-    estimatedCost: '~2.8K tokens · 25s',
-    verificationMethod: 'REA-MẮT Receipt + Journal Reconcile',
+    rationale: 'Chạy workflow demo "wf-kans-daily-radar" (trinh sát → cắt cảnh → soạn bài → Write Gate). Cần BE online + tab Bridge LIVE mới chạy bước live thật.',
+    preflightReadiness: 'Kiểm tra thật qua GET /health + GET /tasks/runtime/status',
+    estimatedCost: 'Chưa có ước tính (chờ Backend Strategy Engine)',
+    verificationMethod: 'REA-MẮT Receipt + Journal Reconcile (khi có BE)',
   },
   {
     id: 'hybrid',
     name: 'Hybrid Execution (Reuse + Live Step)',
     viName: '4. Kết hợp tái sử dụng & thực thi bước thiếu (Khuyên dùng)',
     badge: 'Khuyên dùng · Tối ưu',
-    rationale: 'Tái sử dụng kết quả phân tích 2 video Level 2 (`ana-kans-01`), chỉ chạy bổ sung bước đối soát tab Threads `@kemkhongta` và tổng hợp kịch bản.',
-    preflightReadiness: 'Sẵn sàng (Tiết kiệm 78% thời gian)',
-    estimatedCost: '~950 tokens · 6s',
-    verificationMethod: 'Cross-check Evidence ID + Live Actor Verify',
+    rationale: 'Tái sử dụng dữ liệu demo local, chỉ chạy bổ sung bước đối soát live khi BE online và Bridge có tab LIVE (kiểm tra thật, không hardcode ID demo).',
+    preflightReadiness: 'Kiểm tra thật: BE online + tab Bridge LIVE',
+    estimatedCost: 'Chưa có ước tính (chờ Backend Strategy Engine)',
+    verificationMethod: 'Cross-check Evidence ID + Live Actor Verify (khi có BE)',
     recommended: true,
   },
   {
@@ -697,9 +697,9 @@ export const INITIAL_EXECUTION_STRATEGIES: ExecutionStrategySpec[] = [
     name: 'Exploratory Execution',
     viName: '5. Trinh sát mở & thử nghiệm có giám sát',
     badge: 'Cần giám sát Live',
-    rationale: 'Dò tìm mẫu video KANS 377 mới trên Douyin/TikTok qua REA-MẮT Read-only và trích xuất Candidate Workflow mới.',
-    preflightReadiness: 'Cần lease Profile 20 & theo dõi trên Live Workspace',
-    estimatedCost: '~4.5K tokens · 45s',
+    rationale: 'Dò tìm mẫu KANS 377 mới qua REA-MẮT Read-only và trích xuất Candidate Workflow mới. Chỉ chạy khi có lease Bridge thật.',
+    preflightReadiness: 'Cần BE online + lease tab Bridge LIVE (kiểm tra thật)',
+    estimatedCost: 'Chưa có ước tính (chờ Backend Strategy Engine)',
     verificationMethod: 'Human Review + Candidate Sandbox Gate',
   },
 ];
@@ -846,8 +846,8 @@ const INITIAL_CONVERSATIONS: ScenarioConversation[] = [
         timestamp: '14:20',
         title: 'Đã chọn Chiến lược Thực thi Kết hợp (Hybrid Execution)',
         content:
-          'Tái sử dụng biên bản REA-MẮT (`res-kans-kol`) và phân tích Level 2 (`ana-kans-01`), tiết kiệm 78% thời gian. Chỉ chạy live bước kiểm tra đối soát tab Threads và chuẩn bị gói xuất bản có gắn Fingerprint.',
-        meta: 'Strategy: hybrid · Preflight: READY',
+          'Tái sử dụng dữ liệu demo local KANS 377 (biên bản REA-MẮT + phân tích Level 2 mẫu). Các bước live (đối soát tab Threads, gói xuất bản Fingerprint) chỉ chạy khi BE xác nhận availability thật — xem banner runtime phía trên.',
+        meta: 'Strategy: hybrid · Preflight: kiểm tra thật qua BE',
         statusTone: 'info',
         strategyId: 'hybrid',
       },
@@ -2598,7 +2598,7 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
   const [selectedPublicationId, setSelectedPublicationId] = useState<string>('pub-kans-threads-01');
 
   // Shell & UI states
-  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('expanded');
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>(() => loadDemoPersist('sidebarMode', 'expanded'));
   const [focusMode, setFocusMode] = useState<boolean>(false);
   const [favorites, setFavorites] = useState<string[]>([
     '/workspace',
@@ -2632,6 +2632,7 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
   const [archivedAssetIds, setArchivedAssetIds] = useState<string[]>(() => loadDemoPersist('archivedAssetIds', []));
 
   // DEMO-only persist: save interactive writes to localStorage (reload keeps state).
+  useEffect(() => { saveDemoPersist('sidebarMode', sidebarMode); }, [sidebarMode]);
   useEffect(() => { saveDemoPersist('approvals', approvals); }, [approvals]);
   useEffect(() => { saveDemoPersist('publications', publications); }, [publications]);
   useEffect(() => { saveDemoPersist('tasks', tasks); }, [tasks]);
@@ -3005,7 +3006,8 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
       const newTask: ScenarioTask = {
         id: newTaskId,
         projectId: activeProjectId,
-        title: promptText.slice(0, 72),
+        // F-DUALID-01: nhãn Demo local rõ — tách biệt task BE thật (task-*).
+        title: `[Demo local] ${promptText.slice(0, 60)}`,
         goal: promptText,
         status: 'running',
         priority: 'high',
