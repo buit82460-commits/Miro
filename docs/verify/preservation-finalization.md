@@ -13,6 +13,19 @@
 | BE HEAD | `be-8afe555.bundle` — verify OK |
 | Baselines | `baselines-full.bundle` (gốc thiếu 2 refs) → thay bằng verify qua fetch từ BE bundle: `bf930d2` + `87b9bc9` objects đầy đủ, log đọc được |
 
+## B1b. Delta FE Freeze (`6d73cc9` → `5b8f73f`, source `fd10250`)
+
+FE bàn giao successor sau Engineering Freeze — BE chỉ preservation, không sửa FE:
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Freeze chain | `6d73cc9` → `f8045e6` (Freeze 1: DS tree 10 files) → `85bd83b` (Freeze 2: tasks BFF fail-closed) → `fd10250` (Freeze 3: app shell source) → `5b8f73f` (Freeze 4: verification docs) — `fd10250` ancestor của `5b8f73f` verified |
+| Scope check | FE-owned (DS tree + tasks BFF + app shell + docs); **không unrelated DeerFlow/Slice05 source** — `repos/_research/deer-flow/*` trong merge là research docs đã có trong FE history, không phải source merge mới |
+| Delta preservation | `fe-freeze-patches/` — 4 format-patches `6d73cc9..5b8f73f` (bundle range tạo rỗng do shallow quirk → format-patch là phương án thay thế, đủ khôi phục) |
+| Unified candidate | `39adfde` trên `C:/Miro-unified` (parents `86cdbbe`+`5b8f73f`, tree CLEAN) — là source of truth cho verification, không phải patch/bundle |
+| Remote | `origin/ui/port-prototype-v2` vẫn `6d73cc9` (freeze commits chưa push — FE Owner + PO quyết định) |
+| Dirty source | **Không copy** từ `C:/Miro` dirty (116 entries) hay `C:/Miro-fe-verify-fd10250` (`tsconfig.tsbuildinfo` modified regenerable) vào candidate |
+
 ## B2. Recovery Verification (đóng các mục NOT_VERIFIED cũ)
 
 | Mục | Kết quả |
