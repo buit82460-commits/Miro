@@ -1,0 +1,5537 @@
+[
+{
+"f": "backend/app/channels/AGENTS.md",
+"n": 104,
+"md": [
+"# IM channels (`app/channels/`)",
+"## Verify",
+"## Where the code misleads",
+"## Identity and security",
+"## GitHub channel"
+]
+},
+{
+"f": "backend/app/channels/__init__.py",
+"n": 16,
+"doc": "IM Channel integration for DeerFlow.  Provides a pluggable channel system that connects external messaging platforms (Feishu/Lark, Slack, Telegram) to the DeerFlow agent via the ChannelManager, which uses ``langgraph-sdk`` to communicate with Gateway's LangGraph-compatible API.",
+"syms": []
+},
+{
+"f": "backend/app/channels/allowed_users.py",
+"n": 111,
+"doc": "Shared scalar-or-list parsing for channel ID configuration.",
+"syms": [
+"fn _parse_id_entries",
+"fn parse_channel_ids",
+"fn parse_allowed_users",
+"fn parse_string_or_int_user_id"
+]
+},
+{
+"f": "backend/app/channels/base.py",
+"n": 620,
+"doc": "Abstract base class for IM channels.",
+"syms": [
+"fn attachment_delivery_text",
+"class ChannelUnavailable()",
+"class ChannelStopTimeout()",
+"fn shutdown_private_loop",
+"fn abort_connection_transport",
+"class _ThreadsafeSubmission()",
+"class Channel(__init__,is_running,supports_streaming,start,stop,on_thread_replaced,send,send_file,send_notification,send_notification_for_owner,send_group_notification_for_owner,_send_with_retry)"
+]
+},
+{
+"f": "backend/app/channels/buzz.py",
+"n": 1749,
+"doc": "Buzz (Nostr) channel: DeerFlow as a member of a Buzz workspace relay.  One NIP-42-authenticated WebSocket to ``relay_url``. Inbound kind-9 chat events are gated (pubkey allowlist, then mention/DM/thread-follow) and published to the bus; outbound replies post one kind-9 message and then stream via ki",
+"syms": [
+"fn _chunk_text",
+"fn _is_auth_required_close",
+"fn _hidden_context_marker",
+"fn _is_transient_close",
+"fn _parse_member_pubkey",
+"fn _parse_mention_free_channels",
+"class BuzzChannel(__init__,supports_streaming,start,_spawn_connection,stop,_chat_sub_id,_backlog_sub_id,_reset_backlog_state,_record_page_delivery,_backlog_filter,_page_channel,_chat_filter)"
+]
+},
+{
+"f": "backend/app/channels/buzz_nostr.py",
+"n": 201,
+"doc": "Pure Nostr (NIP-01) helpers for the Buzz channel connector.  No I/O, no wall-clock: callers supply ``created_at``. BIP-340 signing is done via ``coincurve``, which ships in the optional ``buzz`` dependency extra and is imported lazily so the rest of the app never requires it.",
+"syms": [
+"fn _require_coincurve",
+"class NostrKeys()",
+"fn _bech32_polymod",
+"fn _bech32_decode",
+"fn _parse_32_bytes",
+"fn parse_private_key",
+"fn parse_pubkey",
+"fn event_id",
+"fn sign_event",
+"fn build_auth_event",
+"fn build_chat_event",
+"fn build_edit_event",
+"fn verify_event",
+"fn req_frame",
+"fn event_frame",
+"fn close_frame"
+]
+},
+{
+"f": "backend/app/channels/buzz_run_policy.py",
+"n": 12,
+"doc": "Run-policy registration for the Buzz channel (imported for side effect from manager.py).",
+"syms": [
+"fn register_policy"
+]
+},
+{
+"f": "backend/app/channels/buzz_seen_events.py",
+"n": 398,
+"doc": "Persistent record of Buzz chat events that were fully processed.  Why this exists --------------- The Buzz connector's resubscribe filter deliberately replays rather than skips: ``since`` is the created_at of the last processed event and NIP-01 ``since`` is inclusive, so every reconnect redelivers a",
+"syms": [
+"class BuzzSeenEventStore(__init__,_ensure_loaded,_snapshot,_write_snapshot,_save,_flush_once,_request_flush,quiesce,resume,_flush_task_on_current_loop,_flush_scheduled,_flush_finished)"
+]
+},
+{
+"f": "backend/app/channels/capabilities.py",
+"n": 43,
+"doc": "Static per-provider channel capabilities.  Dependency-free on purpose: the scheduler and the Settings API read it without importing any channel SDK. ``tests/test_channel_capabilities.py`` keeps it in sync with the channel registry and the channel classes.  - ``supports_streaming``: the fallback the ",
+"syms": [
+"fn supports_proactive_notifications",
+"fn supports_proactive_group_notifications"
+]
+},
+{
+"f": "backend/app/channels/commands.py",
+"n": 102,
+"doc": "Shared command definitions used by all channel implementations.  Keeping the authoritative command set in one place ensures that channel parsers (e.g. Feishu) and the ChannelManager dispatcher stay in sync automatically — adding or removing a command here is the single edit required.",
+"syms": [
+"fn _is_leading_mention_token",
+"fn strip_leading_mentions",
+"fn extract_connect_code",
+"fn is_known_channel_command",
+"fn is_feishu_task_command"
+]
+},
+{
+"f": "backend/app/channels/connection_identity.py",
+"n": 91,
+"doc": "Helpers for attaching persisted channel connection ownership to inbound messages.",
+"syms": [
+"fn attach_connection_identity",
+"fn fallback_store_channel",
+"fn lookup_thread_id",
+"fn feishu_private_binding"
+]
+},
+{
+"f": "backend/app/channels/credential_staging.py",
+"n": 56,
+"doc": "Best-effort cleanup for identifiable crash-orphaned credential copies.  All calls touch disk and belong on the existing worker-thread state-load paths. Only the reserved per-target namespace is owned here: anonymous temporary files from older releases cannot safely be attributed to a credential writ",
+"syms": [
+"fn credential_staging_prefix",
+"fn cleanup_stale_credential_staging"
+]
+},
+{
+"f": "backend/app/channels/dedupe_store.py",
+"n": 309,
+"doc": "Inbound webhook dedupe store.  The manager-level inbound dedupe (``ChannelManager._inbound_dedupe_key``) guards an agent run / final answer against provider redeliveries. The default store is an in-process ``OrderedDict`` (backward compatible, single-pod). A shared store (e.g. Postgres) can be injec",
+"syms": [
+"class InboundDedupeStore(try_record,release)",
+"class MemoryInboundDedupeStore(__init__,try_record,release)",
+"class PostgresInboundDedupeStore(__init__,_resolve_session_factory,try_record,release)",
+"fn _gateway_workers",
+"fn _build_postgres_store",
+"fn make_inbound_dedupe_store"
+]
+},
+{
+"f": "backend/app/channels/dingtalk.py",
+"n": 1402,
+"doc": "DingTalk channel implementation.",
+"syms": [
+"fn _normalize_conversation_type",
+"fn _parse_allowed_users",
+"fn _is_dingtalk_command",
+"fn _display_filename",
+"fn _extract_text_from_rich_text",
+"fn _split_markdown_table_row",
+"fn _convert_markdown_table",
+"fn _adapt_markdown_for_dingtalk",
+"class DingTalkChannel(__init__,supports_streaming,start,stop,_request_stream_shutdown,_begin_stream_shutdown,_shutdown_stream,_resolve_routing,send,_send_markdown_fallback,send_file,_run_stream)",
+"class _DingTalkMessageHandler(__init__,pre_start,raw_process,process)"
+]
+},
+{
+"f": "backend/app/channels/discord.py",
+"n": 1486,
+"doc": "Discord channel integration using discord.py.",
+"syms": [
+"class _CodeBlock()",
+"fn _code_blocks",
+"fn _block_at",
+"fn _fence_is_carried",
+"fn _close_code_block",
+"fn _hard_split_point",
+"fn _line_split_point",
+"fn _next_split",
+"class _NotClaimed()",
+"fn _parse_discord_guild_id",
+"fn _parse_allowed_guilds",
+"fn _parse_allowed_channels",
+"class DiscordChannel(__init__,start,_load_active_threads,_record_thread_mapping,_persist_thread_mappings,_persist_thread_mappings_async,_read_attachment_bytes,stop,is_running,_run_on_discord_loop,send,send_file)"
+]
+},
+{
+"f": "backend/app/channels/feishu.py",
+"n": 2406,
+"doc": "Feishu/Lark channel — connects to Feishu via WebSocket (no public IP needed).",
+"syms": [
+"class StoreLookupUnresolved(__init__)",
+"class _ParsedMessage()",
+"class _Routing()",
+"class _RoutingAttempt(release_reservation)",
+"fn _rewrite_outside_inline_code",
+"fn _card_markdown",
+"fn _card_char_bytes",
+"fn _card_text_bytes",
+"fn _card_text_budget",
+"fn _fitting_prefix_end",
+"fn _clip_card_text",
+"fn _split_card_text",
+"fn _is_feishu_command",
+"fn _append_post_file_placeholders",
+"fn _post_link_text",
+"fn _post_code_block_text"
+]
+},
+{
+"f": "backend/app/channels/feishu_card_interaction.py",
+"n": 288,
+"doc": "Feishu interactive clarification cards — outbound half.  When an ``ask_clarification`` interrupt carries options, the Feishu channel can render the question as an interactive button card instead of plain text. This module owns the two pieces of that path:  - :class:`ClarificationCardRequest` — extra",
+"syms": [
+"class PendingCardEntry()",
+"class ClarificationCardRequest(from_metadata)",
+"fn build_button_card",
+"class PendingCardRegistry(__init__,register,consume_if_originator,discard_card,discard_thread,prune_expired,get_pending_entry,__len__)"
+]
+},
+{
+"f": "backend/app/channels/feishu_run_policy.py",
+"n": 15,
+"doc": "Per-run policy registration for the Feishu channel.",
+"syms": [
+"fn register_policy"
+]
+},
+{
+"f": "backend/app/channels/github.py",
+"n": 114,
+"doc": "GitHub channel — webhook-driven IM channel for PR/issue comments.  Unlike other IM channels (Feishu, Slack, Telegram) which long-poll or use WebSockets, GitHub delivers messages via HTTP push webhooks. This channel therefore has a no-op ``start``/``stop`` — inbound messages arrive through ``POST /ap",
+"syms": [
+"class GitHubChannel(__init__,start,stop,send)"
+]
+},
+{
+"f": "backend/app/channels/goal_status.py",
+"n": 152,
+"doc": "Text of the IM ``/goal`` replies, mirroring the web goal bar.  The status reply follows ``describeGoalBar`` in ``frontend/src/components/workspace/goal-status-helpers.ts``: an active goal wins over a met record; while a run is in flight, a stand-down left by an earlier run is not shown; when idle, a",
+"syms": [
+"fn goal_reply_text",
+"fn is_active_goal_state",
+"fn _count",
+"fn _stop_line",
+"fn goal_status_text"
+]
+},
+{
+"f": "backend/app/channels/inbound_files.py",
+"n": 41,
+"doc": "Shared helpers for inbound channel file descriptors.  Used by Telegram/Discord (and any future channel) so filename sanitization and size coercion cannot drift between adapters that feed the same upload pipeline.",
+"syms": [
+"fn safe_inbound_filename",
+"fn coerce_file_size"
+]
+},
+{
+"f": "backend/app/channels/leadership.py",
+"n": 225,
+"doc": "Per-provider leader lease bookkeeping for one Gateway instance (``channels.leader_lease``).  The shared ``channel_leases`` table (``deerflow.persistence.channel_leases``) decides, against the database clock, which instance may hold a provider's platform connection. This module keeps the holder's sid",
+"syms": [
+"class ChannelLeaseRepository(acquire,renew,release,get,list_all)",
+"class RenewOutcome()",
+"class _Held()",
+"class ChannelLeadership(__init__,now,holds,has_record,held_providers,leader_of,peer_leads,peer_transport_running,forget,acquire,renew,release)"
+]
+},
+{
+"f": "backend/app/channels/manager.py",
+"n": 4446,
+"doc": "ChannelManager — consumes inbound messages and dispatches them to the DeerFlow agent via Gateway.",
+"syms": [
+"class _RunAdmission()",
+"class _RunFailedFrame()",
+"class _ConversationSwitched()",
+"fn _run_admission_scope",
+"fn _note_run_requested",
+"fn _note_run_confirmed",
+"fn _note_run_error",
+"class StalePinRecovery()",
+"fn _make_gateway_client",
+"fn _make_langgraph_client",
+"fn _slim_metadata",
+"fn register_inbound_file_reader",
+"fn _read_http_inbound_file",
+"fn _url_host",
+"fn _inbound_file_label",
+"fn _reader_error_summary"
+]
+},
+{
+"f": "backend/app/channels/message_bus.py",
+"n": 433,
+"doc": "MessageBus — async pub/sub hub that decouples channels from the agent dispatcher.",
+"syms": [
+"fn cleanup_inbound_files",
+"class InboundMessageType()",
+"class InboundMessage()",
+"class ResolvedAttachment()",
+"class OutboundMessage()",
+"class InboundQueueFullError()",
+"class InboundQueueClosedError()",
+"class InboundReservationExpiredError()",
+"class InboundReservation(__init__,commit,release)",
+"class MessageBus(__init__,publish_inbound,reserve_inbound,_commit_inbound,_release_inbound_reservation,get_inbound,get_inbound_nowait,set_inbound_claim,claim_inbound,release_inbound_claim,inbound_task_done,join_inbound)"
+]
+},
+{
+"f": "backend/app/channels/notification_groups.py",
+"n": 87,
+"doc": "SDK-free checks for explicit group notification destinations.",
+"syms": [
+"fn notification_group_display_name",
+"fn is_feishu_notification_group",
+"fn qq_notification_group_openid",
+"fn wecom_notification_group_chat_id",
+"fn is_notification_group"
+]
+},
+{
+"f": "backend/app/channels/qq.py",
+"n": 611,
+"doc": "QQ Open Platform text channel over an outbound WebSocket connection.",
+"syms": [
+"class QQAPIError()",
+"class QQTransportError()",
+"fn validate_gateway_url",
+"fn _parse_open_id",
+"fn _parse_allowed_users",
+"class _GatewayConnect(process_redirect)",
+"class _ReplyContext()",
+"class QQChannel(__init__,is_running,_setup_transport,start,stop,_stop,_get_access_token,_api_request,_listen,_run_connection,_heartbeat,_read_frames)"
+]
+},
+{
+"f": "backend/app/channels/reply_locale.py",
+"n": 107,
+"doc": "Language and wording of the replies DeerFlow itself writes in IM chats.  Host replies (the ``/connect`` handshake below, ``/goal`` in ``goal_status.py``) use the binding owner's web UI language (the ``locale`` user preference, which the web app keeps in sync), else ``channel_connections.notification",
+"syms": [
+"fn supported_locale",
+"fn resolve_reply_locale",
+"class ReplyLocaleResolver(locale_for)",
+"fn connect_reply_text"
+]
+},
+{
+"f": "backend/app/channels/run_policy.py",
+"n": 130,
+"doc": "Per-channel run policy registry.  Holds the global ``CHANNEL_RUN_POLICY`` map and its :class:`ChannelRunPolicy` descriptor. Split into its own module so channels can register their own policy entries (typically as a side-effect of importing their package) without creating a circular dependency on :m",
+"syms": [
+"class ChannelRunPolicy(__post_init__)"
+]
+},
+{
+"f": "backend/app/channels/runtime_config_store.py",
+"n": 531,
+"doc": "Persistence for IM channel configuration entered from the web UI (\"runtime config\").  An admin can connect a provider from the browser instead of editing ``config.yaml``: the credentials it enters, and a later disconnect, are stored per provider and overlaid on the ``channels.*`` blocks by :func:`me",
+"syms": [
+"class ChannelRuntimeConfigEncryptionUnavailable()",
+"class RuntimeConfigStore(can_store_credentials,load_all,get_provider_config,set_provider_config,set_provider_disconnected,versions)",
+"fn _runtime_config_file_lock",
+"class ChannelRuntimeConfigStore(__init__,_load,_mutation,_save,load_all,get_provider_config,set_provider_config,set_provider_disconnected,remove_provider_config,versions)",
+"class SqlChannelRuntimeConfigStore(__init__,legacy_path,can_store_credentials,load_all,get_provider_config,set_provider_config,set_provider_disconnected,versions,import_legacy_json,_encrypt,_decode,_report)",
+"fn _read_legacy_file",
+"fn _remove_legacy_file",
+"fn default_runtime_config_path",
+"fn resolve_runtime_config_store",
+"fn _provider_enabled",
+"fn runtime_channel_disconnected",
+"fn overlay_runtime_channel_configs",
+"fn merge_runtime_channel_configs",
+"fn apply_runtime_connection_config"
+]
+},
+{
+"f": "backend/app/channels/sandbox_files.py",
+"n": 52,
+"doc": "Shared lifecycle-safe synchronization for inbound channel attachments.",
+"syms": [
+"fn sync_file_to_thread_sandbox"
+]
+},
+{
+"f": "backend/app/channels/service.py",
+"n": 1258,
+"doc": "ChannelService — manages the lifecycle of all IM channels.",
+"syms": [
+"fn _channel_has_credentials",
+"fn enabled_transport_providers",
+"fn _resolve_service_url",
+"fn _resolve_positive_int",
+"fn _resolve_non_negative_float",
+"fn _runtime_config_enabled",
+"fn _prepare_runtime_config",
+"fn _make_connection_repo",
+"fn _default_lease_owner_id",
+"fn _make_leadership",
+"class ChannelService(__init__,from_app_config,start,ensure_ready_channels,ensure_channel_ready,stop,_load_channel_config,_read_channel_config,_runtime_store,_channel_lock,_bump_config_epoch,restart_channel)",
+"fn get_channel_service",
+"fn start_channel_service",
+"fn stop_channel_service"
+]
+},
+{
+"f": "backend/app/channels/slack.py",
+"n": 842,
+"doc": "Slack channel — connects via Socket Mode (no public IP needed).",
+"syms": [
+"fn _escape_slack_text",
+"fn _parse_allowed_users",
+"fn _strip_leading_slack_bot_mention",
+"fn _unescape_slack_text",
+"class SlackChannel(__init__,start,_connect_socket_mode,stop,_close_socket_client,send,_outbound_retry_delay,_slack_retry_after_seconds,send_file,_initialize_operator_web_client,_web_client_for_connection,_get_web_client_for_message)"
+]
+},
+{
+"f": "backend/app/channels/store.py",
+"n": 436,
+"doc": "ChannelStore — persists IM chat-to-DeerFlow thread bindings.  ``ChannelManager`` maps every unbound IM conversation (``channel_name:chat_id[:topic_id]``) to the DeerFlow thread it runs on. Two implementations share the :class:`ChannelStore` protocol:  - :class:`SqlChannelStore` keeps the bindings in",
+"syms": [
+"class ChannelStore(get_thread_id,set_thread_id,claim_thread_id,remove,list_entries)",
+"fn default_store_path",
+"class JsonChannelStore(__init__,path,channels_dir,_ensure_loaded,_save,_get_sync,_set_sync,_claim_sync,_remove_sync,_list_sync,get_thread_id,set_thread_id)",
+"class SqlChannelStore(__init__,legacy_path,channels_dir,get_thread_id,set_thread_id,claim_thread_id,remove,list_entries,import_legacy_json)",
+"fn _read_legacy_file",
+"fn _legacy_binding",
+"fn _stamp",
+"fn _rename_migrated",
+"fn resolve_channel_store"
+]
+},
+{
+"f": "backend/app/channels/telegram.py",
+"n": 1393,
+"doc": "Telegram channel — connects via long-polling (no public IP needed).",
+"syms": [
+"fn _has_rich_constructs",
+"fn _utf16_width",
+"fn _first_utf16_chunk",
+"fn _load_telegram_input_file",
+"fn _parse_telegram_user_id",
+"fn _parse_allowed_users",
+"class TelegramChannel(__init__,supports_streaming,start,stop,_request_telegram_cleanup,_stop_telegram_loop,send,_remember_reply_thread,_send_stream_update,_finalize_stream_message,_edit_final_chunk,_can_send_rich)"
+]
+},
+{
+"f": "backend/app/channels/wechat.py",
+"n": 1926,
+"doc": "WeChat channel — connects to iLink via long-polling.",
+"syms": [
+"class MessageItemType()",
+"class UploadMediaType()",
+"fn _build_ilink_client_version",
+"fn _build_wechat_uin",
+"fn _md5_hex",
+"fn _read_outbound_bytes",
+"fn _encrypted_size_for_aes_128_ecb",
+"fn _validate_aes_128_key",
+"fn _encrypt_aes_128_ecb",
+"fn _decrypt_aes_128_ecb",
+"fn _safe_media_filename",
+"fn _build_cdn_upload_url",
+"fn _encode_outbound_media_aes_key",
+"fn _media_url_host",
+"fn _media_download_error_summary",
+"fn _detect_image_extension_and_mime"
+]
+},
+{
+"f": "backend/app/channels/wechat_qr_login.py",
+"n": 225,
+"doc": "Short-lived browser QR login sessions; bot credentials never leave the server.",
+"syms": [
+"fn _wechat_api_url",
+"class QRLoginError(__init__)",
+"class _Session(response)",
+"class WechatQRLogin(__init__,request,_get,mutation,start,cancel,poll)"
+]
+},
+{
+"f": "backend/app/channels/wecom.py",
+"n": 873,
+"doc": "",
+"syms": [
+"fn _group_workspace_id",
+"fn _file_md5",
+"fn _open_binary",
+"fn _clip_to_byte_limit",
+"fn _split_for_byte_limit",
+"class WeComChannel(__init__,allowed_media_host_suffixes,supports_streaming,_clear_ws_context,_send_ws_upload_command,start,_on_ws_task_done,_on_ws_error,_on_ws_disconnected,_begin_ws_shutdown,stop,send)"
+]
+},
+{
+"f": "backend/app/gateway/AGENTS.md",
+"n": 102,
+"md": [
+"# Gateway API (`app/gateway/`)",
+"## Verify",
+"## Trust boundary",
+"## Runs and threads",
+"## Lifecycle"
+]
+},
+{
+"f": "backend/app/gateway/__init__.py",
+"n": 12,
+"doc": "",
+"syms": [
+"fn __getattr__"
+]
+},
+{
+"f": "backend/app/gateway/app.py",
+"n": 1551,
+"doc": "",
+"syms": [
+"fn _installed_plugin_namespace",
+"fn _resolve_extension_plugin_management",
+"fn _resolve_extension_plugin_management_async",
+"fn _ensure_admin_user",
+"fn _iter_store_items",
+"fn _migrate_orphaned_threads",
+"fn _warm_memory_retrieval",
+"fn _shutdown_memory_backend",
+"fn _run_startup_trash_sweep",
+"fn _run_startup_queued_upload_sweep",
+"fn _run_startup_storage_sweeps",
+"fn _shutdown_startup_trash_sweep",
+"fn _shutdown_scheduled_task_service",
+"fn _shutdown_subagent_batch_service",
+"fn _load_credentials_cipher",
+"fn _scheduled_task_notification_repos"
+]
+},
+{
+"f": "backend/app/gateway/artifact_archive.py",
+"n": 278,
+"doc": "Fail-closed ZIP construction for files presented by one run.",
+"syms": [
+"class ArtifactArchiveError(__init__)",
+"class ArtifactArchiveResult()",
+"class _ArchiveMember()",
+"fn _reject",
+"fn _too_large",
+"fn _check_deadline",
+"fn _is_link_like",
+"fn _member",
+"fn _hash_descriptor",
+"fn _copy_member",
+"fn build_artifact_archive"
+]
+},
+{
+"f": "backend/app/gateway/auth/__init__.py",
+"n": 42,
+"doc": "Authentication module for DeerFlow.  This module provides: - JWT-based authentication - Provider Factory pattern for extensible auth methods - UserRepository interface for storage backends (SQLite)",
+"syms": []
+},
+{
+"f": "backend/app/gateway/auth/config.py",
+"n": 82,
+"doc": "Authentication configuration for DeerFlow.",
+"syms": [
+"class AuthConfig()",
+"fn _load_or_create_secret",
+"fn get_auth_config",
+"fn set_auth_config"
+]
+},
+{
+"f": "backend/app/gateway/auth/credential_file.py",
+"n": 48,
+"doc": "Write initial admin credentials to a restricted file instead of logs.  Logging secrets to stdout/stderr is a well-known CodeQL finding (py/clear-text-logging-sensitive-data) — in production those logs get collected into ELK/Splunk/etc and become a secret sprawl source. This helper writes the credent",
+"syms": [
+"fn write_initial_credentials"
+]
+},
+{
+"f": "backend/app/gateway/auth/errors.py",
+"n": 47,
+"doc": "Typed error definitions for auth module.  AuthErrorCode: exhaustive enum of all auth failure conditions. TokenError: exhaustive enum of JWT decode failures. AuthErrorResponse: structured error payload for HTTP responses.",
+"syms": [
+"class AuthErrorCode()",
+"class TokenError()",
+"class AuthErrorResponse()",
+"fn token_error_to_code"
+]
+},
+{
+"f": "backend/app/gateway/auth/jwt.py",
+"n": 58,
+"doc": "JWT token creation and verification.",
+"syms": [
+"class TokenPayload()",
+"fn create_access_token",
+"fn decode_token"
+]
+},
+{
+"f": "backend/app/gateway/auth/local_provider.py",
+"n": 157,
+"doc": "Local email/password authentication provider.",
+"syms": [
+"class LocalAuthProvider(__init__,authenticate,get_user,create_user,create_first_admin,get_user_by_oauth,count_users,count_admin_users,update_user,get_user_by_email,create_oauth_user)"
+]
+},
+{
+"f": "backend/app/gateway/auth/login_throttle.py",
+"n": 121,
+"doc": "Resolve and hold the Gateway's login throttle store.  The auth router counts failed local logins through a :class:`~deerflow.persistence.login_throttle.LoginThrottleStore`. Which implementation backs it is decided once per process from ``auth.local.throttle_storage`` and ``database.backend`` (:func:",
+"syms": [
+"fn resolve_login_throttle_store",
+"fn installed_login_throttle_store",
+"fn install_login_throttle_store",
+"fn reset_login_throttle_store",
+"fn resolve_and_install_from_live_config"
+]
+},
+{
+"f": "backend/app/gateway/auth/models.py",
+"n": 55,
+"doc": "User Pydantic models for authentication.",
+"syms": [
+"fn _utc_now",
+"class User()",
+"class UserResponse()"
+]
+},
+{
+"f": "backend/app/gateway/auth/oidc.py",
+"n": 488,
+"doc": "OIDC (OpenID Connect) authentication service.  Provides provider-agnostic OIDC operations: discovery, authorization URL generation, token exchange, ID token validation, and userinfo retrieval.",
+"syms": [
+"class OIDCMetadata()",
+"class OIDCIdentity()",
+"class OIDCError()",
+"class OIDCProviderError()",
+"class OIDCValidationError()",
+"class OIDCUserInfoMismatch()",
+"fn _json_object",
+"class OIDCService(__init__,close,discover,_metadata_from_dict,build_authorization_url,exchange_code,_load_jwks,_resolve_signing_key,validate_id_token,fetch_userinfo,authenticate_callback)"
+]
+},
+{
+"f": "backend/app/gateway/auth/oidc_state.py",
+"n": 124,
+"doc": "OIDC state management via signed HttpOnly cookies.  Stores OIDC state, nonce, and PKCE verifier in a short-lived signed cookie instead of server-side storage. This keeps the implementation stateless and compatible with multi-worker deployments without Redis.",
+"syms": [
+"class OIDCStatePayload()",
+"fn _sign_state_payload",
+"fn _verify_state_signed",
+"fn generate_oidc_state",
+"fn generate_nonce",
+"fn generate_code_verifier",
+"fn compute_code_challenge",
+"fn _base64url_encode",
+"fn _cookie_name",
+"fn set_state_cookie",
+"fn get_state_cookie",
+"fn delete_state_cookie"
+]
+},
+{
+"f": "backend/app/gateway/auth/password.py",
+"n": 80,
+"doc": "Password hashing utilities with versioned hash format.  Hash format: ``$dfv<N>$<bcrypt_hash>`` where ``<N>`` is the version.  - **v1** (legacy): ``bcrypt(password)`` — plain bcrypt, susceptible to   72-byte silent truncation. - **v2** (current): ``bcrypt(b64(sha256(password)))`` — SHA-256 pre-hash  ",
+"syms": [
+"fn _pre_hash_v2",
+"fn hash_password",
+"fn verify_password",
+"fn needs_rehash",
+"fn hash_password_async",
+"fn verify_password_async"
+]
+},
+{
+"f": "backend/app/gateway/auth/pat.py",
+"n": 299,
+"doc": "Personal Access Token (PAT) credentials for programmatic API access.  Tokens are ``dfp_`` + base62(32 CSPRNG bytes), shown exactly once in the create response and persisted only as a SHA-256 digest. Validation is a digest-indexed lookup plus a constant-time re-comparison, with a single generic failu",
+"syms": [
+"fn is_pat_allowed_route",
+"fn pat_route_scope",
+"fn _base62_width",
+"fn _base62",
+"fn generate_pat_token",
+"fn pat_token_digest",
+"fn digest_matches",
+"fn extract_bearer_token",
+"fn authenticate_pat",
+"fn validate_scopes"
+]
+},
+{
+"f": "backend/app/gateway/auth/providers.py",
+"n": 24,
+"doc": "Auth provider abstraction.",
+"syms": [
+"class AuthProvider(authenticate,get_user)"
+]
+},
+{
+"f": "backend/app/gateway/auth/repositories/__init__.py",
+"n": 0,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/app/gateway/auth/repositories/base.py",
+"n": 188,
+"doc": "User repository interface for abstracting database operations.",
+"syms": [
+"class LastAdminRemainsError()",
+"class LastActiveAdminError()",
+"class UserNotFoundError()",
+"class UserRepository(create_user,create_first_admin,get_user_by_id,get_user_by_email,set_disabled,update_system_role,update_user,count_users,list_user_ids,list_users,count_admin_users,get_user_by_oauth)"
+]
+},
+{
+"f": "backend/app/gateway/auth/repositories/sqlite.py",
+"n": 448,
+"doc": "SQLAlchemy-backed UserRepository implementation.  Uses the shared async session factory from ``deerflow.persistence.engine`` — the ``users`` table lives in the same database as ``threads_meta``, ``runs``, ``run_events``, and ``feedback``.  Constructor takes the session factory directly (same pattern",
+"syms": [
+"fn _driver_constraint_name",
+"fn _is_oauth_identity_violation",
+"fn _is_email_violation",
+"fn _is_uniqueness_violation",
+"fn _violated_constraint",
+"fn _normalize_email",
+"class SQLiteUserRepository(__init__,_row_to_user,_user_to_row,create_user,_insert_user,_serialize_first_admin_claim,create_first_admin,get_user_by_id,get_user_by_email,update_system_role,set_disabled,_serialize_account_role_mutation)"
+]
+},
+{
+"f": "backend/app/gateway/auth/reset_admin.py",
+"n": 91,
+"doc": "CLI tool to reset an admin password.  Usage:     python -m app.gateway.auth.reset_admin     python -m app.gateway.auth.reset_admin --email admin@example.com  Writes the new password to ``.deer-flow/admin_initial_credentials.txt`` (mode 0600) instead of printing it, so CI / log aggregators never see ",
+"syms": [
+"fn _run",
+"fn main"
+]
+},
+{
+"f": "backend/app/gateway/auth/session_cookie.py",
+"n": 110,
+"doc": "Browser session cookie policy for Gateway authentication.",
+"syms": [
+"class SessionCookiePolicy()",
+"fn _env_flag_enabled",
+"fn _request_hostname",
+"fn is_local_browser_origin",
+"fn _remember_me_from_cookie",
+"fn resolve_session_cookie_policy",
+"fn set_session_cookie"
+]
+},
+{
+"f": "backend/app/gateway/auth/session_cookie_state.py",
+"n": 6,
+"doc": "Request-state keys shared by session and CSRF cookie handling.",
+"syms": []
+},
+{
+"f": "backend/app/gateway/auth/user_provisioning.py",
+"n": 120,
+"doc": "User provisioning for OIDC logins.  Handles the logic of finding existing users, auto-creating new ones, and enforcing email domain restrictions. A pre-existing local account is never auto-linked to an OIDC identity: an email collision blocks the SSO login with a 409 instead, so an SSO login can nev",
+"syms": [
+"fn get_or_provision_oidc_user",
+"fn _resolve_role"
+]
+},
+{
+"f": "backend/app/gateway/auth_disabled.py",
+"n": 58,
+"doc": "Shared helpers for local/E2E auth-disabled mode.",
+"syms": [
+"fn is_explicit_production_environment",
+"fn is_auth_disabled_requested",
+"fn is_auth_disabled",
+"fn warn_if_auth_disabled_enabled",
+"fn get_auth_disabled_user"
+]
+},
+{
+"f": "backend/app/gateway/auth_middleware.py",
+"n": 250,
+"doc": "Global authentication middleware — fail-closed safety net.  Rejects unauthenticated requests to non-public paths with 401. When a request passes the cookie check, resolves the JWT payload to a real ``User`` object and stamps it into both ``request.state.user`` and the ``deerflow.runtime.user_context",
+"syms": [
+"fn _is_public",
+"class AuthMiddleware(__init__,dispatch)"
+]
+},
+{
+"f": "backend/app/gateway/authz.py",
+"n": 1093,
+"doc": "Authorization decorators and context for DeerFlow.  Inspired by LangGraph Auth system: https://github.com/langchain-ai/langgraph/blob/main/libs/sdk-py/langgraph_sdk/auth/__init__.py  **Usage:**  1. Use ``@require_auth`` on routes that need authentication 2. Use ``@require_permission(\"resource\", \"act",
+"syms": [
+"class Permissions()",
+"class AuthContext(__init__,is_authenticated,has_permission,require_user)",
+"fn get_auth_context",
+"fn require_cancel_permission_if",
+"fn _make_test_request_stub",
+"fn _get_route_authorization_config",
+"fn _route_authorization_config_async",
+"fn assignable_role_names",
+"fn _get_cached_route_provider",
+"fn resolve_route_permissions",
+"fn resolve_route_permissions_for_request",
+"class _AuthorizationUnavailable(__init__)",
+"fn _resolve_route_scoped_authorization",
+"fn resolve_model_authorization",
+"fn authorize_model_use",
+"fn resolve_skill_authorization"
+]
+},
+{
+"f": "backend/app/gateway/browser_capability.py",
+"n": 72,
+"doc": "Shared browser-control capability checks for Gateway surfaces.",
+"syms": [
+"class BrowserCapability()",
+"fn _tool_config",
+"fn _tool_extra",
+"fn browser_capability",
+"fn ensure_browser_runtime_available"
+]
+},
+{
+"f": "backend/app/gateway/capabilities.py",
+"n": 254,
+"doc": "Adapters over existing integration services; no duplicate credential/config store.",
+"syms": [
+"class CapabilityInstallation()",
+"class InstallationList()",
+"class AdapterContext()",
+"class CapabilityAdapter(list_installations,install)",
+"fn validate_mcp_connection",
+"class MCPAdapter(list_installations,install)",
+"class BusinessAdapter(list_installations,install)",
+"class LarkAdapter(list_installations,install)",
+"class SkillAdapter(list_installations,install)",
+"class AdapterRegistry(__init__,register,get)",
+"fn list_installations"
+]
+},
+{
+"f": "backend/app/gateway/checkpoint_lineage.py",
+"n": 541,
+"doc": "Shared helpers for resolving replay checkpoints on one checkpoint lineage.",
+"syms": [
+"fn task_interrupts_by_id",
+"fn is_hitl_approval_payload",
+"fn hitl_approval_payloads",
+"class CheckpointLineageError()",
+"class CheckpointParentMissingError()",
+"class CheckpointLineageIntegrityError()",
+"class CheckpointLineageTimeoutError()",
+"fn replay_lineage_timeout_http_error",
+"fn checkpoint_messages",
+"fn checkpoint_configurable",
+"fn checkpoint_metadata",
+"fn _has_postgres_stamps",
+"fn channel_versions_match",
+"fn is_duration_only_checkpoint",
+"fn has_duration_stamps_without_marker",
+"fn _snapshot_versions"
+]
+},
+{
+"f": "backend/app/gateway/checkpoint_mode_errors.py",
+"n": 23,
+"doc": "Map checkpoint-mode guard failures to precise HTTP statuses.  A mismatch means the thread's persisted checkpoints conflict with the process's frozen mode (operator-actionable, 409); a reconfiguration means the process itself is mid mode-flip (transient, 503). Both must surface their message — a gene",
+"syms": [
+"fn checkpoint_mode_http_error"
+]
+},
+{
+"f": "backend/app/gateway/checkpoint_retention.py",
+"n": 670,
+"doc": "Thread-level checkpoint retention enforcing the #4189 item 3 contract.  Implements exactly the two deletion shapes proven safe by ``docs/checkpoint-retention-contract.md`` and its executable suite (``tests/test_checkpoint_retention_contract.py``) — nothing else:  - **Trailing duration-only leaves** ",
+"syms": [
+"class RetentionPolicy()",
+"class RetentionReport()",
+"class _Node()",
+"fn _thread_config",
+"fn _row_field",
+"fn _mark_duration_leaves_without_the_marker",
+"fn _storage_saver",
+"fn _ensure_supported_saver",
+"fn _thread_storage_stats",
+"fn _checkpoint_has_writes",
+"fn _checkpoint_ids_with_writes",
+"fn _delete_checkpoint_rows",
+"fn _delete_unreachable_blobs",
+"fn enforce_thread_retention",
+"fn enforce_trailing_duration_retention",
+"fn enforce_completed_run_retention"
+]
+},
+{
+"f": "backend/app/gateway/config.py",
+"n": 27,
+"doc": "",
+"syms": [
+"class GatewayConfig()",
+"fn get_gateway_config"
+]
+},
+{
+"f": "backend/app/gateway/context_usage.py",
+"n": 93,
+"doc": "Compute the current message-context usage for a thread.",
+"syms": [
+"fn _count_messages_approximately",
+"fn _load_checkpoint_messages",
+"fn _resolve_thread_model_name",
+"fn build_context_usage_payload",
+"fn build_context_usage"
+]
+},
+{
+"f": "backend/app/gateway/conversation_access.py",
+"n": 358,
+"doc": "Grant a bounded transcript reader from explicit run-request references.",
+"syms": [
+"fn _source_id",
+"fn _visible_text",
+"fn _json",
+"fn _inline_output_limit",
+"fn _fit_text",
+"fn conversation_references_enabled",
+"fn _is_int",
+"fn _item",
+"fn prepare_conversation_reader",
+"fn prepare_scheduled_conversation_reader",
+"fn _prepare_owner_bound_conversation_reader"
+]
+},
+{
+"f": "backend/app/gateway/conversation_reader.py",
+"n": 202,
+"doc": "Request-independent visible transcript pagination for Gateway consumers.  Callers own authentication, thread ownership, and read permission checks. Every storage query receives the explicit caller identity; this module never derives access from a model argument or an ambient HTTP request.",
+"syms": [
+"fn read_visible_message_page",
+"fn default_history_hidden_run_ids",
+"fn _message_type",
+"fn _is_thread_history_hidden_message_row",
+"fn scan_visible_thread_messages",
+"fn _validate_message_scan_rows",
+"fn _raise_non_advancing_message_scan"
+]
+},
+{
+"f": "backend/app/gateway/coordination_workers.py",
+"n": 410,
+"doc": "Gateway execution of durable coordination tasks using caller-bound AgentRuns.",
+"syms": [
+"class CoordinationWorkers(__init__,start_recovery,close,_new_grant,dispatch,dispatch_bound_channel,authority,authorize,submit_input,submit_task_decision,view,recover_once)",
+"fn worker_context",
+"fn worker_error",
+"fn managed_task",
+"fn direct_worker_run"
+]
+},
+{
+"f": "backend/app/gateway/coordinator_agent.py",
+"n": 148,
+"doc": "A Gateway-owned planning graph for an explicitly coordinated root Task.",
+"syms": [
+"class PlannedTask()",
+"class TaskDecision()",
+"class _InvalidPlannerReply()",
+"fn _retry_planner_error",
+"fn build_coordinator_factory"
+]
+},
+{
+"f": "backend/app/gateway/csrf_middleware.py",
+"n": 288,
+"doc": "CSRF protection middleware for FastAPI.  Per RFC-001: State-changing operations require CSRF protection.",
+"syms": [
+"fn is_secure_request",
+"fn generate_csrf_token",
+"fn should_check_csrf",
+"fn is_auth_endpoint",
+"fn _host_with_optional_port",
+"fn _normalize_origin",
+"fn _configured_cors_origins",
+"fn get_configured_cors_origins",
+"fn _first_header_value",
+"fn _forwarded_param",
+"fn _request_scheme",
+"fn _request_origin",
+"fn is_allowed_auth_origin",
+"fn auth_csrf_cookie_settings",
+"class CSRFMiddleware(__init__,dispatch)",
+"fn get_csrf_token"
+]
+},
+{
+"f": "backend/app/gateway/deps.py",
+"n": 1650,
+"doc": "Centralized accessors for singleton objects stored on ``app.state``.  **Getters** (used by routers): raise 503 when a required dependency is missing, except ``get_store`` which returns ``None``.  ``AppConfig`` is intentionally *not* cached on ``app.state``. Routers and the run path resolve it throug",
+"syms": [
+"fn _agent_runs_host_after_install",
+"fn _browser_tools_enabled_in_config",
+"fn _gateway_worker_count",
+"fn _multi_process_signal",
+"fn _stream_bridge_is_cross_process",
+"fn _enforce_postgres_for_multi_worker",
+"fn multi_process_deployment",
+"fn _channel_leader_lease",
+"fn _enabled_channel_transport_providers",
+"fn credentials_key_consumers",
+"fn _enforce_credentials_key",
+"fn _validate_agent_storage",
+"fn _validate_provisioner_environment",
+"fn _probe_managed_subagent_file_storage",
+"fn _validate_login_throttle_storage",
+"fn _validate_memory_retrieval_index"
+]
+},
+{
+"f": "backend/app/gateway/extension_agent_runs.py",
+"n": 614,
+"doc": "Adapt the normal Gateway run routes to a revocable extension capability.",
+"syms": [
+"fn _configuration_json_default",
+"fn _json_object",
+"fn _view",
+"class GatewayAgentRunsHost(__init__,close,bind,capture_batch_authority,restore_batch_authority,restore_delegated_authority)",
+"class _BoundAgentRuns(__init__,capture_authority,for_plugin,_request,configuration_evidence,validate_artifact_source,read_artifact,import_artifact,configuration_revision,create_thread,_start,start)"
+]
+},
+{
+"f": "backend/app/gateway/extension_artifacts.py",
+"n": 260,
+"doc": "Bounded output capture without symlink traversal or mutable-path rereads.",
+"syms": [
+"fn validate_import_receipts",
+"fn snapshot_sandbox",
+"fn validate_capture_support",
+"fn validate_import",
+"fn write_import_snapshot",
+"fn import_snapshot",
+"fn read_snapshot",
+"fn verify_imports",
+"fn read_output_snapshot",
+"fn _read_host_snapshot"
+]
+},
+{
+"f": "backend/app/gateway/github/__init__.py",
+"n": 20,
+"doc": "GitHub webhook dispatcher subpackage.  Splits the inbound-webhook → custom-agent → write-back pipeline into small, single-purpose modules so each piece can be tested in isolation:  * :mod:`identity` — bot-loop prevention and deterministic thread ids. * :mod:`triggers` — pure logic deciding whether a",
+"syms": []
+},
+{
+"f": "backend/app/gateway/github/app_auth.py",
+"n": 268,
+"doc": "GitHub App authentication helpers.  This module owns the two-stage auth dance GitHub Apps use:  1. **App JWT** — signed with our App's RSA private key, lives 10 minutes    tops, identifies the App itself. Used only to mint installation    tokens.  2. **Installation access token** — short-lived (1 ho",
+"syms": [
+"class GitHubAppAuthError()",
+"class _CachedToken()",
+"fn _lock_for",
+"fn app_id",
+"fn load_app_private_key",
+"fn _app_signing_key",
+"fn mint_app_jwt",
+"fn _request_new_installation_token",
+"fn mint_installation_token",
+"fn _clear_token_cache_for_tests"
+]
+},
+{
+"f": "backend/app/gateway/github/dispatcher.py",
+"n": 491,
+"doc": "Fan out a verified GitHub webhook delivery onto the channel bus.  This module replaces the old \"build prompt, create thread, run agent, post comment\" one-shot dispatcher.  In the new architecture GitHub is a first-class :class:`Channel` (see ``app/channels/github.py``):      POST /api/webhooks/githu",
+"syms": [
+"fn _is_self_event",
+"fn _is_redundant_review_comment",
+"fn fanout_event"
+]
+},
+{
+"f": "backend/app/gateway/github/identity.py",
+"n": 91,
+"doc": "Identity helpers for GitHub webhook dispatch.  Two helpers live here:  * :func:`resolve_thread_id` makes the langgraph thread id deterministic   from ``(repo, number, agent_name)``. Same PR + same agent → same   thread, even across gateway restarts. Different agents on the same PR   (e.g. coder + re",
+"syms": [
+"fn resolve_thread_id",
+"fn extract_target"
+]
+},
+{
+"f": "backend/app/gateway/github/prompts.py",
+"n": 210,
+"doc": "Translate GitHub webhook payloads into prompts for the agent.  Each supported event has its own template. The output is a single human-readable string fed in as a ``role: user`` message to the agent.  Design notes:  * The prompt is descriptive (\"a PR was opened on …\"), not imperative   (\"review this",
+"syms": [
+"fn _truncate",
+"fn _pull_request_prompt",
+"fn _render_parent_context",
+"fn _issue_comment_prompt",
+"fn _pr_review_comment_prompt",
+"fn _pr_review_prompt",
+"fn _issues_prompt",
+"fn _ping_prompt",
+"fn build_prompt"
+]
+},
+{
+"f": "backend/app/gateway/github/registry.py",
+"n": 148,
+"doc": "Build the GitHub webhook → agent registry.  Indexes every custom agent that declares a ``github:`` block by the ``(repo, event)`` pairs it is interested in, across all owners. Agent discovery and change detection go through the configured agent store (:mod:`deerflow.persistence.agents`), so both the",
+"syms": [
+"class GitHubAgentMatch()",
+"fn _build_index",
+"fn build_github_agent_registry",
+"fn _invalidate_cache",
+"fn lookup_agents"
+]
+},
+{
+"f": "backend/app/gateway/github/run_policy.py",
+"n": 62,
+"doc": "Per-run policy for inbound GitHub events.",
+"syms": [
+"fn register_policy"
+]
+},
+{
+"f": "backend/app/gateway/github/triggers.py",
+"n": 260,
+"doc": "Trigger filter logic for GitHub webhook dispatch.  Pure functions, no I/O. Given an event name, its payload, and the agent-config's per-event trigger overrides, decide whether to fire the agent and why (the reason string makes the gateway log line useful).  **Events are opt-in per binding.** If an e",
+"syms": [
+"fn _action",
+"fn _comment_body",
+"fn _author_login",
+"fn _authored_object",
+"fn _author_association",
+"fn is_actor_authorized",
+"fn _resolved_trigger",
+"fn _mentions",
+"fn event_should_fire"
+]
+},
+{
+"f": "backend/app/gateway/health.py",
+"n": 424,
+"doc": "Readiness probe helpers for the gateway health endpoints.  ``GET /health`` stays a pure liveness signal: 200 whenever the process is up. ``GET /health/ready`` additionally probes the backends the gateway actually depends on, so orchestrators (Docker healthchecks, Kubernetes probes) treat the gateway",
+"syms": [
+"fn _probe_gate",
+"fn check_database_health",
+"fn resolve_checkpointer_config",
+"fn _sqlite_disk_uri",
+"fn _probe_sqlite_backend",
+"fn _probe_postgres_backend",
+"fn _probe_checkpointer_backend",
+"fn _probe_stream_bridge",
+"fn resolve_provisioner_url",
+"fn _make_provisioner_client",
+"fn _probe_provisioner",
+"fn readiness_payload"
+]
+},
+{
+"f": "backend/app/gateway/history_seed.py",
+"n": 74,
+"doc": "Host-authorized history copies under durable thread-operation admission.",
+"syms": [
+"class HistorySeedReservation()",
+"fn reserve_history_seed",
+"fn write_history_seed"
+]
+},
+{
+"f": "backend/app/gateway/hitl_approval.py",
+"n": 351,
+"doc": "Server-side validation for HITL tool-approval resume and admission.  All checks live here (called from ``services.start_run``) so every entry point — HTTP routes, extension host, internal launchers — shares one choke point.",
+"syms": [
+"class ApprovalRequestIds()",
+"fn _error",
+"fn _responses_of",
+"fn _all_reject",
+"fn has_any_pending_interrupt",
+"fn _pending_interrupts_from_checkpoint_history",
+"fn has_waiting_for_input_run",
+"fn mark_approval_answered",
+"fn _interrupt_from_checkpoint_history",
+"fn find_pending_interrupts",
+"fn _approval_request_ids",
+"fn current_approval_request_ids",
+"fn validate_resume_request",
+"fn reject_new_run_when_approval_pending"
+]
+},
+{
+"f": "backend/app/gateway/internal_auth.py",
+"n": 86,
+"doc": "Authentication for trusted Gateway internal callers.",
+"syms": [
+"fn _load_internal_auth_token",
+"fn create_internal_auth_headers",
+"fn is_valid_internal_auth_token",
+"fn get_internal_user",
+"fn get_trusted_internal_owner_user_id"
+]
+},
+{
+"f": "backend/app/gateway/knowledge_scope_admission.py",
+"n": 141,
+"doc": "Gateway trust-boundary checks for per-message knowledge scope.",
+"syms": [
+"fn assistant_supports_knowledge_scope",
+"fn _replace_scope",
+"fn admit_message_knowledge_scope"
+]
+},
+{
+"f": "backend/app/gateway/langgraph_auth.py",
+"n": 349,
+"doc": "LangGraph compatibility auth handler — shares JWT logic with Gateway.  The default DeerFlow runtime is embedded in the FastAPI Gateway; scripts and Docker deployments do not load this module.  It is retained for LangGraph tooling, Studio, or direct LangGraph Server compatibility through ``langgraph.",
+"syms": [
+"fn _metadata",
+"fn _scrub_run_incarnation",
+"fn _read_standalone_thread",
+"fn _ensure_standalone_thread_incarnation",
+"fn _bind_standalone_run_incarnation",
+"fn _check_csrf",
+"fn authenticate",
+"fn add_owner_filter"
+]
+},
+{
+"f": "backend/app/gateway/langgraph_studio.py",
+"n": 185,
+"doc": "Pre-runtime persistence repair for standalone LangGraph Studio.  ``langgraph dev`` imports this custom application before entering the locked in-memory runtime lifespan. That ordering is intentional: runtime 0.30.0 loads and purges persisted ``created_by=system`` assistants before graph registration",
+"syms": [
+"class ProvenanceRepair(changed)",
+"fn configured_system_assistant_ids",
+"fn _demote_system_marker",
+"fn repair_persisted_assistant_provenance",
+"fn repair_local_dev_persistence_before_runtime",
+"fn _prepare_locked_local_dev_runtime"
+]
+},
+{
+"f": "backend/app/gateway/mcp_oauth_tokens.py",
+"n": 63,
+"doc": "Share MCP OAuth tokens through the application database for one Gateway lifetime.",
+"syms": [
+"fn build_mcp_oauth_token_store",
+"fn mcp_oauth_token_persistence",
+"fn forget_unconfigured_mcp_oauth_tokens"
+]
+},
+{
+"f": "backend/app/gateway/model_discovery.py",
+"n": 78,
+"doc": "Bounded, read-only provider catalog retrieval. Never follow credentialed redirects.",
+"syms": [
+"class DiscoveryError(__init__)",
+"fn fetch_model_catalog"
+]
+},
+{
+"f": "backend/app/gateway/pagination.py",
+"n": 15,
+"doc": "Shared pagination helpers for gateway routers.",
+"syms": [
+"fn trim_run_message_page"
+]
+},
+{
+"f": "backend/app/gateway/path_utils.py",
+"n": 80,
+"doc": "Shared path resolution for thread virtual paths (e.g. mnt/user-data/outputs/...).",
+"syms": [
+"fn resolve_thread_virtual_path",
+"fn normalize_outputs_virtual_path",
+"fn resolve_outputs_confined_path"
+]
+},
+{
+"f": "backend/app/gateway/persistent_writes.py",
+"n": 47,
+"doc": "Shared helper for persistent router writes drained across cancellation.  The persistent-write surfaces used to fork one drain wrapper each (``_drained_write`` in ``routers/agents.py``, ``_run_store_mutation`` in ``routers/subagents.py``, the inline managed-models save drain). Route modules copy this",
+"syms": [
+"fn run_drained_write"
+]
+},
+{
+"f": "backend/app/gateway/personal_mcp_access.py",
+"n": 33,
+"doc": "Bind personal MCP authority to fresh Gateway account records.",
+"syms": [
+"fn _is_current_admin",
+"fn personal_mcp_authority"
+]
+},
+{
+"f": "backend/app/gateway/request_path.py",
+"n": 9,
+"doc": "Canonical request-path projection shared by routing security middleware.",
+"syms": [
+"fn get_request_route_path"
+]
+},
+{
+"f": "backend/app/gateway/routers/AGENTS.md",
+"n": 55,
+"md": [
+"# Gateway routers (`app/gateway/routers/`)",
+"## Verify",
+"## Rules for a route handler"
+]
+},
+{
+"f": "backend/app/gateway/routers/__init__.py",
+"n": 33,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/app/gateway/routers/admin_users.py",
+"n": 119,
+"doc": "Admin user-management surface: list users and assign system roles.  RFC #4063 / issue #3462 gap 2: the RBAC provider accepts arbitrary configured role names (``guest``, ...), but no surface could assign them to real users — ``User.system_role`` was pinned to admin/user at the API layer while the DB ",
+"syms": [
+"class UserAccountUpdate()",
+"fn _to_response",
+"fn list_users",
+"fn update_user_account"
+]
+},
+{
+"f": "backend/app/gateway/routers/agents.py",
+"n": 854,
+"doc": "CRUD API for custom agents.",
+"syms": [
+"class AgentResponse()",
+"class AgentsListResponse()",
+"class ToolGroupsResponse()",
+"class AgentCreateRequest()",
+"class AgentUpdateRequest()",
+"class AgentPackageAgent()",
+"class AgentPackage()",
+"fn _validate_agent_name",
+"fn _normalize_agent_name",
+"fn _require_agents_api_enabled",
+"fn _validate_model_exists",
+"fn _merge_model_settings_update",
+"fn _apply_model_behavior",
+"fn _agent_config_to_response",
+"fn _build_agent_config",
+"fn _configured_tool_group_names"
+]
+},
+{
+"f": "backend/app/gateway/routers/artifacts.py",
+"n": 900,
+"doc": "",
+"syms": [
+"class ArtifactUpdateRequest()",
+"class ArtifactUpdateResponse()",
+"fn reserve_artifact_write",
+"fn _normalize_editable_artifact_path",
+"fn _load_editable_artifact",
+"fn _encode_artifact_update",
+"fn _replace_artifact_atomically",
+"fn _sync_artifact_to_sandbox",
+"fn _commit_artifact_update",
+"fn _build_content_disposition",
+"fn _build_attachment_headers",
+"fn _slice_byte_range",
+"fn _read_skill_archive_member",
+"fn _extract_file_from_skill_archive",
+"fn _load_skill_archive_member",
+"fn _read_artifact_payload"
+]
+},
+{
+"f": "backend/app/gateway/routers/assistants_compat.py",
+"n": 152,
+"doc": "Assistants compatibility endpoints.  Provides LangGraph Platform-compatible assistants API backed by the ``langgraph.json`` graph registry and ``config.yaml`` agent definitions.  This is a minimal stub that satisfies the ``useStream`` React hook's initialization requirements (``assistants.search()``",
+"syms": [
+"class AssistantResponse()",
+"class AssistantSearchRequest()",
+"fn _get_default_assistant",
+"fn _list_assistants",
+"fn search_assistants",
+"fn get_assistant_compat",
+"fn get_assistant_graph",
+"fn get_assistant_schemas"
+]
+},
+{
+"f": "backend/app/gateway/routers/auth.py",
+"n": 1186,
+"doc": "Authentication endpoints.",
+"syms": [
+"class LoginResponse()",
+"fn _password_is_common",
+"fn _validate_strong_password",
+"class RegisterRequest()",
+"class ChangePasswordRequest()",
+"class MessageResponse()",
+"fn _set_session_cookie",
+"fn _login_throttle_store",
+"fn _login_throttle_policy",
+"fn _is_hostname",
+"fn _trusted_proxies",
+"fn _resolve_trusted_proxy_host",
+"fn _trusted_proxy_host_addresses",
+"fn _is_trusted_proxy",
+"fn _get_client_ip",
+"fn _check_rate_limit"
+]
+},
+{
+"f": "backend/app/gateway/routers/browser.py",
+"n": 534,
+"doc": "",
+"syms": [
+"class BrowserNavigateRequest()",
+"class BrowserNavigateResponse()",
+"fn _normalize_browser_seed_url",
+"fn _should_apply_browser_seed",
+"fn _browser_tools_enabled",
+"fn _browser_thread_owned_by",
+"fn navigate_browser",
+"fn _authenticate_ws",
+"fn _ws_origin_allowed",
+"fn _send_browser_frame",
+"fn _negotiate_browser_frame_format",
+"fn browser_stream"
+]
+},
+{
+"f": "backend/app/gateway/routers/capabilities.py",
+"n": 51,
+"doc": "Capability discovery is public to authenticated users; mutations reuse existing policy.",
+"syms": [
+"class InstallRequest()",
+"fn catalog",
+"fn installations",
+"fn install"
+]
+},
+{
+"f": "backend/app/gateway/routers/channel_connections.py",
+"n": 852,
+"doc": "Browser-facing APIs for user-owned IM channel bindings.",
+"syms": [
+"class ChannelCredentialFieldResponse()",
+"class ChannelProviderResponse()",
+"class ChannelProvidersResponse()",
+"class ChannelConnectionResponse()",
+"class ChannelConnectionsResponse()",
+"class ChannelConnectResponse()",
+"class ChannelConnectRequest()",
+"class WechatQRLoginResponse()",
+"class WechatQRLoginPollRequest()",
+"class ChannelRuntimeConfigRequest()",
+"fn _get_user_id",
+"fn _get_app_config",
+"fn _get_runtime_config_store",
+"fn _get_channel_connections_config",
+"fn _get_channels_config",
+"fn _load_channels_config"
+]
+},
+{
+"f": "backend/app/gateway/routers/channels.py",
+"n": 63,
+"doc": "Gateway router for IM channel management.",
+"syms": [
+"class ChannelStatusResponse()",
+"class ChannelRestartResponse()",
+"fn get_channels_status",
+"fn restart_channel"
+]
+},
+{
+"f": "backend/app/gateway/routers/console.py",
+"n": 636,
+"doc": "Read-only operations-console endpoints.  Aggregates observability data across all of the current user's threads: run history, token spend over time, and asset counts — the data layer for an operations dashboard or any external monitoring consumer.  This is a reporting layer, not a runtime path: it i",
+"syms": [
+"class ConsoleStatsResponse()",
+"class ConsoleRunItem()",
+"class ConsoleRunsResponse()",
+"class ConsoleUsageDay()",
+"class ConsoleUsageModelBreakdown()",
+"class ConsoleUsageResponse()",
+"fn _session_factory_or_503",
+"fn _as_utc",
+"class _ModelPricing()",
+"fn _build_pricing_map",
+"fn _pricing_currency",
+"fn _lookup_pricing",
+"fn _token_cost",
+"fn _token_count",
+"fn _usage_is_missing",
+"fn _has_missing_usage"
+]
+},
+{
+"f": "backend/app/gateway/routers/coordination.py",
+"n": 163,
+"doc": "Session-authorized task execution shared by coordination entry points.",
+"syms": [
+"class WorkerRunSettings()",
+"class CreateWorkerTask()",
+"class WorkerInput()",
+"class CancelTask()",
+"fn create_worker_task",
+"fn get_worker_task",
+"fn add_worker_input",
+"fn list_worker_inputs",
+"fn cancel_worker_task",
+"fn authorize_worker_task",
+"fn revoke_worker_task",
+"fn list_worker_artifacts",
+"fn download_worker_artifact"
+]
+},
+{
+"f": "backend/app/gateway/routers/features.py",
+"n": 185,
+"doc": "Read-only feature-flag endpoint for the frontend bootstrap.  Reports which optional features are exposed over HTTP so the frontend can gate UI and avoid firing requests that the backend would reject. Config-only flags read through ``get_config`` so edits to ``config.yaml`` take effect on the next re",
+"syms": [
+"class AgentsApiFeature()",
+"class BrowserControlFeature()",
+"class McpTasksFeature()",
+"class SubagentBatchesFeature()",
+"class ConversationReferencesFeature()",
+"class KnowledgeBaseFeature()",
+"class ScheduledTasksFeature()",
+"class ThreadActivityFeature()",
+"class ToolApprovalFeature()",
+"class VoiceInputFeature()",
+"class FeaturesResponse()",
+"fn list_features",
+"fn _scheduled_tasks_feature",
+"fn _knowledge_scope_selection_enabled"
+]
+},
+{
+"f": "backend/app/gateway/routers/feedback.py",
+"n": 196,
+"doc": "Feedback endpoints — create, list, stats, delete.  Allows users to submit thumbs-up/down feedback on runs, optionally scoped to a specific message.",
+"syms": [
+"class FeedbackCreateRequest()",
+"class FeedbackUpsertRequest()",
+"class FeedbackResponse()",
+"class FeedbackStatsResponse()",
+"fn upsert_feedback",
+"fn delete_run_feedback",
+"fn create_feedback",
+"fn list_feedback",
+"fn feedback_stats",
+"fn delete_feedback"
+]
+},
+{
+"f": "backend/app/gateway/routers/github_webhooks.py",
+"n": 390,
+"doc": "Gateway router for inbound GitHub webhook deliveries.  Receives GitHub App / repository webhook events at ``POST /api/webhooks/github``. This route is intentionally exempt from both the auth and CSRF middleware (see ``auth_middleware._PUBLIC_PATH_PREFIXES`` and ``csrf_middleware.should_check_csrf``)",
+"syms": [
+"fn _get_webhook_secret",
+"fn _unverified_webhooks_allowed",
+"fn is_route_enabled",
+"fn _verify_signature",
+"fn _summarise_event",
+"fn receive_github_webhook"
+]
+},
+{
+"f": "backend/app/gateway/routers/im_notification_preferences.py",
+"n": 49,
+"doc": "Owner-scoped proactive IM opt-outs, independent of browser notifications.",
+"syms": [
+"class ImNotificationPreferences()",
+"fn _owner",
+"fn _repository",
+"fn get_preferences",
+"fn patch_preferences"
+]
+},
+{
+"f": "backend/app/gateway/routers/input_polish.py",
+"n": 107,
+"doc": "",
+"syms": [
+"class InputPolishRequest()",
+"class InputPolishResponse()",
+"fn _clean_rewritten_text",
+"fn _build_system_instruction",
+"fn _build_user_content",
+"fn polish_input"
+]
+},
+{
+"f": "backend/app/gateway/routers/integrations.py",
+"n": 423,
+"doc": "",
+"syms": [
+"fn _is_admin_user",
+"class LarkCliProbeResponse()",
+"class LarkAuthProbeResponse()",
+"class LarkIntegrationStatusResponse()",
+"class LarkInstallResponse()",
+"class LarkAuthStartRequest()",
+"class LarkConfigStartRequest()",
+"class LarkConfigStartResponse()",
+"class LarkConfigCompleteRequest()",
+"class LarkConfigCompleteResponse()",
+"class LarkConfigCredentialsRequest()",
+"class LarkAuthStartResponse()",
+"class LarkAuthCompleteRequest()",
+"class LarkAuthCompleteResponse()",
+"fn _cli_probe_to_response",
+"fn _auth_probe_to_response"
+]
+},
+{
+"f": "backend/app/gateway/routers/knowledge.py",
+"n": 114,
+"doc": "Authenticated, provider-neutral, read-only retrieval catalog.",
+"syms": [
+"fn _catalog_result",
+"fn _scope_capabilities",
+"fn _scope_catalog",
+"fn knowledge_capabilities",
+"fn list_retrieval_catalog_datasets",
+"fn list_retrieval_catalog_documents"
+]
+},
+{
+"f": "backend/app/gateway/routers/managed_models.py",
+"n": 279,
+"doc": "Admin-only shared model management. Credentials never leave the server.",
+"syms": [
+"class RedactedModelRoute(get_route_handler)",
+"class SaveModelRequest(reject_preset_routes)",
+"fn _catalog",
+"fn list_model_providers",
+"fn list_managed_models",
+"fn _save",
+"fn _save_with_failure_logging",
+"fn save_model",
+"fn _probe_config",
+"fn _build_probe",
+"fn test_model",
+"class ModelConnection(valid_connection)",
+"class ImportModelRequest(valid_id)",
+"fn _connection_profile",
+"fn _same_connection",
+"fn _existing_import"
+]
+},
+{
+"f": "backend/app/gateway/routers/mcp.py",
+"n": 1730,
+"doc": "",
+"syms": [
+"class _LauncherGrammar(consumes_value)",
+"class McpUserScopedAuthConfigResponse(_validate_header_not_blank)",
+"class McpContextHeadersConfigResponse(_validate_mapping_entries)",
+"class McpOAuthConfigResponse()",
+"class McpServerConfigResponse(_validate_header_names,_accept_transport_alias)",
+"class McpConfigResponse()",
+"class McpConfigUpdateRequest()",
+"class McpServerStateUpdateRequest()",
+"class McpServerConfigUpdateRequest()",
+"class McpCacheResetResponse()",
+"fn _is_sensitive_extra_key",
+"fn _mask_sensitive_extra_value",
+"fn _contains_masked_sensitive_extra_value",
+"fn _ensure_no_masked_secrets",
+"fn _merge_extra_value_preserving_masked",
+"fn _allowed_stdio_commands"
+]
+},
+{
+"f": "backend/app/gateway/routers/mcp_agent_auth.py",
+"n": 274,
+"doc": "Administrator API for runtime MCP agent credential grants.  ``config.yaml`` keeps which server is protected and which OAuth client each binding uses. For a binding declared with ``grants: runtime``, administrators maintain the owners and approved definition digests here; each change applies to the n",
+"syms": [
+"class _InvalidOwner()",
+"class McpAgentStoredGrantResponse()",
+"class McpAgentBindingResponse()",
+"class McpAgentBindingsResponse()",
+"class McpAgentDefinitionDigestResponse()",
+"fn _config",
+"fn _binding",
+"fn _runtime_binding",
+"fn _response",
+"fn _retired_response",
+"fn _overlapping_binding",
+"fn list_bindings",
+"fn get_binding",
+"fn put_grant",
+"fn delete_grant",
+"fn definition_digest"
+]
+},
+{
+"f": "backend/app/gateway/routers/mcp_tasks.py",
+"n": 218,
+"doc": "Thread-scoped read API for durable MCP background tasks.",
+"syms": [
+"fn _short_error",
+"fn _tracking_degraded",
+"fn _list_item",
+"fn _detail",
+"fn _current_user_id",
+"fn _current_thread_incarnation",
+"fn list_mcp_tasks",
+"fn get_mcp_task",
+"fn cancel_mcp_task"
+]
+},
+{
+"f": "backend/app/gateway/routers/mcp_user_oauth.py",
+"n": 143,
+"doc": "Browser-owned grants for operator-configured MCP connections.",
+"syms": [
+"class Connection()",
+"class Connections()",
+"fn _owner",
+"fn _browser_binding",
+"fn _store",
+"fn _servers",
+"fn _server",
+"fn list_connections",
+"fn connect",
+"fn callback",
+"fn disconnect"
+]
+},
+{
+"f": "backend/app/gateway/routers/memory.py",
+"n": 693,
+"doc": "Memory API router for retrieving and managing global memory data.",
+"syms": [
+"fn _resolve_memory_user_id",
+"class ContextSection()",
+"class UserContext()",
+"class HistoryContext()",
+"class Fact(_legacy_source_string)",
+"class MemoryResponse()",
+"class MemoryImportRequest()",
+"fn _map_memory_fact_value_error",
+"fn _map_memory_manager_error",
+"fn _unsupported_501",
+"fn _management_agent_name_or_501",
+"fn _agent_scope_kwargs",
+"fn _get_memory_or_501",
+"class FactCreateRequest()",
+"class FactPatchRequest()",
+"fn _is_secret_config_key"
+]
+},
+{
+"f": "backend/app/gateway/routers/models.py",
+"n": 268,
+"doc": "",
+"syms": [
+"fn _resolve_bound_owner_for_model_list",
+"class ReasoningEffortCapabilitiesResponse()",
+"class ReasoningCapabilitiesResponse()",
+"class ModelResponse()",
+"fn _model_response",
+"class TokenUsageResponse()",
+"class ModelsListResponse()",
+"class ModelControlRequest()",
+"fn resolve_model_selection",
+"fn list_models",
+"fn get_model"
+]
+},
+{
+"f": "backend/app/gateway/routers/personal_mcp.py",
+"n": 155,
+"doc": "Owner-only MCP configuration. Deployment MCP routes remain admin-only.",
+"syms": [
+"fn _owner",
+"fn _response",
+"fn _read_personal_config",
+"fn _validate_personal_server",
+"fn _mutate",
+"fn get_configuration",
+"fn _write",
+"fn create_servers",
+"fn update_server",
+"fn update_state",
+"fn delete_server"
+]
+},
+{
+"f": "backend/app/gateway/routers/plugins.py",
+"n": 229,
+"doc": "Authenticated discovery and execution for deployment-installed full-stack plugins.",
+"syms": [
+"fn _diagnostic_summary",
+"fn plugin_diagnostics",
+"fn _principal",
+"fn list_plugins",
+"fn plugin_module",
+"fn plugin_asset",
+"fn invoke_plugin_action"
+]
+},
+{
+"f": "backend/app/gateway/routers/project_documents.py",
+"n": 538,
+"doc": "Project document shelf API (Projects Phase 2 Slice B).  Routes under ``/api/projects/{project_id}/documents``: upload one file, list the shelf, read/download a document's content, and move a document to trash. Trashed rows are invisible to every endpoint. Fail closed everywhere: a missing or foreign",
+"syms": [
+"class ProjectDocumentResponse()",
+"class ProjectDocumentListResponse()",
+"class ProjectDocumentUploadResponse()",
+"fn _to_response",
+"fn _not_found",
+"fn _is_inline_viewable_mime_type",
+"fn _require_project",
+"fn _require_active_project",
+"fn _stream_upload",
+"fn _discard_staged_copy",
+"fn list_project_documents",
+"fn upload_project_document",
+"class PromoteThreadFileRequest()",
+"class AttachDocumentResponse()",
+"fn _resolve_thread_source",
+"fn promote_thread_file_to_shelf"
+]
+},
+{
+"f": "backend/app/gateway/routers/project_thread_files.py",
+"n": 160,
+"doc": "Conversation-files view for a project's member threads (Phase 2 Slice C).  ``GET /api/projects/{project_id}/thread-files`` (§6.5/§7.4): a read-only aggregation that pages member threads over the same non-archived ordering the project thread list uses and reports each thread's uploads and outputs (up",
+"syms": [
+"class ThreadFileEntry()",
+"class ThreadFileGroup()",
+"class ThreadFilesResponse()",
+"fn _not_found",
+"fn _entry",
+"fn _list_thread_files",
+"fn list_project_thread_files"
+]
+},
+{
+"f": "backend/app/gateway/routers/projects.py",
+"n": 294,
+"doc": "CRUD API for projects (Phase 1: organization only — no documents/trash).",
+"syms": [
+"class ProjectResponse()",
+"class ProjectCreateRequest()",
+"class ProjectPatchRequest()",
+"class ProjectListResponse()",
+"class ProjectMemoryFactResponse()",
+"class ProjectMemoryResponse()",
+"class ProjectMemoryPatch()",
+"class ProjectMemoryPromotion()",
+"class ProjectMemoryPromotionResponse()",
+"fn _memory_call",
+"fn get_project_memory",
+"fn patch_project_memory",
+"fn delete_project_memory",
+"fn promote_project_memory",
+"class ProjectsConfigResponse()",
+"class ProjectThreadResponse(_redact_metadata_secrets)"
+]
+},
+{
+"f": "backend/app/gateway/routers/runs.py",
+"n": 150,
+"doc": "Stateless runs endpoints -- stream and wait without a pre-existing thread.  These endpoints auto-create a temporary thread when no ``thread_id`` is supplied in the request body.  When a ``thread_id`` **is** provided, it is reused so that conversation history is preserved across calls.",
+"syms": [
+"fn _resolve_thread_id",
+"fn stateless_stream",
+"fn stateless_wait",
+"fn _resolve_run",
+"fn run_messages",
+"fn run_feedback"
+]
+},
+{
+"f": "backend/app/gateway/routers/scheduled_tasks.py",
+"n": 521,
+"doc": "",
+"syms": [
+"fn _authentication_required",
+"fn _task_not_found",
+"fn resolve_scheduled_task_assistant_id",
+"fn _ensure_task_mutable",
+"fn _with_run_state",
+"fn _task_response",
+"fn _validate_notification_group",
+"class ScheduledTaskCreateRequest()",
+"class ScheduledTaskUpdateRequest()",
+"class ScheduledTaskResumeRequest()",
+"class CronPreviewRequest()",
+"class CronPreviewOccurrence()",
+"class CronPreviewResponse()",
+"fn _preview_cron",
+"fn preview_cron_schedule",
+"fn list_scheduled_tasks"
+]
+},
+{
+"f": "backend/app/gateway/routers/search.py",
+"n": 160,
+"doc": "Workspace search and direct navigation to an owner-visible message.",
+"syms": [
+"class WorkspaceSearchRequest()",
+"fn snippet",
+"fn _corpus",
+"fn _encode_cursor",
+"fn search_workspace",
+"fn message_context"
+]
+},
+{
+"f": "backend/app/gateway/routers/shares.py",
+"n": 130,
+"doc": "Owner-managed snapshots, public read capabilities, and authenticated imports.",
+"syms": [
+"class ShareCreateRequest()",
+"class ShareForkRequest()",
+"fn share_repository",
+"fn create_share",
+"fn list_shares",
+"fn revoke_share",
+"fn read_share",
+"fn read_share_artifact",
+"fn import_share"
+]
+},
+{
+"f": "backend/app/gateway/routers/skill_mutations.py",
+"n": 52,
+"doc": "Host-admin inspection and reconciliation, with no force-overwrite endpoint.",
+"syms": [
+"fn _invoke",
+"fn list_operations",
+"fn get_operation",
+"fn recover_operation",
+"fn recover_owner"
+]
+},
+{
+"f": "backend/app/gateway/routers/skills.py",
+"n": 1137,
+"doc": "",
+"syms": [
+"class _SkillArchiveUploadTooLargeError()",
+"class _BoundedSkillArchiveMultiPartParser(__init__,on_part_begin,on_part_data)",
+"class SkillResponse()",
+"class SkillsListResponse()",
+"class SkillDiagnosticsResponse()",
+"class SkillUpdateRequest()",
+"class SkillInstallRequest()",
+"class SkillInstallResponse()",
+"class SkillReloadResponse()",
+"class CustomSkillContentResponse()",
+"class CustomSkillUpdateRequest()",
+"class CustomSkillHistoryResponse()",
+"class SkillRollbackRequest(reject_boolean_history_index)",
+"fn _skill_to_response",
+"fn _static_scan_http_detail",
+"fn _scan_static_skill_markdown_or_raise"
+]
+},
+{
+"f": "backend/app/gateway/routers/subagent_batches.py",
+"n": 155,
+"doc": "Owner-scoped progress and control API for durable subagent batches.",
+"syms": [
+"fn _user_id",
+"fn _owned_batch",
+"fn list_batches",
+"fn get_batch",
+"fn list_batch_items",
+"fn get_batch_item",
+"fn pause_batch",
+"fn resume_batch",
+"fn cancel_batch",
+"fn retry_batch_item",
+"fn export_batch_results"
+]
+},
+{
+"f": "backend/app/gateway/routers/subagents.py",
+"n": 250,
+"doc": "Catalog and administrator CRUD API for subagent definitions.",
+"syms": [
+"class SubagentResponse()",
+"class SubagentsListResponse()",
+"class ManagedSubagentCreateRequest()",
+"class ManagedSubagentUpdateRequest()",
+"fn _validate_model",
+"fn _validate_path_name",
+"fn _explicit_overrides",
+"fn _catalog",
+"fn list_subagents",
+"fn create_managed_subagent",
+"fn update_managed_subagent",
+"fn delete_managed_subagent"
+]
+},
+{
+"f": "backend/app/gateway/routers/suggestions.py",
+"n": 155,
+"doc": "",
+"syms": [
+"class SuggestionMessage()",
+"class SuggestionsRequest()",
+"class SuggestionsResponse()",
+"class SuggestionsConfigResponse()",
+"fn _parse_json_string_list",
+"fn _format_conversation",
+"fn _configured_max_suggestions",
+"fn get_suggestions_config",
+"fn generate_suggestions"
+]
+},
+{
+"f": "backend/app/gateway/routers/thread_activity.py",
+"n": 120,
+"doc": "Per-user activity feed over the run-change clock.  ``GET /api/thread-activity`` tells an open sidebar which threads changed because the server ran something for the caller (a schedule, an IM channel, a GitHub agent, an extension, an MCP notification), so it can refetch its thread list without a relo",
+"syms": [
+"class ThreadActivityItem()",
+"class ThreadActivityResponse()",
+"fn thread_activity_available",
+"fn _parse_cursor",
+"fn _format_cursor",
+"fn list_thread_activity"
+]
+},
+{
+"f": "backend/app/gateway/routers/thread_runs.py",
+"n": 2095,
+"doc": "Runs endpoints — create, stream, wait, cancel.  Implements the LangGraph Platform runs API on top of :class:`deerflow.agents.runs.RunManager` and :class:`deerflow.agents.stream_bridge.StreamBridge`.  SSE format is aligned with the LangGraph Platform protocol so that the ``useStream`` React hook from",
+"syms": [
+"fn get_tool_approvals",
+"fn submit_tool_approval",
+"fn revoke_tool_approval_grants",
+"fn create_run_input",
+"fn get_thread_inputs",
+"fn remove_run_input",
+"fn retry_run_input",
+"fn _scope_http_run_idempotency_key",
+"fn _refresh_store_backed_run",
+"fn _is_duration_only_checkpoint",
+"fn compute_run_durations",
+"fn stamp_turn_duration_on_last_ai",
+"class RegeneratePrepareRequest()",
+"class RegeneratePrepareResponse()",
+"class EditRegeneratePrepareRequest()",
+"class EditRegeneratePrepareResponse()"
+]
+},
+{
+"f": "backend/app/gateway/routers/threads.py",
+"n": 2447,
+"doc": "Thread CRUD, state, and history endpoints.  Combines the existing thread-local filesystem cleanup with LangGraph Platform-compatible thread management backed by the checkpointer.  Channel values returned in state responses are serialized through :func:`deerflow.runtime.serialization.serialize_channe",
+"syms": [
+"fn _optional_run_event_store",
+"fn _strip_reserved_metadata",
+"fn _is_organization_metadata_patch",
+"fn _message_id",
+"fn _message_type",
+"fn _message_additional_kwargs",
+"fn _is_branch_visible_message",
+"fn _is_branch_assistant_message",
+"fn _checkpoint_messages",
+"fn _checkpoint_id",
+"fn _matches_branch_target",
+"fn _branch_target_human_message",
+"fn _find_branch_checkpoint",
+"fn _branch_targets_latest_turn",
+"fn _find_branch_replay_base",
+"fn _ignore_branch_user_data"
+]
+},
+{
+"f": "backend/app/gateway/routers/trash.py",
+"n": 243,
+"doc": "Trash API (Projects Phase 2 Slice D): recoverable shelf deletion.  Routes under ``/api/trash``: list trashed documents (lazily triggering the retention sweep first, §8.3), restore one into an active project, purge one permanently, and empty the trash (purge every trashed row of the caller, regardles",
+"syms": [
+"fn _reconciliation_due",
+"class TrashOrigin()",
+"class TrashDocumentResponse()",
+"class TrashListResponse()",
+"class RestoreRequest()",
+"class RestoreResponse()",
+"class PurgeResponse()",
+"fn _projects_config",
+"fn _not_found",
+"fn _to_trash_response",
+"fn list_trash_documents",
+"fn restore_trash_document",
+"fn purge_trash_document",
+"fn empty_trash"
+]
+},
+{
+"f": "backend/app/gateway/routers/uploads.py",
+"n": 531,
+"doc": "Upload router for handling file uploads.",
+"syms": [
+"class _UploadTempFile()",
+"class UploadedFileInfo()",
+"class UploadResponse()",
+"class UploadListResponse()",
+"class UploadLimits()",
+"fn _make_file_sandbox_writable",
+"fn _make_file_sandbox_readable",
+"fn _uses_thread_data_mounts",
+"fn _get_uploads_config_value",
+"fn _get_upload_limit",
+"fn _get_upload_limits",
+"fn _cleanup_uploaded_paths",
+"fn _pure_destination",
+"fn _prepare_upload_destination",
+"fn _link_staged_no_overwrite",
+"fn _commit_upload_temp_no_overwrite"
+]
+},
+{
+"f": "backend/app/gateway/routers/user_preferences.py",
+"n": 70,
+"doc": "Session-authenticated, owner-scoped UI preferences.",
+"syms": [
+"class Preferences()",
+"fn _owner",
+"fn _repository",
+"fn get_preferences",
+"fn patch_preferences"
+]
+},
+{
+"f": "backend/app/gateway/routers/voice_input.py",
+"n": 113,
+"doc": "Bounded, authenticated proxy to an operator-configured transcription service.",
+"syms": [
+"class TranscriptionResponse()",
+"fn _read_audio",
+"fn _transcribe",
+"fn transcribe_audio"
+]
+},
+{
+"f": "backend/app/gateway/run_input_cleanup.py",
+"n": 100,
+"doc": "Reclaim old queue attachment stages that are no longer needed.",
+"syms": [
+"fn _directory_stat",
+"fn _directories",
+"fn _find_stale_stages",
+"fn _remove_stale_stages",
+"fn cleanup_abandoned_queued_uploads"
+]
+},
+{
+"f": "backend/app/gateway/run_input_files.py",
+"n": 333,
+"doc": "Keep queued attachments outside the sandbox until their run is admitted.",
+"syms": [
+"class StagedInputFile()",
+"fn is_staging_id",
+"fn _validate_staging_id",
+"fn _staging_dir",
+"fn _staged_file",
+"fn _stage_files",
+"fn _discard_staging",
+"fn stage_input_files",
+"fn discard_input_files",
+"fn _is_staged_link",
+"fn _rollback_links",
+"fn _publish_files",
+"fn _publish_remote_uploads",
+"fn publish_input_files"
+]
+},
+{
+"f": "backend/app/gateway/run_inputs.py",
+"n": 372,
+"doc": "HTTP admission and ordinary AgentRuns dispatch for in-flight user inputs.",
+"syms": [
+"class QueuedAttachments()",
+"class RunInputRequest(bounded_context)",
+"class QueuedFileInputRequest()",
+"fn _parse_input",
+"fn submit_http_run_input",
+"fn _submit_file_run_input",
+"fn _store",
+"fn submit_run_input",
+"fn _input_receipt",
+"fn _recover_unpublished_input",
+"fn _worker_input_receipt",
+"fn list_thread_inputs",
+"fn dispatch_queued_inputs",
+"fn dispatch_one_input",
+"fn change_run_input",
+"fn _cancel_input"
+]
+},
+{
+"f": "backend/app/gateway/run_models.py",
+"n": 197,
+"doc": "Shared request models for the LangGraph-compatible run boundary.",
+"syms": [
+"class RunCreateRequest(lift_context_conversation_references,reject_non_object_config_sections,validate_configurable_thread_id,reject_unsupported_run_options,reject_resumable_streams,reject_unsupported_stream_modes)"
+]
+},
+{
+"f": "backend/app/gateway/run_origin.py",
+"n": 35,
+"doc": "Resolve the server-owned ``deerflow_origin`` of a run request.  Only two sources are trusted:  1. a server-side launcher that sets ``request.state.run_origin`` on the    request object it builds (the scheduler, MCP notifications, extension    handles). HTTP input can never reach ``request.state``; 2",
+"syms": [
+"fn resolve_request_origin"
+]
+},
+{
+"f": "backend/app/gateway/scheduled_task_access.py",
+"n": 588,
+"doc": "Bind scheduler operations to one authenticated owner and conversation.  An interactive turn manages the tasks created in its conversation and the tasks whose run that conversation is. A scheduled run binds only its own task and occurrence, and may only pause its own schedule. Results are small, JSON",
+"syms": [
+"fn _as_utc",
+"fn _local",
+"fn _now_local",
+"fn _reason_code",
+"fn _last_run_view",
+"fn _task_view",
+"fn _with_now_local",
+"fn _has_offset",
+"fn _needs_timezone",
+"fn _timezone_required",
+"fn _fields_with_clears",
+"fn _owner",
+"class _SchedulerCapability(_require,_task,_view,_ensure_mutable,_result,manage,_list,_create_timezone,_create,_update,_resume,_note)",
+"fn prepare_scheduler_capability"
+]
+},
+{
+"f": "backend/app/gateway/scheduled_task_errors.py",
+"n": 136,
+"doc": "Coded errors for the scheduled-task REST routes and the chat capability.  Every error raised by ``/api/scheduled-tasks*``, the shared validation and the conversation capability is ``HTTPException(status, detail={\"code\", \"message\", \"params\"})`` (``params`` omitted when empty), the same shape the skil",
+"syms": [
+"fn scheduler_error",
+"fn tool_error_payload",
+"fn active_occurrence_message",
+"fn active_occurrence_error",
+"fn limits_exhausted_error",
+"fn repository_error"
+]
+},
+{
+"f": "backend/app/gateway/scheduled_task_validation.py",
+"n": 424,
+"doc": "Scheduled-task validation shared by HTTP and conversation schedule operations.  Every rule raises a coded error (``scheduled_task_errors.scheduler_error``), so the tasks page and the agent receive the same ``code`` for the same mistake. Request models declare only types; value rules live here.",
+"syms": [
+"fn validate_interval_seconds",
+"fn is_frequent_schedule",
+"fn _as_datetime",
+"fn _resolve_local_datetime",
+"fn _validate_once_wall_time",
+"fn resolve_end_at",
+"fn validate_task_bounds",
+"fn _require_schedule_object",
+"fn _normalized_stop_condition",
+"fn _check_once_time",
+"fn _validate_schedule",
+"fn validate_scheduled_task_create",
+"fn _recompute_schedule",
+"fn validate_scheduled_task_update",
+"fn prepare_resume_updates"
+]
+},
+{
+"f": "backend/app/gateway/search_corpus.py",
+"n": 172,
+"doc": "Permission-scoped transcript projection shared by search and message navigation.",
+"syms": [
+"fn visible_search_text",
+"class GatewaySearchCorpus(__init__,threads,project_thread,thread,seed_legacy_history,owns,revision,project,messages,_page,around,latest_rows)"
+]
+},
+{
+"f": "backend/app/gateway/secret_masking.py",
+"n": 30,
+"doc": "Shared masking for credential values that Gateway routes echo back from config.",
+"syms": [
+"fn normalize_config_key",
+"fn mask_secret_values"
+]
+},
+{
+"f": "backend/app/gateway/services.py",
+"n": 3783,
+"doc": "Run lifecycle service layer.  Centralizes the business logic for creating runs, formatting SSE frames, and consuming stream bridge events.  Router modules (``thread_runs``, ``runs``) are thin HTTP handlers that delegate here.",
+"syms": [
+"fn _declared_bridge_method",
+"class BusyThreadConflict(__init__)",
+"fn reserve_checkpoint_write",
+"fn format_sse",
+"fn _run_is_terminal",
+"fn _consume_task_result",
+"fn _log_thread_metadata_task_result",
+"fn _ensure_thread_metadata",
+"fn _ensure_thread_metadata_locked",
+"fn _stream_producer_lease_state",
+"fn _cleanup_expired_stream_producer",
+"fn _terminal_record_stream_missing",
+"fn _orphan_recovery_observed_after_heartbeat",
+"fn _skips_input_guardrail",
+"fn _mark_untrusted_framework_markers",
+"fn _is_human_message_like"
+]
+},
+{
+"f": "backend/app/gateway/share_fork.py",
+"n": 327,
+"doc": "Import a share into a fresh owner-scoped default-agent conversation.",
+"syms": [
+"fn _write_fork_files",
+"fn _reserve_import",
+"fn fork_share",
+"fn _imported_message_ids",
+"fn is_share_copy_metadata",
+"fn _share_provenance",
+"fn _has_share_provenance",
+"fn mark_imported",
+"fn _read_metadata",
+"fn _store_share_provenance",
+"fn ensure_share_import_history_marked",
+"fn _state_records_provenance",
+"fn prepare_share_copy_compaction",
+"fn branch_share_provenance"
+]
+},
+{
+"f": "backend/app/gateway/share_snapshot.py",
+"n": 119,
+"doc": "Build a portable transcript under the caller's exclusive thread reservation.",
+"syms": [
+"fn artifact_path",
+"fn project_message",
+"fn project_transcript",
+"fn capture_share"
+]
+},
+{
+"f": "backend/app/gateway/skill_export.py",
+"n": 188,
+"doc": "Request-owned export workers and responses; slots follow temporary-file lifetime.",
+"syms": [
+"class ExportClientDisconnected()",
+"class SkillExportNotice()",
+"class SkillExportFile()",
+"class SkillExportSecret()",
+"class SkillExportRequirements()",
+"class SkillExportManifestResponse()",
+"class ExportLease(__init__,acquire,release)",
+"fn _drain",
+"fn _finish_io",
+"fn _disconnected",
+"fn run_export_work",
+"class SkillExportResponse(__init__,_chunks,__call__)",
+"fn export_http_error"
+]
+},
+{
+"f": "backend/app/gateway/sse_headers.py",
+"n": 28,
+"doc": "Response headers shared by every Server-Sent Events endpoint.  ``no-transform`` tells compressing proxies (for example the Next.js rewrite proxy used by ``pnpm start``) not to gzip the body. A compressing proxy has to buffer a stream before it can emit compressed blocks, so without it SSE frames rea",
+"syms": [
+"fn sse_response_headers"
+]
+},
+{
+"f": "backend/app/gateway/tool_approvals.py",
+"n": 105,
+"doc": "Owner-scoped HTTP decisions for live delegated calls and thread grants.",
+"syms": [
+"class ApprovalResponseBody()",
+"fn _scope",
+"fn _store",
+"fn _active",
+"fn list_approvals",
+"fn answer_approval",
+"fn revoke_approval_grants"
+]
+},
+{
+"f": "backend/app/gateway/trace_middleware.py",
+"n": 92,
+"doc": "Gateway request trace middleware.",
+"syms": [
+"class TraceMiddleware(__init__,__call__)"
+]
+},
+{
+"f": "backend/app/gateway/upload_ingestion.py",
+"n": 489,
+"doc": "Shared thread-upload ingestion service (Projects Phase 2 Slice C, §7.3 item 3).  Owns the whole pipeline for files landing in a thread's uploads directory: staging, ``claim_unique_filename``, size checks, optional conversion under ``uploads.auto_convert_documents``, sandbox-readable permissions, and",
+"syms": [
+"fn _close_fd",
+"fn _close_abandoned_fd",
+"fn _dup_for_conversion",
+"fn _copy_fd_to_path",
+"fn _uploads",
+"fn prepare_published_uploads",
+"class UnsafeFilenameError()",
+"class UnsafeUploadDestinationError(__init__)",
+"class ThreadUploadIngestionService(__init__,__aenter__,__aexit__,limits,open,_link_commit_with_retry,ingest_chunks,_ingest_chunks,finalize,_finalize,cleanup_written,_cleanup_written)"
+]
+},
+{
+"f": "backend/app/gateway/utils.py",
+"n": 20,
+"doc": "Shared utility helpers for the Gateway layer.",
+"syms": [
+"fn sanitize_log_param",
+"fn constant_time_equals"
+]
+},
+{
+"f": "backend/app/mcp_tasks/__init__.py",
+"n": 3,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/app/mcp_tasks/errors.py",
+"n": 2,
+"doc": "",
+"syms": [
+"class PermanentNotificationError()"
+]
+},
+{
+"f": "backend/app/mcp_tasks/service.py",
+"n": 1790,
+"doc": "",
+"syms": [
+"class _BatchRecordState()",
+"class _BatchState()",
+"class _ClaimOwner()",
+"fn _require_control_lease",
+"fn _bound_error",
+"fn _notification_completion_time",
+"fn _consume_task_error",
+"fn _task_has_cancelled_terminal_state",
+"class McpTaskService(__init__,drivers,tracking_degraded_after_errors,_observe_batch_release_task,_log_batch_release_error,_log_claim_error,_track_batch_release_task,_retain_batch_release_task,_release_ordinary_batch_record,submit,_cancel_untracked_task,_track_compensation_task)"
+]
+},
+{
+"f": "backend/app/scheduler/__init__.py",
+"n": 3,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/app/scheduler/guide/failure-isolation.md",
+"n": 26,
+"md": [
+"# Scheduler failure isolation"
+]
+},
+{
+"f": "backend/app/scheduler/notification_delivery.py",
+"n": 500,
+"doc": "Outbox delivery worker for scheduled-task IM notifications (issue #4254).  The scheduler's finalization observer (``ScheduledTaskService._on_finalization``) writes durable outbox rows in the transaction that records each outcome; this worker owns the actual IM send. Notice text lives in ``notificati",
+"syms": [
+"class NotificationDeliveryWorker(__init__,start,stop,run_once,_current_exclusions,_recover_stale_sending,_resolve_summary,_target_still_connected,_check_notification_preference,_check_human_input_pending,_deliver,_check_target)"
+]
+},
+{
+"f": "backend/app/scheduler/notification_text.py",
+"n": 420,
+"doc": "Text of scheduled-task IM notices.  A notice reads on its own, in the owner's language, with one item per line:  1. the task title (``Scheduled task “{title}”``); 2. what happened, plus the last run's outcome where the main sentence would    otherwise hide it; 3. ``Result: {summary}``, the same one-",
+"syms": [
+"fn _redact_url_userinfo",
+"fn _redact_auth_header",
+"fn _redact_digest_header",
+"fn _redact_cookie_header",
+"fn redact_egress_text",
+"fn _payload",
+"fn _is_runtime_delivery",
+"fn _run_status",
+"fn wants_result_summary",
+"fn resolve_locale",
+"fn _one_line",
+"fn _truncate",
+"fn goal_reason_text",
+"fn _reason_text",
+"fn _with_reason",
+"fn _title"
+]
+},
+{
+"f": "backend/app/scheduler/service.py",
+"n": 1431,
+"doc": "",
+"syms": [
+"fn _zone_is_placeholder",
+"fn _as_utc",
+"fn _as_utc_or_none",
+"fn _int_or_none",
+"fn _chat_event_payload",
+"fn _origin_thread_share_lock",
+"fn _event_time",
+"fn _notice_event",
+"fn _idle_notice_key",
+"fn _notice_payload",
+"class ScheduledTaskService(__init__,_can_stop_itself,is_running,_install_finalization_observers,_on_finalization,_record_chat_events,_enqueue_notice,_owner_locale,detach_notification_outbox,run_once,_is_overlap_conflict,_task_status_for_failure)"
+]
+},
+{
+"f": "backend/app/subagent_batches/__init__.py",
+"n": 3,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/app/subagent_batches/continuation.py",
+"n": 148,
+"doc": "Native batch follow-ups through the existing revocable AgentRuns host.",
+"syms": [
+"class BatchContinuations(__init__,prepare,dispatch,cancel,source_finished)"
+]
+},
+{
+"f": "backend/app/subagent_batches/identity.py",
+"n": 47,
+"doc": "Resolve durable item owners through the Gateway's current account store.",
+"syms": [
+"fn resolve_batch_principal"
+]
+},
+{
+"f": "backend/app/subagent_batches/service.py",
+"n": 5,
+"doc": "Compatibility import for the harness-owned subagent batch service.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/__init__.py",
+"n": 1,
+"doc": "Runtime tool approvals, separate from mandatory tool authorization.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/middleware.py",
+"n": 279,
+"doc": "Intercept the bound tool call, after argument resolution and before execution.",
+"syms": [
+"fn _context",
+"fn user_instructions",
+"fn denial",
+"class ToolApprovalMiddleware(__init__,release_policy_parameters,before_model,abefore_model,after_model,aafter_model,_prepare,_payload,_validate_response,_decide,awrap_tool_call,wrap_tool_call)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/policy.py",
+"n": 129,
+"doc": "Deterministic boundaries around model-assisted approval decisions.",
+"syms": [
+"fn canonical_json",
+"fn digest",
+"fn resolve_mode",
+"fn effective_outcome",
+"fn tool_descriptor",
+"fn _callable_implementation",
+"fn action_fingerprint",
+"fn is_routine_tool",
+"fn permits_thread_grant"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/protocol.py",
+"n": 30,
+"doc": "Shared approval batching and resume normalization, including legacy pauses.",
+"syms": [
+"fn approval_responses",
+"fn combine_approval_payloads"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/reviewer.py",
+"n": 80,
+"doc": "A separate, tool-free model call reviews an exact proposed operation.",
+"syms": [
+"class ReviewVerdict()",
+"fn review_operation"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/runtime.py",
+"n": 174,
+"doc": "Host-owned bridge from isolated child loops to the Run's approval store.",
+"syms": [
+"class ApprovalRuntime(__init__,set_user_messages,child,_check_active,has_grant,_row,wait_for_decision,record_decision,record_usage,close)",
+"class ApprovalRuntimeProxy(__init__,_call,has_grant,wait_for_decision,record_decision,record_usage)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/approvals/store.py",
+"n": 176,
+"doc": "Short approval transactions, independent of an active Agent event loop.",
+"syms": [
+"class ApprovalConflict()",
+"class ApprovalStore(__init__,create,_scope,_matches,get,list,has_grant,decide,finish,cancel_run,cancel_request,revoke)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/__init__.py",
+"n": 57,
+"doc": "Pluggable fine-grained authorization (resource-level RBAC and beyond).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/authz/activation_decisions.py",
+"n": 87,
+"doc": "Typed carrier for per-step ``skill:activate`` decisions (async hooks).  The async middleware hooks precompute ``skill:activate`` decisions on the event loop with ``aauthorize()`` and hand them to the blocking handlers that run in worker threads. Before this type existed the carrier was a plain ``dic",
+"syms": [
+"class ActivationDecisions(__init__,fail_closed,__contains__,__len__,decision_for,get_or_none,__repr__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/adapter.py",
+"n": 148,
+"doc": "Adapter that presents an AuthorizationProvider as a GuardrailProvider.  This lets the existing :class:`~deerflow.guardrails.middleware.GuardrailMiddleware` enforce :class:`~deerflow.authz.provider.AuthorizationProvider` decisions at tool-call time — no new middleware class required (see RFC §6.1).  ",
+"syms": [
+"class GuardrailAuthorizationAdapter(__init__,_infrastructure_decision,_to_authz,_to_guardrail,evaluate,aevaluate)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/enforcement.py",
+"n": 82,
+"doc": "Shared Phase 1B authorization enforcement helpers.",
+"syms": [
+"class _Named()",
+"fn filter_tools_by_authorization",
+"fn filter_resources_by_authorization"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/outcome.py",
+"n": 52,
+"doc": "Neutral Guardrail->observer authorization outcome contract.  GuardrailMiddleware writes an AuthorizationOutcome into the per-run runtime context; an observer pops it to record which policy actually decided a given tool call. Neither side imports the other -- both depend only on this contract. The co",
+"syms": [
+"class AuthorizationOutcome()",
+"fn put_authorization_outcome",
+"fn pop_authorization_outcome"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/plugin_authz.py",
+"n": 398,
+"doc": "Authorization decisions for plugin resources (harness-side decision layer).  The plugin entry points — a registered backend action, a declared page, an enterprise-contributed management route — ask the same configured :class:`~deerflow.authz.provider.AuthorizationProvider` the tool path uses, with t",
+"syms": [
+"class PluginAuthorizationError(__init__)",
+"fn _authorization_request",
+"fn _unanswerable",
+"fn _deny_reason_code",
+"fn _enabled_config",
+"fn _fail_closed",
+"fn _authorization_config",
+"fn _validated_decision",
+"fn _aresolve_provider",
+"fn _enforce_single",
+"fn _aenforce_single",
+"fn _afilter",
+"fn enforce_plugin_action",
+"fn aenforce_plugin_action",
+"fn enforce_plugin_management",
+"fn aenforce_plugin_management"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/plugin_targets.py",
+"n": 77,
+"doc": "Canonical encoding for composite plugin authorization targets.  One module owns every ``target`` string a plugin decision is asked about, so the producers (the registered-action dispatcher, the page projection, the management guards, the resource catalog) and the readers (providers, enterprise polic",
+"syms": [
+"class PluginTargetError()",
+"fn _join",
+"fn plugin_action_target",
+"fn plugin_page_target",
+"fn plugin_management_target"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/principal.py",
+"n": 62,
+"doc": "Principal builder — the single sanctioned way to construct a Principal.  Both Layer 1 (tool assembly) and Layer 2 (GuardrailAuthorizationAdapter) must use this builder so identity semantics stay consistent. It is a pure function: no global config reads, no caching, no input mutation.",
+"syms": [
+"fn normalize_authz_attributes",
+"fn build_principal_from_context"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/provider.py",
+"n": 131,
+"doc": "AuthorizationProvider protocol and data structures for fine-grained resource authorization.  This is the policy brain for resource-level authorization (RBAC and beyond), deliberately kept as a sibling to :mod:`deerflow.guardrails` rather than folded into it. PR #3665 (which added ``user_role``/``use",
+"syms": [
+"class Principal()",
+"class AuthzRequest()",
+"class AuthzReason()",
+"class AuthzDecision()",
+"class AuthorizationProvider(authorize,aauthorize,filter_resources)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/rbac.py",
+"n": 280,
+"doc": "Built-in RBAC authorization provider.  Reads a role→resource policy from config and compiles it into immutable structures at construction time. Deny always wins over allow. Unknown or missing roles raise ``ValueError`` (not a silent allow) so that the execution layer's ``fail_closed`` can make the f",
+"syms": [
+"fn _require_non_empty_string",
+"class _CompiledPolicy(__init__,is_allowed)",
+"class RbacAuthorizationProvider(__init__,known_roles,validate_role,_compile_resource_policy,_resolve_policy,authorize,aauthorize,filter_resources)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/runtime.py",
+"n": 90,
+"doc": "Provider factory — discovers and constructs the configured provider.  The two-phase API lets async callers offload class-path discovery/import while constructing loop-affine providers on their running event loop. The synchronous ``resolve_authorization_provider`` convenience function composes both p",
+"syms": [
+"class AuthorizationProviderSpec()",
+"fn resolve_authorization_provider_spec",
+"fn construct_authorization_provider",
+"fn resolve_authorization_provider"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/sandbox_authz.py",
+"n": 227,
+"doc": "Sandbox execution authorization gate.  Checks ``authorize(\"sandbox\", \"execute\")`` before sandbox use so a role-scoped policy can deny sandbox execution entirely. On deny, a :class:`~deerflow.sandbox.exceptions.SandboxAuthorizationError` propagates up through the tool's execution; the agent's tool-er",
+"syms": [
+"fn _authorization_enabled",
+"fn safe_app_config",
+"fn safe_app_config_async",
+"fn _resolve_authorization_inputs",
+"fn _resolve_authorization_inputs_async",
+"fn _authorization_request",
+"fn _enforce_decision",
+"fn authorize_sandbox_execution",
+"fn authorize_sandbox_execution_async"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/skill_filter.py",
+"n": 237,
+"doc": "Convenience wrapper for Layer 1 skill authorization filtering.  Combines provider resolution, Principal construction, and skill filtering into a single call so the assembly paths (lead agent, subagent executor) stay one-liners. Mirrors ``apply_tool_authorization`` from ``tool_filter.py``.",
+"syms": [
+"class ResolvedSkillAuthorization()",
+"fn skill_activation_allowed",
+"fn skill_activation_allowed_async",
+"fn resolve_skill_authorization",
+"fn filter_available_skills_by_authorization",
+"fn _all_configured_skill_names"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/authz/tool_filter.py",
+"n": 72,
+"doc": "Convenience wrapper for Layer 1 tool authorization filtering.  Combines provider resolution, Principal construction, and tool filtering into a single call so the three assembly paths (lead agent, subagent, embedded client) stay one-liners.",
+"syms": [
+"fn apply_tool_authorization"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/capabilities/__init__.py",
+"n": 1,
+"doc": "Declarative capability discovery; execution stays with the owning runtime.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/capabilities/builtin.json",
+"n": 732,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/capabilities/business.py",
+"n": 189,
+"doc": "Bundled business tools served through the existing stdio MCP lifecycle.  These clients implement the documented provider APIs independently. Credentials stay in MCP process environment, never in tool arguments or discovery results.",
+"syms": [
+"fn connection_config",
+"fn is_bundled_connection",
+"class BusinessClient(__init__,_request,send_message,get_companies,create_contact,_hubspot)",
+"fn build_server",
+"fn main"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/capabilities/catalog.py",
+"n": 51,
+"doc": "Validated manifests, independent from HTTP, account policy and UI components.",
+"syms": [
+"class PluginManifest(safe_source,local_icon)",
+"fn load_catalog"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/capabilities/runtime.py",
+"n": 42,
+"doc": "Stable installation references and agent tool selection, not an authorization system.",
+"syms": [
+"fn installation_id",
+"fn ambiguous_installation_ids",
+"fn selected_mcp_server_names",
+"fn filter_mcp_plugins"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/__init__.py",
+"n": 17,
+"doc": "Pre-tool-call authorization middleware.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/builtin.py",
+"n": 35,
+"doc": "Built-in guardrail providers that ship with DeerFlow.",
+"syms": [
+"class AllowlistProvider(__init__,release_policy_parameters,evaluate,aevaluate)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/middleware.py",
+"n": 279,
+"doc": "GuardrailMiddleware - evaluates tool calls against a GuardrailProvider before execution.",
+"syms": [
+"class GuardrailMiddleware(__init__,_resolve_policy_identity,release_policy_parameters,_resolve_context,_build_request,_build_denied_message,_build_authorization_outcome,_record_guardrail_event,wrap_tool_call,awrap_tool_call)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/openai_decisions.py",
+"n": 71,
+"doc": "OpenAI Decisions guardrail provider: the same pre-execution risk gate, another endpoint.  Issue #7005 asked for a second decision backend behind the interfaces the Jev integration already uses. Everything that makes this a *gate* is inherited from :class:`~deerflow.guardrails.typesafe.TypeSafeGuardr",
+"syms": [
+"class OpenAIDecisionsGuardrailError()",
+"class OpenAIDecisionsGuardrailProvider(_resolve_connection,_build_client,_state)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/provider.py",
+"n": 74,
+"doc": "GuardrailProvider protocol and data structures for pre-tool-call authorization.",
+"syms": [
+"class GuardrailRequest()",
+"class GuardrailReason()",
+"class GuardrailDecision()",
+"class GuardrailProvider(evaluate,aevaluate)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/guardrails/typesafe.py",
+"n": 464,
+"doc": "TypeSafe (Jev) guardrail provider: pre-execution risk gate for tool calls.  One ``noul`` question (``risky_tool_call``) asks whether a tool call is likely to cause an irreversible or out-of-scope side effect. Calls at or above ``threshold`` are denied before execution, so the agent sees the reason a",
+"syms": [
+"class TypeSafeGuardrailError()",
+"class _Answer()",
+"class _Probe()",
+"class _CacheEntry()",
+"class TypeSafeGuardrailProvider(__init__,_code,_resolve_connection,_build_client,release_policy_parameters,evaluate,aevaluate,_ask_sync,_ask_async,_recorded_answer,_state,_prepare)",
+"fn _strict_json_failure",
+"fn _tool_names"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/knowledge/__init__.py",
+"n": 36,
+"doc": "Read-only knowledge contracts with optional catalog and filter capabilities.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/knowledge/contract.py",
+"n": 142,
+"doc": "Provider-neutral retrieval evidence and operation-level capabilities.",
+"syms": [
+"class KnowledgeCapabilities(supports)",
+"class KnowledgeSource(reject_credentials,id)",
+"class RetrievalHit()",
+"class RetrievalResult()",
+"class RetrievalProvider(search)",
+"class KnowledgeRequestContext()",
+"class RetrievalCatalogItem()",
+"class RetrievalCatalogPage()",
+"class ScopedRetrievalProvider(search_scoped)",
+"class RetrievalCatalogProvider(catalog)",
+"class RetrievalDocumentsProvider(documents)",
+"class KnowledgeEntriesProvider(entries_search)",
+"class EntityRelationsProvider(relations_search)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/knowledge/providers.py",
+"n": 187,
+"doc": "Resolve read-only providers and enforce operation-level scope capabilities.  No provider configuration, HTTP calls or resource permissions live here. Legacy tool paths select compatibility adapters; new providers are installed through the operator-controlled extension registry and the generic core t",
+"syms": [
+"fn operation_capabilities",
+"fn validate_provider",
+"fn _configured_tools",
+"fn get_knowledge_capabilities",
+"fn _registered_provider",
+"fn resolve_knowledge_provider",
+"fn validate_scope_capabilities",
+"fn search_provider"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/knowledge/sources.py",
+"n": 155,
+"doc": "Shared validation, evidence-preserving budgets, and delegation forwarding.",
+"syms": [
+"fn redact_strings",
+"fn strip_source_artifact",
+"fn prune_sources",
+"fn truncate",
+"fn source_artifact",
+"fn citation",
+"fn format_result",
+"fn sources_from_messages",
+"fn forward_sources"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/knowledge/tools.py",
+"n": 98,
+"doc": "Stable Agent entry point for registered read-only knowledge providers.",
+"syms": [
+"fn _execution_agent_name",
+"fn execute_knowledge_search",
+"fn _knowledge_search_entrypoint",
+"fn _entries_search_entrypoint",
+"fn _relations_search_entrypoint",
+"fn _tool"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/AGENTS.md",
+"n": 106,
+"md": [
+"# MCP (`deerflow/mcp/`)",
+"## Verify",
+"## Sessions and cache",
+"## Credentials",
+"## Results"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/__init__.py",
+"n": 20,
+"doc": "MCP (Model Context Protocol) integration using langchain-mcp-adapters.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/agent_auth.py",
+"n": 317,
+"doc": "Host-admitted agent identities for deployment MCP calls.",
+"syms": [
+"class McpAgentAuthorizationError()",
+"class AgentCredentialReference()",
+"class AgentMcpAuthority(agent_config)",
+"fn agent_definition_digest",
+"fn grant_subject",
+"fn runtime_grant_in_force",
+"fn binding_grant",
+"fn _credential_digest",
+"fn _destination_digest",
+"fn _current_server",
+"fn capture_agent_authority",
+"fn runtime_agent_authority",
+"fn export_agent_authority",
+"fn restore_agent_authority",
+"fn task_agent_reference",
+"fn _current_binding"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/browser_oauth.py",
+"n": 284,
+"doc": "Split browser MCP authorization across requests; only the SQL store owns the grant.",
+"syms": [
+"class BrowserOAuthError()",
+"class _InvalidGrant()",
+"fn _https",
+"fn _origin",
+"fn _trusted_endpoint",
+"fn _transport",
+"fn mcp_client_factory",
+"fn browser_grant_fingerprint",
+"fn configured_servers",
+"fn get_browser_oauth_server",
+"fn _store",
+"fn _json",
+"fn _metadata",
+"fn begin_connection",
+"fn _exchange",
+"fn finish_connection"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/cache.py",
+"n": 1407,
+"doc": "Cache for MCP tools to avoid repeated loading.",
+"syms": [
+"class _AppliedMcpRevision()",
+"class _McpReconciliation()",
+"class McpReconciliationPending()",
+"class _ServerToolCacheEntry()",
+"fn _cache_reset_marker_path",
+"fn _current_cache_reset_marker_signature",
+"fn _resolve_config_path",
+"fn _current_config_state",
+"fn _effective_mcp_config_snapshot",
+"fn _interceptors_snapshot",
+"fn _server_config_snapshot",
+"fn _mcp_revision_from_config",
+"fn _derived_applied_revision",
+"fn _signature_is_verifiable",
+"fn _load_stable_mcp_config",
+"fn _read_stable_mcp_snapshot"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/client.py",
+"n": 86,
+"doc": "MCP client using langchain-mcp-adapters.",
+"syms": [
+"fn build_server_params",
+"fn build_servers_config"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/config_normalization.py",
+"n": 46,
+"doc": "Shared normalization of MCP configuration values.  The MCP tools cache, the custom-interceptor builder and the durable-task configuration snapshot must all agree on when two configs are equivalent. Keeping the rules here stops those three call sites from drifting apart.",
+"syms": [
+"fn normalize_mcp_interceptor_paths",
+"fn normalize_mcp_server_config"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/context_headers.py",
+"n": 207,
+"doc": "Per-request credential injection for shared MCP servers.  ``user_auth`` binds a credential to a *configured* DeerFlow user, which forces one MCP server entry per credential when the credential is chosen by the caller at request time (multi-tenant gateways, per-run API keys). This module closes that ",
+"syms": [
+"fn _current_runtime",
+"fn _request_secrets",
+"fn build_context_headers_interceptor"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/headers.py",
+"n": 103,
+"doc": "Case-insensitive header writes for MCP tool-call interceptors.  HTTP field names are case-insensitive (RFC 9110 §5.1), but every dictionary on the path from config to the wire is case-*sensitive*: ``build_server_params`` copies the operator's static ``headers`` spelling verbatim, and ``langchain_mcp",
+"syms": [
+"fn illegal_header_value_reason",
+"fn header_spellings",
+"fn apply_header_overrides"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/interceptors.py",
+"n": 100,
+"doc": "Shared construction of MCP tool-call interceptors.",
+"syms": [
+"fn build_mcp_tool_interceptors",
+"fn compose_tool_interceptors"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/lifecycle.py",
+"n": 207,
+"doc": "Shared per-server MCP lifecycle generations (``mcpLifecycle`` v1).  A Gateway worker installs binding epochs only for configuration transitions it personally observes.  A second worker sharing the same ``extensions_config.json`` can therefore miss a ``delete(A) -> identical re-add(A)`` when the fina",
+"syms": [
+"class InvalidMcpLifecycle()",
+"class McpLifecycleLedger(_strict_version,_strict_servers)",
+"fn new_token",
+"fn legacy_token",
+"fn parse_mcp_lifecycle",
+"fn _stdio_fingerprints",
+"fn effective_tokens",
+"fn lifecycle_delta",
+"fn plan_mcp_lifecycle"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/oauth.py",
+"n": 578,
+"doc": "OAuth token support for MCP HTTP/SSE servers.",
+"syms": [
+"class McpOAuthReauthorizationRequired()",
+"class _RefreshTokenRejected(__init__)",
+"fn _is_invalid_grant",
+"fn _reauthorization_message",
+"class _OAuthToken()",
+"class _OAuthState()",
+"class OAuthTokenManager(__init__,_new_state,from_extensions_config,has_oauth_servers,oauth_server_names,get_authorization_header,_refresh_shared,_store_unsaved_rotation,_retry_unsaved_rotation,_renew_lease,_release_quietly,_authorization_value)",
+"fn build_oauth_tool_interceptor",
+"fn get_initial_oauth_headers"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/oauth_store.py",
+"n": 420,
+"doc": "Encrypted, cross-process storage for rotating MCP OAuth tokens.  ``OAuthTokenManager`` keeps tokens in process memory. For the ``refresh_token`` grant that is not enough: providers that rotate refresh tokens (Auth0, Okta, Google) consume the old one on every refresh, so a second Gateway replica, a r",
+"syms": [
+"class McpOAuthTokenStoreUnavailable()",
+"class McpOAuthTokenKeyUnavailable()",
+"class McpOAuthTokenKey(for_server,for_delegated)",
+"class PersistedOAuthToken()",
+"class StoredTokenLookup()",
+"class DelegatedOAuthContext()",
+"class DelegatedOAuthAttempt()",
+"class DelegatedOAuthToken()",
+"class DelegatedOAuthGrant()",
+"fn _digest",
+"fn _server_subject",
+"fn oauth_config_fingerprint",
+"fn oauth_token_request_fingerprint",
+"class McpOAuthTokenStore(__init__,_cipher,_call,load,begin_delegated,consume_delegated,complete_delegated,get_delegated,list_delegated_servers,delegated_needs_reconnect,disconnect_delegated,mark_delegated_reconnect)",
+"fn set_mcp_oauth_token_store",
+"fn get_mcp_oauth_token_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/personal_access.py",
+"n": 46,
+"doc": "Current host authority for personal connections saved with admin privileges.",
+"syms": [
+"fn set_personal_mcp_admin_checker",
+"fn requires_admin",
+"fn _is_current_admin",
+"fn require_personal_mcp_access",
+"fn authorized_personal_config"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/personal_network.py",
+"n": 73,
+"doc": "Destination-pinned HTTP transport; personal MCP connections require public network addresses.",
+"syms": [
+"fn _public_addresses",
+"class DestinationPinnedTransport(__init__,handle_async_request,aclose)",
+"fn personal_httpx_client_factory"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/session_pool.py",
+"n": 1092,
+"doc": "Persistent MCP session pool for stateful tool calls.  When MCP tools are loaded via langchain-mcp-adapters with ``session=None``, each tool call creates a new MCP session. For stateful servers like Playwright, this means browser state (opened pages, filled forms) is lost between calls.  This module ",
+"syms": [
+"fn normalized_connection_fingerprint",
+"class ServerBinding()",
+"class PreparedRetirement()",
+"class StaleMCPBindingError(__init__)",
+"fn _is_mcp_transport_disconnect",
+"fn _finish_session_cleanup",
+"fn call_pooled_session_tool",
+"class MCPSessionPool(__init__,_install_binding_locked,_binding_is_current,ensure_binding,reconcile_bindings,retained_server_names,retire_all,_session_call,_evict_idle_locked,_discard_owner,_run_session,get_session)",
+"fn get_session_pool",
+"fn current_session_pool",
+"fn reset_session_pool"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/task_tool_caller.py",
+"n": 404,
+"doc": "Exact-name MCP calls used by the durable ordinary-task driver.",
+"syms": [
+"class _TaskOwner()",
+"fn _prepare_stdio_connection",
+"class McpTaskToolCaller(__init__,call_tool,_personal_caller_for,_call_configured_tool,_invoke)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tasks/__init__.py",
+"n": 34,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tasks/driver.py",
+"n": 36,
+"doc": "",
+"syms": [
+"class McpTaskDriver(submit,get_status,cancel)",
+"class McpTaskDriverRegistry(__init__,register,get,names)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tasks/models.py",
+"n": 151,
+"doc": "",
+"syms": [
+"fn _validate_storage_text",
+"class TaskStatus()",
+"class TaskSnapshot(__post_init__,is_pollable,needs_attention)",
+"class TaskReference(from_record)",
+"class TaskSubmitRequest(__post_init__)",
+"class TaskSubmission(__post_init__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tasks/ordinary.py",
+"n": 251,
+"doc": "Driver for ordinary MCP submit/status/cancel tool contracts.",
+"syms": [
+"class McpTaskProtocolError()",
+"class McpTaskConnectionUnavailableError()",
+"class McpTaskToolCaller(call_tool)",
+"class _SubmitPayload()",
+"class _ResultArtifact()",
+"class _StatusPayload()",
+"class _CancelPayload()",
+"fn _tool_name",
+"fn _connection_scope",
+"fn _first_error_text",
+"fn _structured_content",
+"fn _parse",
+"fn _artifact_dict",
+"fn _snapshot_from_status",
+"class OrdinaryMcpTaskDriver(__init__,submit,get_status,cancel,_require_matching_task_id)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tasks/runtime.py",
+"n": 144,
+"doc": "Process-local bridge from Agent tool wrappers to the Gateway task service.",
+"syms": [
+"class McpTaskConfigurationError()",
+"class McpTaskSubmitter(submit,list_tasks,cancel_matching_task)",
+"fn _task_enabled_servers",
+"fn _task_server_configs",
+"fn set_mcp_task_config_snapshot",
+"fn validate_mcp_task_config_snapshot",
+"fn get_mcp_task_oauth_token_manager",
+"fn set_mcp_task_submitter",
+"fn is_mcp_task_runtime_available",
+"fn get_mcp_task_submitter",
+"fn configured_task_toolset_count",
+"fn validate_mcp_task_runtime_configuration"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/tools.py",
+"n": 1721,
+"doc": "Load MCP tools using langchain-mcp-adapters with stdio session pooling.",
+"syms": [
+"fn _local_path_from_uri",
+"fn _local_uri_to_virtual_path",
+"fn _snapshot_workspace_files",
+"fn _changed_workspace_files",
+"fn _prepare_stdio_workspace",
+"fn _result_has_text_content",
+"fn _sub_outside_remote_urls",
+"fn _rewrite_unique_bare_filenames",
+"fn _rewrite_changed_paths_with_spaces",
+"fn _rewrite_local_paths_in_text",
+"fn _extract_thread_id",
+"fn _describe_non_text_result",
+"fn _convert_call_tool_result",
+"fn _resolve_session_init_timeout",
+"fn _make_session_pool_tool",
+"fn _raw_mcp_tool_name"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/user_config.py",
+"n": 89,
+"doc": "Persistent personal MCP connections, separate from deployment configuration.",
+"syms": [
+"class PersonalMcpConfigSnapshot()",
+"fn user_mcp_config_path",
+"fn read_user_mcp_config",
+"fn personal_server_name",
+"fn personal_server_name_variants",
+"fn load_user_mcp_config",
+"fn _file_signature",
+"fn load_user_mcp_config_if_changed"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/user_scoped_auth.py",
+"n": 150,
+"doc": "Per-user credential injection for shared MCP servers.  One configured HTTP/SSE MCP server can serve several DeerFlow users, each authenticated to the remote service with their own credential. A server opts in by declaring a ``user_auth`` block (:class:`McpUserScopedAuthConfig`) mapping DeerFlow user",
+"syms": [
+"fn _current_runtime",
+"fn build_user_scoped_auth_interceptor"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/mcp/user_tools.py",
+"n": 77,
+"doc": "Load only the caller's personal tools; never publish them in the global cache.",
+"syms": [
+"fn _runtime_parameter",
+"fn _guard",
+"fn _load",
+"fn get_user_mcp_tools"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/AGENTS.md",
+"n": 110,
+"md": [
+"# Sandbox (`deerflow/sandbox/`)",
+"## Verify",
+"## Paths",
+"## Identity, leases and shutdown",
+"## Security"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/__init__.py",
+"n": 8,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/acquire_serialization.py",
+"n": 228,
+"doc": "Per-key acquire serialization with bounded lock-table growth (RFC #4741).  Shared component for sandbox providers. Each provider selects the key that preserves its current collision and lifecycle semantics (``(user_id, thread_id)`` for AIO/E2B, the derived sandbox id for BoxLite/Tenki/ OpenSandbox);",
+"syms": [
+"class AcquireSerializerClosed()",
+"class _Entry()",
+"class _AsyncAcquire(__init__,run,abandon,cancel_queued,worker_done,release,_mark_cleaned)",
+"class AcquireSerializer(__init__,executor,has_pending,run_on_executor,hold,hold_async,close,_checkout,_checkin)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/artifact_snapshot.py",
+"n": 183,
+"doc": "Bounded, descriptor-confined snapshots over a sandbox's command transport.",
+"syms": [
+"fn _call",
+"fn validate_snapshot_support",
+"fn publish_snapshot",
+"fn verify_snapshot",
+"fn read_snapshot"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/command_scope.py",
+"n": 95,
+"doc": "Process ownership for cancellable bash calls; retained only for one execution lease.",
+"syms": [
+"class CommandScopeCancelled()",
+"class CommandScope(check)",
+"class CommandScopes(__init__,get,find,request_cancel,release)",
+"fn command_owner",
+"fn current_command_scope",
+"fn command_lock"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/download.py",
+"n": 39,
+"doc": "Byte budgets shared by sandbox binary downloads.",
+"syms": [
+"fn download_limit",
+"fn read_download_stream"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/env_policy.py",
+"n": 120,
+"doc": "Environment-variable policy for sandbox command execution (issue #3861).  Skill scripts run as sandbox subprocesses. By default a subprocess inherits the Gateway process's entire ``os.environ`` — which holds platform credentials (``OPENAI_API_KEY``, tracing keys, community-provider keys, ...). That ",
+"syms": [
+"fn is_blocked_env_name",
+"fn build_sandbox_env"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/exceptions.py",
+"n": 138,
+"doc": "Sandbox-related exceptions with structured error information.",
+"syms": [
+"class SandboxError(__init__,__str__)",
+"class SandboxNotFoundError(__init__)",
+"class SandboxRuntimeError()",
+"class SandboxCommandError(__init__)",
+"class SandboxFileError(__init__)",
+"class SandboxPermissionError()",
+"class SandboxFileNotFoundError()",
+"class SandboxCapacityExceededError(__init__)",
+"class SandboxAuthorizationError(__init__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/file_operation_lock.py",
+"n": 27,
+"doc": "",
+"syms": [
+"fn get_file_operation_lock_key",
+"fn get_file_operation_lock"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/identity.py",
+"n": 43,
+"doc": "Shared sandbox scope-token derivation (RFC #4741).  COMPATIBILITY CONTRACT: this derivation is a durable identity boundary. AIO, E2B, BoxLite, Tenki, and OpenSandbox locate existing containers and VMs through this token. Changing any property — separator, encoding, digest, casing, or truncation leng",
+"syms": [
+"fn derive_sandbox_scope_token",
+"fn is_sandbox_scope_token"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/lease.py",
+"n": 864,
+"doc": "Execution-scoped leases for process-local sandbox use.  Provider ownership stores answer which Gateway instance may reap a remote sandbox.  This module answers a different question: which concurrently running agent executions inside one Gateway are still using the provider's active client.  The last",
+"syms": [
+"fn _drain_task_after_cancellation",
+"fn run_sync_lifecycle_operation",
+"class SandboxClientLease(release,run_sync)",
+"fn acquire_sandbox_client_lease",
+"class _LeaseBinding()",
+"class _ClientLifecycleObservation()",
+"class SandboxClientTeardownInProgressError(__init__)",
+"class SandboxClientUnavailableError(__init__)",
+"class SandboxLeaseManager(__init__,_thread_key,_remove_binding_locked,_bind_locked,_release_unbound_acquire,reserve_idle_teardown,_observe_client_lifecycle,_bind_live_client,_release_if_idle,_active_owner_binding,_acquire_and_bind,_acquire_and_bind_async)",
+"fn get_sandbox_lease_manager",
+"fn discard_sandbox_lease_manager",
+"fn register_sandbox_prewarm_cleanup",
+"fn sandbox_prewarm_cleanup_registered",
+"fn ensure_sandbox_lease_owner",
+"fn sandbox_lease_owner",
+"fn sandbox_command_scope"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/local/__init__.py",
+"n": 3,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/local/list_dir.py",
+"n": 74,
+"doc": "",
+"syms": [
+"fn list_dir"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/local/local_sandbox.py",
+"n": 1618,
+"doc": "",
+"syms": [
+"fn _existing_regular_file_head",
+"fn _open_regular_file",
+"fn _content_path_translation_applies",
+"fn _publish_file_revision",
+"class _BoundedPipeCapture(__init__,mark_split_tail,_decode,append,read)",
+"fn _trim_trailing_partial_utf8",
+"fn _match_ends_before_a_colon",
+"class PathMapping()",
+"class ResolvedPath()",
+"fn escape_powershell_single_quoted",
+"fn escape_powershell_path",
+"class LocalSandbox(cancel_command_scope,_shell_name,_is_powershell,_is_cmd_shell,_is_msys_shell,_msys_path_conversion_exclusions,_find_first_available_shell,_format_timeout_duration,_format_timeout_notice,_drain_pipe,_start_pipe_drain,_process_group_exists)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/local/local_sandbox_provider.py",
+"n": 604,
+"doc": "",
+"syms": [
+"class LocalSandboxProvider(supports_agent_skill_isolation,__init__,_load_sandbox_environment,_setup_path_mappings,_effective_acquire_user_id,_thread_key,_ensure_skills_projection,_append_public_skill_mapping,_sandbox_id_for_thread,_key_from_sandbox_id,_build_thread_path_mappings,_without_managed_skill_mappings)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/middleware.py",
+"n": 722,
+"doc": "",
+"syms": [
+"fn _network_approval_is_non_interactive",
+"class SandboxMiddlewareState()",
+"class SandboxMiddleware(__init__,_prepare_agent_skill_projection,_require_projection_support,_can_defer_sandbox_acquisition,_acquire_sandbox,_acquire_sandbox_async,_retain_existing_sandbox,_retain_existing_sandbox_async,_release_sandbox_async,before_agent,_apply_network_policy_response,abefore_agent)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/overwrite.py",
+"n": 21,
+"doc": "Helpers for ``langgraph.types.Overwrite``-wrapped channel values.",
+"syms": [
+"fn unwrap_sandbox"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/path_patterns.py",
+"n": 181,
+"doc": "Shared host→virtual output-path matching rules.  The boundary and tail are deliberately private. Callers use either ``build_output_mask_pattern`` for low-cardinality stable roots or ``replace_output_path_matches`` for high-cardinality dynamic roots, so a third site cannot hand-roll a variant that dr",
+"syms": [
+"fn normalize_mask_tail",
+"fn build_output_mask_pattern",
+"fn replace_output_path_matches"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/prewarm.py",
+"n": 243,
+"doc": "Optional AIO and veFaaS sandbox startup owned by the same lease as its agent execution.",
+"syms": [
+"fn _supports_prewarm_provider",
+"fn _take_permit",
+"fn _message_text",
+"fn should_prewarm_sandbox",
+"class SandboxPrewarm(_return_permit,acquire,claim,_cleanup,close,_wait_for_cleanup)",
+"fn start_sandbox_prewarm",
+"fn claim_sandbox_prewarm",
+"fn close_sandbox_prewarm_context",
+"fn close_sandbox_prewarm"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/read_file_contract.py",
+"n": 120,
+"doc": "Text markers shared by read_file and its display-only consumers.",
+"syms": [
+"fn count_file_lines",
+"fn split_file_lines",
+"fn _line_start",
+"fn slice_file_lines",
+"fn _drop_line_end_crs"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/remote_list_dir.py",
+"n": 280,
+"doc": "Remote ``list_dir`` find command and stdout contract.  Remote providers list with ``find ... | head`` under ``sh -lc``. POSIX ``sh`` does not enable ``pipefail``, so the pipeline's exit code is ``head``'s, not ``find``'s. A missing ``find`` binary (127) then looks like an empty listing and becomes `",
+"syms": [
+"fn remote_list_dir_command",
+"fn parse_remote_list_dir_output",
+"fn parse_remote_find_output"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/remote_search.py",
+"n": 101,
+"doc": "Remote ``grep`` / ``glob`` command wrapper and stdout contract.  Remote providers search with ``grep ... | head`` or ``find ... | head`` under ``sh -lc``. POSIX ``sh`` has no ``pipefail`` and the search's stderr is discarded, so the pipeline status is ``head``'s: a missing search root, a missing ``g",
+"syms": [
+"class RemoteSearchOutput()",
+"fn remote_search_command",
+"fn parse_remote_search_output"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/sandbox.py",
+"n": 316,
+"doc": "",
+"syms": [
+"fn _validate_extra_env",
+"class CommandOutput(__new__,__getnewargs__)",
+"class Sandbox(__init__,request_command_cancel,cancel_command_scope,id,execute_command,execute_command_in_scope,release_command_scope,resolve_access_control_path,read_file,download_file,list_dir,write_file)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/sandbox_provider.py",
+"n": 380,
+"doc": "",
+"syms": [
+"class SandboxProvider(requires_eager_agent_skill_sync,_register_signal_handlers,_register_or_defer_signal_handlers,gateway_signal_handlers,acquire,acquire_async,sync_agent_skills,sync_agent_skills_async,get,get_scoped,release,reset)",
+"fn hold_sandbox_shutdown_ownership",
+"fn host_owns_sandbox_shutdown",
+"fn get_initialized_sandbox_provider",
+"fn get_sandbox_provider",
+"fn reset_sandbox_provider",
+"fn shutdown_sandbox_provider",
+"fn set_sandbox_provider"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/search.py",
+"n": 479,
+"doc": "",
+"syms": [
+"class GrepMatch()",
+"fn _compile_ignore_patterns",
+"class IgnoreRules(should_ignore)",
+"fn should_ignore_name",
+"fn _names_user_data",
+"fn search_uses_content_rules",
+"fn _rules_for_search",
+"fn ignore_rules_for",
+"fn normalize_sandbox_path",
+"fn is_user_data_path",
+"fn user_data_ignore_rules",
+"fn should_ignore_path",
+"fn _match_segments",
+"fn should_ignore_path_under_root",
+"fn path_matches",
+"fn truncate_line"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/security.py",
+"n": 29,
+"doc": "Security helpers for sandbox capability gating.",
+"syms": [
+"fn uses_local_sandbox_provider",
+"fn is_host_bash_allowed"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/sandbox/tools.py",
+"n": 3863,
+"doc": "",
+"syms": [
+"fn _get_skills_container_path",
+"fn _get_skills_host_path",
+"fn _is_skills_path",
+"fn _extract_skill_name_from_skills_path",
+"fn _is_disabled_skill_path",
+"fn _drop_disabled_skill_paths",
+"fn _resolve_skills_path",
+"fn _is_acp_workspace_path",
+"fn _get_custom_mounts",
+"fn _is_custom_mount_path",
+"fn _get_custom_mount_for_path",
+"fn _extract_thread_id_from_thread_data",
+"fn _get_acp_workspace_host_path",
+"fn _resolve_acp_workspace_path",
+"fn _get_mcp_allowed_paths",
+"fn _get_tool_config_int"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/storage/AGENTS.md",
+"n": 62,
+"md": [
+"# Blob store (`deerflow/storage/`)",
+"## Verify",
+"## Using the store",
+"## Backends",
+"## Sidecar and garbage collection"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/storage/__init__.py",
+"n": 34,
+"doc": "Content-addressed blob store (issue #4189, item 2).  See ``contract.py`` for the interface and ``AGENTS.md`` for how to add a backend. Nothing in deer-flow writes here until ``blob_storage.enabled`` is True and a producer has been migrated to the store.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/storage/backends/__init__.py",
+"n": 13,
+"doc": "Pluggable blob store backends.  Each subpackage is a self-contained backend that exposes ``STORE_CLASS`` (a :class:`~deerflow.storage.contract.BlobStore` subclass) in its ``__init__``. The drop-in contract: folder name == backend name == ``BlobStorageConfig.backend`` value.  Add a new backend by dro",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/storage/backends/local_fs/__init__.py",
+"n": 13,
+"doc": "local_fs backend -- the default blob store (content-addressed files).  Holds the store class (:mod:`local_fs_store`): content-addressed files under ``<root>/<kind>/<sha256[:2]>/<sha256>`` plus a JSON sidecar carrying what the bytes cannot say, published atomically and verified on read.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/storage/backends/local_fs/local_fs_store.py",
+"n": 260,
+"doc": "Local filesystem blob store -- the default backend.  Layout (content-addressed, sharded)::      <root>/<kind>/<sha256[:2]>/<sha256>          the bytes     <root>/<kind>/<sha256[:2]>/<sha256>.json     sidecar metadata  The address is the SHA-256 of the content, so:  * writes are idempotent -- putting",
+"syms": [
+"class LocalFsBlobStore(__init__,from_config,_paths_for,put_bytes,get_bytes,exists,delete,close,_publish,_content_matches,_discard,_write_meta)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/storage/contract.py",
+"n": 199,
+"doc": "Content-addressed blob store contract.  A :class:`BlobRef` addresses **content**, not a location. That is the whole point of the abstraction: on a multi-gateway deployment a server-local filesystem path is only meaningful on the instance that wrote the file, whereas a content digest is meaningful ev",
+"syms": [
+"fn is_valid_blob_kind",
+"fn validate_blob_kind",
+"class BlobStoreError()",
+"class BlobNotConfiguredError()",
+"class BlobWriteError()",
+"class BlobReadError()",
+"class BlobNotFoundError()",
+"class BlobRef(_sha256_is_hex64,_kind_is_safe,matches)",
+"class BlobStore(from_config,put_bytes,get_bytes,exists,delete,close)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/storage/manager.py",
+"n": 224,
+"doc": "Blob store factory: folder-scan backend resolution + process singleton.  Mirrors ``deerflow/agents/memory/manager.py`` (the pattern maintainers pointed at for issue #4189 item 2): backends live in ``storage/backends/<name>/``, each package's ``__init__`` exposes ``STORE_CLASS``, and ``blob_storage.b",
+"syms": [
+"fn _import_backend_module",
+"fn _resolve_store_class",
+"fn _scan_backends",
+"fn _default_backend_config",
+"fn _resolve_backend_config",
+"fn get_blob_store_if_enabled",
+"fn get_blob_store",
+"fn _get_blob_store_if_enabled",
+"fn reset_blob_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/AGENTS.md",
+"n": 107,
+"md": [
+"# Subagents (`deerflow/subagents/`)",
+"## Verify",
+"## Terminal state",
+"## Durable batches",
+"## Isolation from the parent"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/__init__.py",
+"n": 30,
+"doc": "",
+"syms": [
+"fn __getattr__"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/acceptance_checks.py",
+"n": 2388,
+"doc": "Deterministic acceptance-criteria checks (RFC #4651 PR4).  Layer 2 of the verification stack: the lead attaches ``acceptance_criteria`` to a ``task`` delegation (PR3 wired the parameter and the prompt contract); this module checks the decidable criteria *in code* once the subagent completes, so a se",
+"syms": [
+"fn _unittest_test_summary_holds",
+"fn _node_test_summary_outcome",
+"fn _go_package_summary_is_evidence",
+"fn _without_empty_cargo_targets",
+"fn _build_test_summary_holds",
+"class AcceptanceLeaf()",
+"class AcceptanceVerdict()",
+"fn parse_file_criterion",
+"fn _bound_detail",
+"fn _resolve_scoped_path",
+"fn _probe_file_size",
+"fn _probe_file_readable",
+"fn _read_bounded_file_content",
+"class _NonStandardJSONConstant()",
+"fn _reject_json_constant",
+"fn _check_json_file"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/batch_acceptance.py",
+"n": 67,
+"doc": "Run the existing checklist for a durable item without a parent tool runtime.",
+"syms": [
+"fn _thread_data",
+"fn check_batch_acceptance"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/batch_dependencies.py",
+"n": 24,
+"doc": "Optional dependencies between items of one existing native batch.",
+"syms": [
+"fn batch_dependencies"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/batch_lease.py",
+"n": 65,
+"doc": "Owned lease heartbeat for one durable batch execution.",
+"syms": [
+"class BatchItemLease(__init__,renew,_heartbeat,__aenter__,__aexit__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/batch_runtime.py",
+"n": 69,
+"doc": "Process-local bridge from harness tools to the Gateway batch service.",
+"syms": [
+"fn batch_continuation_key",
+"class BatchItemInput()",
+"class BatchSubmitRequest()",
+"class SubagentBatchSubmitter(submit,get_batch,read_batch_item,cancel_batch)",
+"fn set_subagent_batch_submitter",
+"fn get_subagent_batch_submitter",
+"fn is_subagent_batch_runtime_available"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/batch_service.py",
+"n": 804,
+"doc": "",
+"syms": [
+"fn _submission_digest",
+"fn _browser_evidence_snapshot",
+"fn _usage",
+"fn _release_when_terminal",
+"fn _log_release_failure",
+"class SubagentBatchService(__init__,start,stop,_drain_stop,_run,run_once,submit,_continue_batch,get_batch,read_batch_item,read_browser_batch_item,cancel_batch)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/builtins/__init__.py",
+"n": 15,
+"doc": "Built-in subagent configurations.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/builtins/bash_agent.py",
+"n": 50,
+"doc": "Bash command execution subagent configuration.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/builtins/general_purpose.py",
+"n": 70,
+"doc": "General-purpose subagent configuration.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/capacity.py",
+"n": 221,
+"doc": "Shared process-local admission control for native subagent execution.",
+"syms": [
+"class SubagentCapacityError()",
+"class SubagentCapacityRejected()",
+"class SubagentCapacityTimeout()",
+"class SubagentCapacitySnapshot()",
+"class SubagentExecutionCapacity(__init__,queue_timeout_seconds,snapshot,_acquire,_remove_abandoned_waiter,_release_locked,_release,_release_cancellation_safe,_run_cancellation_safe,slot)",
+"fn configure_subagent_execution_capacity",
+"fn get_subagent_execution_capacity",
+"fn configured_subagent_max_running",
+"fn configured_subagent_queue_timeout_seconds"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/checkpoints.py",
+"n": 228,
+"doc": "Loop-owned SQLite checkpoint resources for opt-in native task history.  The registry associates a parent storage owner with its isolated-loop peer. It does not infer a database from a request or hot-reload infrastructure settings.",
+"syms": [
+"class SubagentCheckpointError()",
+"fn _on_isolated_loop",
+"class SubagentCheckpointRuntime(__init__,owns_parent_saver,start,stop,_stop)",
+"fn subagent_checkpoint_runtime",
+"fn has_checkpoint_runtimes",
+"fn drain_checkpoint_runtimes",
+"fn capture_checkpoint_runtime",
+"fn checkpoint_runtime",
+"fn subagent_checkpoint_scope"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/config.py",
+"n": 77,
+"doc": "Subagent configuration definitions.",
+"syms": [
+"class SubagentConfig()",
+"fn _default_model_name",
+"fn resolve_subagent_model_name"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/context_snapshot.py",
+"n": 193,
+"doc": "Immutable, data-only parent conversation snapshots for ordinary delegation.",
+"syms": [
+"fn _neutralize_document_content_block",
+"fn _neutralize_document_text",
+"fn _is_conversation_message",
+"fn _is_steered_subagent_report",
+"class ParentContextSnapshot(from_state,to_message)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/executor.py",
+"n": 2866,
+"doc": "Subagent execution engine.",
+"syms": [
+"fn _utcnow",
+"class SubagentStatus(is_terminal)",
+"class _ExecutionTimeout()",
+"class SubagentResult(__post_init__,update_token_usage_records,update_tool_receipts,update_bash_executions,snapshot_tool_receipts,update_knowledge_sources,try_set_terminal)",
+"fn _terminal_direct_results",
+"fn _extract_final_result",
+"fn _extract_llm_error_fallback",
+"fn _harvest_tool_receipts",
+"fn _bash_evidence_status",
+"fn _harvest_shell_persistence",
+"fn _bash_evidence_key",
+"fn _harvest_bash_executions",
+"fn _run_isolated_subagent_loop",
+"fn _shutdown_isolated_subagent_loop",
+"fn _get_isolated_subagent_loop",
+"fn _run_on_isolated_loop_if_live"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/registry.py",
+"n": 259,
+"doc": "Subagent registry for managing available subagents.",
+"syms": [
+"fn _resolve_subagents_app_config",
+"fn _build_custom_subagent_config",
+"fn _clear_managed_definitions_cache",
+"fn _managed_definitions",
+"fn _build_managed_subagent_config",
+"fn get_subagent_config",
+"fn list_subagents",
+"fn get_subagent_names",
+"fn get_available_subagent_names"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/report_contract.py",
+"n": 156,
+"doc": "Model-facing subagent report contract (RFC #4651 PR3).  Layer 1 receipt verification is inert unless the subagent actually cites: a hallucinating or lazy subagent that reports \"done\" with zero citations is exactly the case the parent-side verifier cannot distinguish from clean work. This module owns",
+"syms": [
+"fn build_report_contract_section",
+"fn build_acceptance_criteria_system_note",
+"fn normalize_acceptance_criteria",
+"fn render_acceptance_criteria_block"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/runtime.py",
+"n": 174,
+"doc": "Explicit runtime dependencies for direct ``create_deerflow_agent`` use.",
+"syms": [
+"class SubagentRuntime(__init__,from_app_config,batch_submitter,start,stop,__aenter__,__aexit__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/status_contract.py",
+"n": 336,
+"doc": "Backend↔frontend contract for structured subagent result metadata.  ``task`` tool result text is model-visible display content. Runtime consumers read the structured facts carried inside ``ToolMessage.additional_kwargs``:  - ``subagent_status``: one of ``SUBAGENT_STATUS_VALUES``. - ``subagent_stop_r",
+"syms": [
+"class StructuredSubagentResult()",
+"fn _bound_metadata_text",
+"fn make_subagent_additional_kwargs",
+"fn normalize_token_usage",
+"fn format_subagent_result_message",
+"fn read_subagent_result_metadata"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/step_events.py",
+"n": 269,
+"doc": "Build compact subagent step payloads for streaming + persistence.  Issue #3779: subagent (subtask) execution steps were only visible as the latest streamed frame and were never persisted, so users could not review what tools a subagent ran or what each step produced after a reload.  This module is t",
+"syms": [
+"fn capture_step_message",
+"fn capture_new_step_messages",
+"fn truncate_step_text",
+"fn _bounded_tool_call",
+"fn build_subagent_step",
+"fn subagent_run_event"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/token_collector.py",
+"n": 83,
+"doc": "Callback handler that collects LLM token usage within a subagent.  Each subagent execution creates its own collector. After the subagent finishes, the collected records are transferred to the parent RunJournal via :meth:`RunJournal.record_external_llm_usage_records`.",
+"syms": [
+"class SubagentTokenCollector(__init__,on_llm_end,snapshot_records)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/subagents/turn_budget.py",
+"n": 138,
+"doc": "Translating a subagent's turn budget into a LangGraph recursion limit.  ``max_turns`` is a per-agent policy an operator writes in ``config.yaml``: how many times this agent may think and act before it is cut off. LangGraph's ``recursion_limit`` counts something else — super-steps, one per graph node",
+"syms": [
+"fn _implements",
+"fn _count_nodes",
+"fn count_turn_steps",
+"fn count_invocation_steps",
+"fn find_jumping_hooks",
+"fn resolve_recursion_limit"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tracing/AGENTS.md",
+"n": 40,
+"md": [
+"# Tracing (`deerflow/tracing/`)",
+"## Verify",
+"## LangSmith and Langfuse",
+"## Monocle"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tracing/__init__.py",
+"n": 10,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/tracing/factory.py",
+"n": 65,
+"doc": "",
+"syms": [
+"fn _create_langsmith_tracer",
+"fn _create_langfuse_handler",
+"fn build_tracing_callbacks"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tracing/metadata.py",
+"n": 114,
+"doc": "Langfuse trace-attribute metadata builders.  The Langfuse v4 ``langchain.CallbackHandler`` lifts a fixed set of reserved keys from ``RunnableConfig.metadata`` onto the root trace:  - ``langfuse_session_id`` → groups traces (LangGraph thread → Langfuse Session) - ``langfuse_user_id``    → trace user_",
+"syms": [
+"fn build_langfuse_trace_metadata",
+"fn inject_langfuse_metadata"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tracing/monocle.py",
+"n": 69,
+"doc": "Monocle telemetry: initialized once from the Gateway lifespan when ``MONOCLE_TRACING`` is set.",
+"syms": [
+"fn is_monocle_setup_completed",
+"fn setup_monocle_tracing_if_enabled"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/AGENTS.md",
+"n": 66,
+"md": [
+"# Terminal UI (`deerflow/tui/`)",
+"## Verify",
+"## Structure",
+"## Runs and threads",
+"## Web UI visibility"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/__init__.py",
+"n": 1,
+"doc": "DeerFlow terminal workbench (TUI), embedded over DeerFlowClient.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/tui/__main__.py",
+"n": 6,
+"doc": "Allow ``python -m deerflow.tui`` to launch the workbench.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/tui/app.py",
+"n": 934,
+"doc": "The Textual application — a terminal workbench over the embedded harness.  The app keeps a single immutable :class:`ViewState` and re-renders it through the pure renderers. Agent runs execute on a daemon thread (``DeerFlowClient.stream`` is a synchronous generator); each yielded action is marshalled",
+"syms": [
+"class _Run(worker_running)",
+"class SelectScreen(__init__,compose,on_mount,on_option_list_option_selected,action_cancel)",
+"class DeerFlowTUI(__init__,compose,on_mount,_load_session_info,on_composer_input_submitted,_restore_draft,on_text_area_changed,check_action,action_nav_up,action_nav_down,_history_move,_open_palette)",
+"fn run_tui"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/cli.py",
+"n": 413,
+"doc": "Command-line entry point and launch-mode planning for the DeerFlow TUI.  ``plan_launch`` is a pure decision function (fully unit-tested): given argv, TTY state and the environment, it decides whether to open the terminal UI or run a headless one-shot. ``main`` wires that decision to the embedded ``D",
+"syms": [
+"class LaunchPlan()",
+"fn _positive_int",
+"fn build_parser",
+"fn _strip_chat",
+"fn _headless_message",
+"fn _truthy",
+"fn plan_launch",
+"fn _resolve_message",
+"fn _run_overrides",
+"fn main",
+"fn _make_session",
+"fn _error_text",
+"fn _silence_closed_stdout",
+"class _RunOutcome(__init__,observe,answer,error_text)",
+"fn _report_json_error",
+"fn _run_print"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/command_registry.py",
+"n": 131,
+"doc": "Slash-command registry for the DeerFlow TUI (pure).  Normalizes two command sources into one searchable list:  * **Built-ins** — TUI-owned affordances (``/help``, ``/model``, ``/threads`` …). * **Skills** — one ``/<skill-name>`` per enabled skill, preserving DeerFlow's   existing slash-skill activat",
+"syms": [
+"class Command()",
+"class Resolution()",
+"fn format_command_help",
+"fn build_registry",
+"fn filter_commands",
+"fn resolve"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/input_history.py",
+"n": 58,
+"doc": "Bounded composer input history with up/down navigation (pure).  No persistence and no Textual dependency here; the app may seed/save entries elsewhere. Navigation stashes the in-progress draft so walking back through history and forward again restores what the user was typing.",
+"syms": [
+"class InputHistory(__init__,entries,add,up,down,reset)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/message_format.py",
+"n": 108,
+"doc": "Compact, human-friendly formatting for tool activity in the TUI.  Pure helpers: given a tool name + args (or a tool result), produce short, readable strings for the transcript instead of dumping raw JSON. No Textual dependency.",
+"syms": [
+"fn truncate",
+"fn summarize_tool_title",
+"fn format_tool_detail",
+"fn format_tool_result",
+"fn _one_line",
+"fn _humanize"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/persistence.py",
+"n": 119,
+"doc": "Shared-persistence wiring so terminal sessions show up in the Web UI.  The Web UI lists conversations from the ``threads_meta`` SQL table (filtered by ``user_id``), not from the checkpointer. An embedded run only writes the checkpointer, so a TUI thread would be invisible in the sidebar. This module",
+"syms": [
+"class _LoopThread(__init__,_run,run,close)",
+"class ThreadMetaWriter(__init__,enabled,ensure_created,_ensure_created,set_title)",
+"fn build_persistence"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/render.py",
+"n": 152,
+"doc": "Pure Rich renderers for the transcript, status line and header.  These take a :class:`ViewState` (plus light session info) and return Rich renderables. No Textual import, so they can be unit-tested by rendering to a Rich ``Console`` and inspecting the text.",
+"syms": [
+"fn render_transcript",
+"fn render_row",
+"fn _assistant_markdown",
+"fn _render_tool",
+"fn render_status",
+"fn render_palette",
+"fn render_header"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/runtime.py",
+"n": 130,
+"doc": "Runtime bridge between ``DeerFlowClient`` streaming and the view-state reducer.  Two layers, both kept free of Textual:  * :func:`translate` — pure: one ``StreamEvent`` -> zero or more reducer actions. * :func:`stream_actions` — drives ``client.stream()`` and yields a bracketed   action sequence (``",
+"syms": [
+"class _StreamEventLike()",
+"class _ClientLike(stream)",
+"fn translate",
+"fn _translate_message",
+"fn _as_str",
+"fn stream_actions",
+"fn _extract_text"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/session.py",
+"n": 103,
+"doc": "Embedded session wiring for the TUI.  Owns construction of the ``DeerFlowClient`` (with a persistent checkpointer), thread resolution for ``--continue`` / ``--resume`` (by id **or** title), and the shared-persistence writer that makes terminal sessions visible in the Web UI (see ``deerflow.tui.persi",
+"syms": [
+"class Session(resolve_thread,resolve_ref,_validated_literal_ref,recent_threads,close)",
+"fn open_session"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/theme.py",
+"n": 42,
+"doc": "Restrained colour + symbol palette for the TUI.  A Tokyo-Night-ish palette: calm, readable on dark terminals, with a few accent hues to distinguish speakers and tool state. Rich-compatible hex colours so the same constants drive both Rich renderables and Textual CSS variables.",
+"syms": [
+"class Theme()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/view_state.py",
+"n": 362,
+"doc": "Pure view-state reducer for the DeerFlow TUI.  This module has **no** Textual / rendering dependency. It models the visible conversation as an immutable list of typed rows and a small set of actions, and exposes a single pure ``reduce(state, action) -> state`` function.  Keeping this layer pure make",
+"syms": [
+"class UserRow()",
+"class AssistantRow()",
+"class ToolRow()",
+"class SystemRow()",
+"class UserSubmitted()",
+"class RunStarted()",
+"class RunEnded()",
+"class AssistantDelta()",
+"class AssistantError()",
+"class ToolStarted()",
+"class ToolResult()",
+"class SystemMessage()",
+"class ThreadTitle()",
+"class ClearRows()",
+"class ViewState()",
+"fn initial_state"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/tui/widgets/__init__.py",
+"n": 1,
+"doc": "Textual widgets for the DeerFlow TUI.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/tui/widgets/composer.py",
+"n": 64,
+"doc": "Multiline TUI composer with the existing Enter-to-submit contract.",
+"syms": [
+"class ComposerInput(value,value,cursor_position,cursor_position,can_move_up,can_move_down,action_submit)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/AGENTS.md",
+"n": 66,
+"md": [
+"# TypeSafe client (`deerflow/typesafe/`)",
+"## Verify",
+"## What stays out of this layer",
+"## Responses",
+"## Limits and secrets"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/__init__.py",
+"n": 118,
+"doc": "Shared TypeSafe (Jev) client for every host-side consumer.  One transport layer, several adapters:  * ``guardrails/typesafe.py`` — the pre-execution tool risk gate. * ``agents/memory/prescreen/`` — the memory capture pre-screen (planned). * ``agents/memory/signals/`` — signal classification and its ",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/client.py",
+"n": 599,
+"doc": "The shared TypeSafe (Jev) transport client: one request, one answer set.  What this layer owns — transport and lifecycle, authentication, retry and backoff, the deadline budget, response parsing and the error taxonomy, UTF-8 wire size counting, and the request skeleton (design §2.1).  What it delibe",
+"syms": [
+"fn wire_size",
+"fn recordable_model",
+"class Question(__post_init__)",
+"class NoulAnswer()",
+"class ChoiceAnswer()",
+"class QuestionError()",
+"class AnswerSet(noul)",
+"class _RetryableAttempt()",
+"class TypeSafeClient(__init__,connection,sharing_key,ask,aask,_payload,_headers,_attempt_sync,_attempt_async,_status_error,_parse,_check_budget)",
+"fn _open_async_client",
+"fn _read_bounded",
+"fn _aread_bounded",
+"fn _reject_content_encoding",
+"fn _accumulate",
+"fn _aaccumulate",
+"fn _validate_answer"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/connection.py",
+"n": 294,
+"doc": "Effective TypeSafe connection settings: precedence, credential fingerprint, sharing key.  Every consumer resolves its connection through :func:`resolve_connection`, which applies the one documented precedence — the consumer's own ``config``, then the top-level ``typesafe:`` block, then the built-in ",
+"syms": [
+"class TypeSafeConnection(url,credential_fingerprint,public_parameters)",
+"fn resolve_connection",
+"fn resolve_connection_for_mode",
+"fn _configured",
+"fn typesafe_defaults",
+"fn _first",
+"fn _resolve_credential",
+"fn _validated_base_url"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/errors.py",
+"n": 58,
+"doc": "The one error taxonomy every TypeSafe (Jev) consumer maps its failures from.  Two layers, deliberately separate (design §2.3):  * **Request level** — a transport error, a spent deadline, a non-200 status, or a   response without a usable common envelope. These raise :class:`TypeSafeError`   with one",
+"syms": [
+"class TypeSafeError(__init__)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/typesafe/validation.py",
+"n": 91,
+"doc": "Eager configuration-value validation shared by the client and its consumers.  A bad deployment must fail when the provider is constructed, not on the first tool call or the first memory write. These helpers reject the shapes JSON and YAML make easy to get wrong — ``bool`` where a number is meant (Py",
+"syms": [
+"fn finite_float",
+"fn whole_number",
+"fn defaulted_text",
+"fn credential_text",
+"fn criteria_entry"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/AGENTS.md",
+"n": 70,
+"md": [
+"# Shared utilities (`deerflow/utils/`)",
+"## Verify",
+"## Files on disk",
+"## Off the event loop",
+"## Text and content"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/assembly_io.py",
+"n": 122,
+"doc": "Dedicated async offload helper for agent/tool assembly work.",
+"syms": [
+"fn _default_assembly_workers",
+"fn _shutdown_assembly_executor",
+"fn run_assembly"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/atomic_write.py",
+"n": 80,
+"doc": "Atomic byte publication with normal file-creation permissions.",
+"syms": [
+"fn cleanup_failed_atomic_write",
+"fn publish_bytes_atomically"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/bash_exit.py",
+"n": 26,
+"doc": "Exit markers in the sandbox bash result protocol, without executing commands.",
+"syms": [
+"fn bash_exit_status"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/custom_events.py",
+"n": 57,
+"doc": "Compatibility helpers for DeerFlow custom stream events.",
+"syms": [
+"fn _event_name",
+"fn emit_custom_event",
+"fn aemit_custom_event"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/file_conversion.py",
+"n": 233,
+"doc": "File conversion utilities.  Converts document files (PDF, PPT, Excel, Word) to Markdown.  PDF conversion strategy (auto mode):   1. Try pymupdf4llm if installed — better heading detection, faster on most files.   2. If output is suspiciously short (< _MIN_CHARS_PER_PAGE chars/page, or < 200 chars   ",
+"syms": [
+"fn _pymupdf_output_too_sparse",
+"fn _convert_pdf_with_pymupdf4llm",
+"fn _convert_with_markitdown",
+"fn _do_convert",
+"fn convert_file_to_markdown",
+"fn _get_uploads_config_value",
+"fn _get_pdf_converter"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/file_io.py",
+"n": 109,
+"doc": "Dedicated async offload helper for filesystem work.",
+"syms": [
+"fn _default_file_io_workers",
+"fn _shutdown_file_io_executor",
+"fn _worker_call",
+"fn run_file_io",
+"fn await_drained"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/file_lock.py",
+"n": 44,
+"doc": "Contention-only retries for non-blocking advisory file locks.",
+"syms": [
+"fn retry_until_locked"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/file_outline.py",
+"n": 236,
+"doc": "Shared document outline extraction.  Extracted from ``file_conversion.py`` and ``uploads_middleware.py`` so both the middleware and the ``list_uploaded_files`` tool can use the same code.",
+"syms": [
+"fn _strip_atx_closing_hashes",
+"fn _clean_bold_title",
+"fn _truncate_outline_text",
+"fn extract_outline",
+"fn extract_outline_for_file"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/file_revision_metadata.py",
+"n": 93,
+"doc": "Preserve access controls before publishing a Linux/macOS file revision.",
+"syms": [
+"fn _darwin_library",
+"fn _darwin_error",
+"fn _copy_darwin_metadata",
+"fn _copy_linux_metadata",
+"fn preserve_revision_metadata"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/goal_objective.py",
+"n": 13,
+"doc": "Dependency-free goal objective validation shared by admission and execution.",
+"syms": [
+"fn normalize_goal_objective"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/host_paths.py",
+"n": 66,
+"doc": "Portability checks for host-visible path segments.",
+"syms": [
+"fn extended_length_path",
+"fn windows_incompatible_segment"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/http_policy.py",
+"n": 40,
+"doc": "Proxy policy shared by every control-plane HTTP client.  DeerFlow reaches its own Gateway, provisioner and sandboxes over the deployment network, not the public internet. When operators export ``HTTP_PROXY`` for outbound model/tool traffic, those hops must not be sent through the proxy: the proxy an",
+"syms": [
+"fn control_plane_trust_env"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/llm_text.py",
+"n": 259,
+"doc": "Utilities for normalizing LLM response text before structured parsing.",
+"syms": [
+"fn _find_tag_end",
+"fn _find_think_open",
+"fn _is_self_closing_think_tag",
+"fn _find_think_close",
+"fn strip_think_blocks",
+"fn strip_leading_think_blocks",
+"fn strip_markdown_code_fence",
+"fn extract_response_text",
+"fn _json_payload_start",
+"fn strip_think_blocks_outside_json_strings"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/messages.py",
+"n": 240,
+"doc": "",
+"syms": [
+"fn without_imported_history",
+"fn own_messages_for_memory",
+"fn strip_injected_user_message_id_suffix",
+"fn message_content_to_text",
+"fn message_to_text",
+"fn get_original_user_content_text",
+"fn restore_original_human_message",
+"fn is_real_user_message"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/network.py",
+"n": 140,
+"doc": "Thread-safe network utilities.",
+"syms": [
+"class PortAllocator(__init__,_is_port_available,allocate,release,allocate_context)",
+"fn get_free_port",
+"fn release_port"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/oneshot_llm.py",
+"n": 129,
+"doc": "Shared helper for one-shot, non-graph LLM text requests.  Several Gateway routes (input polishing, follow-up suggestions, and title-style rewrites) do the same thing: build a chat model from config, attach Langfuse trace metadata, invoke it once with a system + user message pair, and pull the plain ",
+"syms": [
+"class OneshotLLMResult()",
+"fn _resolve_environment",
+"fn run_oneshot_llm_detailed",
+"fn run_oneshot_llm"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/output_names.py",
+"n": 33,
+"doc": "Collision-free output file names shared by the capture tools.",
+"syms": [
+"fn output_name_candidates"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/readability.py",
+"n": 249,
+"doc": "",
+"syms": [
+"fn _readability_js_available",
+"class Article(__init__,to_markdown,to_message)",
+"fn _has_document_wrapper",
+"fn _resolve_html_urls",
+"class _DestinationRewriter(__init__,handle_starttag,handle_endtag,handle_startendtag,result)",
+"class ReadabilityExtractor(extract_article)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/retry_after.py",
+"n": 68,
+"doc": "Bounds for provider-supplied model retry delays.",
+"syms": [
+"fn bounded_retry_after_ms",
+"fn parse_retry_after_date_ms",
+"fn retry_after_hint_ms"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/text_detection.py",
+"n": 44,
+"doc": "Content-sampled text/binary detection shared by routers and harness tools.",
+"syms": [
+"fn is_text_file_by_content",
+"fn _is_active_content_mime_type"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/thread_id.py",
+"n": 48,
+"doc": "Canonical thread identifier validation shared across DeerFlow backends.",
+"syms": [
+"fn validate_thread_id",
+"fn resolve_thread_id"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/utils/time.py",
+"n": 95,
+"doc": "ISO 8601 timestamp helpers for the Gateway and embedded runtime.  DeerFlow stores and serializes thread/run timestamps as ISO 8601 UTC strings to match the LangGraph Platform schema (see ``langgraph_sdk.schema.Thread``, where ``created_at`` / ``updated_at`` are ``datetime`` and JSON-encode to ISO 86",
+"syms": [
+"fn is_lease_expired",
+"fn now_iso",
+"fn coerce_iso"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/__init__.py",
+"n": 47,
+"doc": "",
+"syms": [
+"fn __getattr__"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/api.py",
+"n": 80,
+"doc": "",
+"syms": [
+"fn get_workspace_changes_response",
+"fn _empty_response",
+"fn _extract_workspace_changes_payload",
+"fn _without_diff"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/diff.py",
+"n": 250,
+"doc": "",
+"syms": [
+"fn compare_snapshots",
+"fn get_changed_paths",
+"fn _is_hidden_output_path",
+"fn get_changed_output_paths",
+"fn _status",
+"fn _same_file",
+"fn _build_diff",
+"fn _diff_unavailable_reason",
+"fn _snapshot_text",
+"fn _count_diff_lines"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/recorder.py",
+"n": 239,
+"doc": "",
+"syms": [
+"fn build_thread_workspace_roots",
+"fn _prepare_capture",
+"fn _remove_text_cache_dir",
+"fn _reclaim_prepare_and_cleanup",
+"fn _consume_cancelled_scan_outcome",
+"fn _drain_scan_and_cleanup",
+"fn capture_workspace_snapshot",
+"fn record_workspace_changes",
+"fn _cleanup_snapshot_text_cache"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/scanner.py",
+"n": 407,
+"doc": "",
+"syms": [
+"fn is_sensitive_workspace_path",
+"fn scan_workspace_roots",
+"fn _snapshot_file",
+"fn _normalize_symlink_target",
+"fn _snapshot_symlink",
+"fn _publish_text_atomically",
+"fn _cache_text_file",
+"fn _read_sample",
+"fn _sha256_file",
+"fn _decode_text_bytes",
+"fn _sample_decodes_as_text",
+"fn _looks_binary"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/workspace_changes/types.py",
+"n": 117,
+"doc": "",
+"syms": [
+"class WorkspaceChangeLimits(to_dict)",
+"class WorkspaceRoot(__post_init__)",
+"class FileSnapshot()",
+"class WorkspaceSnapshot()",
+"class WorkspaceFileChange(to_dict)",
+"class WorkspaceChangeSummary(to_dict)",
+"class WorkspaceChangeResult(has_changes,to_dict)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/AGENTS.md",
+"n": 107,
+"md": [
+"# AIO sandbox provider (`deerflow/community/aio_sandbox/`)",
+"## Verify",
+"## Ownership across Gateways",
+"## Absence, quarantine and reuse",
+"## Commands"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/__init__.py",
+"n": 15,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/aio_sandbox.py",
+"n": 1732,
+"doc": "",
+"syms": [
+"fn _pattern_name_glob",
+"class _ScopedShellSession()",
+"class _SessionCreationState()",
+"class AioSandbox(__init__,base_url,close,_cleanup_session_best_effort,_format_shell_result,_is_missing_shell_session_error,_cleanup_bash_session_best_effort,_is_definite_session_creation_failure,_session_creation_state,_begin_session_creation,_resolve_session_creation,_mark_session_creation_ambiguous)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/aio_sandbox_provider.py",
+"n": 3084,
+"doc": "AIO Sandbox Provider — orchestrates sandbox lifecycle with pluggable backends.  This provider composes: - SandboxBackend: how sandboxes are provisioned (local container vs remote/K8s)  The provider itself handles: - In-process caching for fast repeated access - Idle timeout management - Graceful shu",
+"syms": [
+"class SandboxBeingDestroyedError(__init__)",
+"class SandboxPolicyReplacementDeferredError(__init__)",
+"class SandboxBrokerModeUnverifiedError(__init__)",
+"class SandboxIdentityCollisionError(__init__)",
+"fn _run_started_acquire_worker",
+"fn _lock_file_exclusive",
+"fn _try_lock_file_exclusive",
+"fn _unlock_file",
+"fn _open_lock_file",
+"class AioSandboxProvider(_positive_float,__init__,uses_thread_data_mounts,_create_backend,_load_config,sandbox_network_mode,sandbox_network_temporary_grant_ttl,consume_network_policy_events,deny_pending_network_policy_events,decide_network_policy_request,_publish_ownership,_reserve_local_teardown)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/backend.py",
+"n": 300,
+"doc": "Abstract base class for sandbox provisioning backends.",
+"syms": [
+"class SandboxCreationError(__init__)",
+"fn wait_for_sandbox_ready",
+"fn _settle",
+"fn _open_client",
+"fn wait_for_sandbox_ready_async",
+"class SandboxBackend(create,destroy,is_alive,discover,is_absent,complete_absent_teardown,inspect_runtime,list_running)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/command_cleanup.py",
+"n": 103,
+"doc": "Fixed, model-independent cleanup for Linux AIO commands carrying a run marker.",
+"syms": [
+"fn cleanup_command"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/local_backend.py",
+"n": 2364,
+"doc": "Local container backend for sandbox provisioning.  Manages sandbox containers using Docker or Apple Container on the local machine. Handles container lifecycle, port allocation, and cross-process container discovery.",
+"syms": [
+"fn _parse_bash_capacity",
+"class _ExistingRestrictedSandbox(__init__)",
+"class _RestrictedProxyState()",
+"class _ContainerInspection()",
+"class _NetworkInspection()",
+"fn _parse_docker_timestamp",
+"fn _extract_host_port",
+"fn _extract_container_environment",
+"fn _format_container_mount",
+"fn _redact_container_command_for_log",
+"fn _format_container_command_for_log",
+"fn _normalize_sandbox_host",
+"fn _is_ipv6_loopback_sandbox_host",
+"fn _is_loopback_sandbox_host",
+"fn _is_ip_bind_spec",
+"fn _normalize_docker_bind_spec"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/network_proxy.py",
+"n": 787,
+"doc": "Trusted HTTP(S) policy proxy used by restricted local AIO sandboxes.  The module is copied into a small sidecar container and executed as a script. It deliberately supports only HTTP absolute-form requests and HTTPS CONNECT; all other protocols remain unavailable on the sandbox's internal-only netwo",
+"syms": [
+"class _InvalidHttpRequest()",
+"class _InvalidHttpBody()",
+"class _InvalidHttpHeader()",
+"fn _connect_db",
+"fn normalize_host",
+"fn domain_matches",
+"fn _embedded_ipv4",
+"fn address_is_public",
+"fn _static_rules",
+"fn _policy_mode",
+"fn _is_granted",
+"fn policy_allows",
+"fn _prune_events",
+"fn record_denial",
+"fn pending_events",
+"fn deny_pending_events"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/ownership/__init__.py",
+"n": 23,
+"doc": "Cross-instance ownership leases for shared sandbox containers (#4206).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/ownership/base.py",
+"n": 188,
+"doc": "Ownership store contract for shared sandbox containers (#4206).  Gateway instances share sandbox containers but each keeps its own in-memory warm pool. Without shared ownership state, one instance's startup reconciliation adopts a container another instance is actively using and later idle-destroys ",
+"syms": [
+"class OwnershipBackendError()",
+"class RenewOutcome()",
+"class SandboxOwnershipStore(owner_id,take,claim,renew,release,owner,close)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/ownership/factory.py",
+"n": 115,
+"doc": "Resolve the configured sandbox ownership store.  Mirrors ``stream_bridge``'s ``make_stream_bridge``: dispatch on ``config.type``, lazy per-branch imports so a memory-only install never imports ``redis``, and an env-var escape hatch so a container deployment can flip the backend without editing confi",
+"syms": [
+"fn generate_owner_id",
+"fn resolve_ownership_config",
+"fn resolve_ownership_redis_url",
+"fn compute_lease_ttl",
+"fn make_sandbox_ownership_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/ownership/memory.py",
+"n": 106,
+"doc": "In-process ownership store for single-instance deployments.  Correct only when one gateway process owns the container backend: nothing here is visible to another process, so a peer would see every container as unowned and adopt it. :attr:`supports_cross_process` is ``False`` to say so, and the provi",
+"syms": [
+"class _Lease()",
+"class MemoryOwnershipStore(__init__,owner_id,_live_lease_locked,_write_locked,take,claim,renew,release,owner,close)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/ownership/redis.py",
+"n": 220,
+"doc": "Redis-backed ownership store for multi-instance gateways (#4206).  Ownership is a single key per sandbox whose value encodes both the owner and the lease state — ``own:<owner_id>`` (responsible for this container) or ``del:<owner_id>`` (tearing it down) — with a TTL the owning instance refreshes.  T",
+"syms": [
+"fn make_ownership_redis_client",
+"class RedisOwnershipStore(__init__,owner_id,_key,take,claim,renew,release,owner,close)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/quarantine.py",
+"n": 160,
+"doc": "Non-expiring quarantine records outside sandbox-visible mounts.  Like the acquire flock, these records live in the shared Gateway home. A lease can expire or disappear; uncertainty about a running command cannot. Records are bound to the runtime instance id, so a replacement can reuse the logical sa",
+"syms": [
+"class SandboxQuarantine(__init__,_key,_directory,_exists,_records,_drop,mark,contains,retire_replaced_generations,retire)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/remote_backend.py",
+"n": 547,
+"doc": "Remote sandbox backend — delegates Pod lifecycle to the provisioner service.  The provisioner dynamically creates per-sandbox-id Pods + NodePort Services in k3s.  The backend accesses sandbox pods directly via ``k3s:{NodePort}``.  Architecture:     ┌────────────┐  HTTP   ┌─────────────┐  K8s API  ┌─",
+"syms": [
+"fn operator_provisioner_environment",
+"fn check_provisioner_environment",
+"fn _normalize_skills_container_path",
+"fn _managed_skill_category_mount_paths",
+"fn _provisioner_extra_mounts_payload",
+"class RemoteSandboxBackend(__init__,provisioner_url,_auth_headers,_safe_error_text,_requires_shell_capacity_replacement,_requires_bash_capacity_replacement,_sandbox_info,create,destroy,is_alive,is_absent,inspect_runtime)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/aio_sandbox/sandbox_info.py",
+"n": 55,
+"doc": "Sandbox metadata for cross-process discovery and state persistence.",
+"syms": [
+"class SandboxInfo(to_dict,from_dict)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxd_sandbox/AGENTS.md",
+"n": 40,
+"md": [
+"# boxd sandbox provider (`deerflow/community/boxd_sandbox/`)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxd_sandbox/README.md",
+"n": 102,
+"md": [
+"# boxd sandbox provider",
+"## Installation and configuration",
+"# boxd_api_key: $BOXD_API_KEY # falls back to the BOXD_API_KEY env var",
+"# org: my-org                  # optional; the key's own org when omitted",
+"# region: fra                  # optional; fra or nyc"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxd_sandbox/__init__.py",
+"n": 38,
+"doc": "boxd machine sandbox provider for DeerFlow.  This package implements DeerFlow's :class:`Sandbox` / :class:`SandboxProvider` contract on top of `boxd <https://boxd.sh?ref=deer-flow>`_ machines through the ``boxd`` Python SDK. Each sandbox is an isolated Ubuntu microVM.  Configuration example (``confi",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxd_sandbox/boxd_sandbox.py",
+"n": 533,
+"doc": "``BoxdSandbox``: DeerFlow :class:`Sandbox` backed by one boxd machine.  A boxd machine is a full Ubuntu microVM with a persistent disk. The provider bootstraps ``/mnt/user-data`` and the skills root as real directories owned by the machine user, so virtual paths need no remapping: the agent's shell ",
+"syms": [
+"fn _error_names",
+"fn is_machine_gone_error",
+"fn is_stopped_machine_error",
+"fn is_missing_file_error",
+"class BoxdSandbox(__init__,machine_id,is_closed,close,ping,_note_failure,_ensure_open,_start_machine,_call,_run,run_shell,_guard_path)",
+"fn _text"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxd_sandbox/boxd_sandbox_provider.py",
+"n": 947,
+"doc": "``BoxdSandboxProvider``: DeerFlow :class:`SandboxProvider` backed by boxd.  Runs each DeerFlow sandbox as an isolated `boxd <https://boxd.sh?ref=deer-flow>`_ machine: a full Ubuntu microVM with a persistent disk. The provider creates one machine per ``(user, thread)``, reuses it within the process, ",
+"syms": [
+"fn _import_client",
+"fn _validate_skills_root",
+"class _ShutdownIncompleteError()",
+"class _AcquireTicket(__init__)",
+"class _UploadBudget(__init__,admit)",
+"class BoxdSandboxProvider(__init__,_optional_int,_memory_gib,_load_config,_get_client,_scope_from_sandbox_id,_thread_key,_machine_name,_start_idle_checker,_active_count_locked,_cleanup_idle_resources,_destroy_warm_entry)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxlite/AGENTS.md",
+"n": 16,
+"md": [
+"# BoxLite provider (`deerflow/community/boxlite/`)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxlite/README.md",
+"n": 100,
+"md": [
+"# BoxLite backend",
+"## Configuration",
+"#   health checks for recent releases; 0 keeps",
+"#   reliability-first validation (default: 0.0)",
+"## Design"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxlite/__init__.py",
+"n": 40,
+"doc": "BoxLite micro-VM backend for DeerFlow sandboxes.  Integrates `BoxLite <https://github.com/boxlite-ai/boxlite>`_ — a daemonless, OCI-native micro-VM runtime (libkrun/KVM on Linux, Hypervisor.framework on macOS) — behind DeerFlow's :class:`Sandbox` / :class:`SandboxProvider` contract. Each sandbox is ",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxlite/box.py",
+"n": 415,
+"doc": "``BoxliteBox`` — DeerFlow :class:`Sandbox` backed by a BoxLite micro-VM.  DeerFlow's ``Sandbox`` contract is synchronous; BoxLite's SDK is async-native and its box handles are event-loop-affine. The provider (:mod:`.provider`) owns one private asyncio loop on a daemon thread and injects a ``run`` ca",
+"syms": [
+"class BoxliteBox(__init__,_is_terminal_box_failure,_exec,_sh,close,is_closed,_guard_traversal,_resolve_path,execute_command,read_file,write_file,update_file)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/boxlite/provider.py",
+"n": 766,
+"doc": "``BoxliteProvider`` — DeerFlow :class:`SandboxProvider` backed by BoxLite.  Integrates `BoxLite <https://github.com/boxlite-ai/boxlite>`_ — a daemonless, OCI-native micro-VM runtime — as a DeerFlow sandbox backend. See https://github.com/bytedance/deer-flow/issues/3936.  Config is read off :class:`S",
+"syms": [
+"class _BoxliteLoopShutdownTimeout()",
+"class SandboxIdentityCollisionError(__init__)",
+"fn _import_simplebox",
+"fn _import_boxlite_runtime",
+"class _EventLoopThread(__init__,_run_forever,run,close)",
+"class _AsyncBoxAdapter(__init__,exec,stop)",
+"class BoxliteProvider(_sandbox_id,__init__,_load_config,_thread_key,_box_name,_sandbox_id_from_box_name,_start_idle_checker,_active_count_locked,_destroy_warm_entry,_wrap_box,_invalidate_box,_reconcile_orphans)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/AGENTS.md",
+"n": 70,
+"md": [
+"# E2B sandbox provider (`deerflow/community/e2b_sandbox/`)",
+"## Verify",
+"## Restoration",
+"## Locks and leases",
+"## Shutdown"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/__init__.py",
+"n": 40,
+"doc": "E2B cloud sandbox provider for DeerFlow.  This package implements DeerFlow's :class:`Sandbox` / :class:`SandboxProvider` contract on top of the `e2b` / `e2b_code_interpreter` cloud sandbox SDK.  Configuration example (``config.yaml``)::      sandbox:       use: deerflow.community.e2b_sandbox:E2BSand",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/capacity/__init__.py",
+"n": 6,
+"doc": "Redis-backed deployment-wide E2B capacity.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/capacity/redis.py",
+"n": 282,
+"doc": "Atomic Redis Hash ledger for deployment-wide E2B capacity.",
+"syms": [
+"class CapacityBackendError()",
+"class ReserveStatus()",
+"fn _text",
+"class RedisE2BCapacityStore(__init__,key,_run,revision,reserve,track,release,reconcile,close)",
+"fn make_e2b_capacity_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/e2b_sandbox.py",
+"n": 589,
+"doc": "",
+"syms": [
+"fn _is_sandbox_gone_error",
+"class E2BSandbox(__init__,client,home_dir,sandbox_id,close,artifact_root,_resolve_path,_virtual_path,resolve_access_control_path,execute_command,is_dead,ping)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/e2b_sandbox/e2b_sandbox_provider.py",
+"n": 3194,
+"doc": "``E2BSandboxProvider`` — DeerFlow :class:`SandboxProvider` for e2b cloud.  Configuration is read from :class:`SandboxConfig`. E2B reports unknown provider fields during startup.  .. code-block:: yaml      sandbox:       use: deerflow.community.e2b_sandbox:E2BSandboxProvider       api_key: $E2B_API_K",
+"syms": [
+"class _E2BMaintenanceShutdownTimeout()",
+"class _ThreadResourceRestoreError()",
+"class _ThreadResourceRestoreLimitError()",
+"class _MountTreeLimitExceeded()",
+"fn _mount_deadline_reason",
+"fn _validate_skills_reset_root",
+"class _MountPassLimitExceeded()",
+"class _MountPassCapacityExceeded()",
+"class MountUploadResult()",
+"class _MountUploadBudget(expired,check_deadline)",
+"class ReconciliationStats()",
+"class E2BSandboxProvider(__init__,_load_config,_resolve_mount_upload_deadline,_get_sandbox_cls,_effective_acquire_user_id,_thread_key,_stable_seed,_metadata_matches_capacity_ledger,_capacity_reservation_from_metadata,_shutdown_at_exit,_register_signal_handlers,_raise_if_shutting_down)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/lightrag/__init__.py",
+"n": 1,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/lightrag/client.py",
+"n": 170,
+"doc": "Minimal asynchronous client for the LightRAG APIs DeerFlow consumes.",
+"syms": [
+"class LightRAGError()",
+"class LightRAGAPIError()",
+"class LightRAGConnectionError()",
+"class LightRAGProtocolError()",
+"class LightRAGClient(__init__,_redact,_error_message,_first_validation_message,_request,query_data)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/lightrag/formatting.py",
+"n": 105,
+"doc": "Compact, citation-friendly formatting for LightRAG retrieval results.",
+"syms": [
+"fn normalize_retrieval_result",
+"fn _chunks",
+"fn _reference_file_paths",
+"fn format_retrieval_result"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/lightrag/tools.py",
+"n": 199,
+"doc": "Read-only Agent tool for operator-scoped LightRAG knowledge retrieval.",
+"syms": [
+"class _LightRAGRetrievalSettings(_reject_url_userinfo,_reject_boolean_integers,_reject_boolean_optional_integer,_reject_boolean_timeout)",
+"fn _api_key",
+"fn _settings_from_extra",
+"fn _settings_or_error",
+"fn _build_client",
+"fn _tool_error",
+"fn _search",
+"fn knowledge_search",
+"fn _tool_description",
+"fn _knowledge_search_entrypoint"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/AGENTS.md",
+"n": 31,
+"md": [
+"# RAGFlow knowledge provider (`deerflow/community/ragflow/`)",
+"## Citation snapshots",
+"## Document validation"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/__init__.py",
+"n": 0,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/client.py",
+"n": 207,
+"doc": "Minimal asynchronous client for the RAGFlow APIs DeerFlow consumes.",
+"syms": [
+"class RAGFlowError()",
+"class RAGFlowAPIError(__init__)",
+"class RAGFlowConnectionError()",
+"class RAGFlowProtocolError()",
+"class RAGFlowClient(__init__,_redact,_request,list_datasets,list_documents,retrieve)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/formatting.py",
+"n": 190,
+"doc": "Compact, citation-friendly formatting for RAGFlow retrieval results.",
+"syms": [
+"fn normalize_retrieval_result",
+"fn _document_aggregates",
+"fn _score",
+"fn format_retrieval_result",
+"fn format_retrieval_sources"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/provider.py",
+"n": 96,
+"doc": "Compatibility adapter for RAGFlow read-only catalog and scope operations.",
+"syms": [
+"class RAGFlowKnowledgeProvider(__init__,search,search_scoped,_search,catalog,documents)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/sources.py",
+"n": 170,
+"doc": "Bounded captured-source forwarding for ordinary and durable subagent results.",
+"syms": [
+"fn _clean_citation_fragments",
+"fn budget_source_artifact",
+"fn cited_source_artifact",
+"fn durable_source_artifact"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/ragflow/tools.py",
+"n": 658,
+"doc": "Read-only Agent tool for operator-scoped RAGFlow knowledge retrieval.",
+"syms": [
+"class _ResolvedDataset()",
+"class _RetrievalGroup()",
+"class _RAGFlowRetrievalSettings(_normalize_dataset_ids,_reject_url_userinfo,_reject_boolean_integers,_reject_boolean_numbers)",
+"fn _api_key",
+"fn _redact_error",
+"fn _settings_from_extra",
+"fn _settings_or_error",
+"fn _build_client",
+"fn _tool_error",
+"fn _resolved_dataset",
+"fn _current_dataset",
+"fn _ordinal",
+"fn _missing_dataset_error",
+"fn _log_missing_dataset",
+"fn _bounded_gather",
+"fn _list_datasets_by_id"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/searxng/__init__.py",
+"n": 3,
+"doc": "",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/searxng/searxng_client.py",
+"n": 171,
+"doc": "",
+"syms": [
+"class SearxngResponseError()",
+"class SearxngClient(__init__,search,_response_rows,_search_page)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/searxng/tools.py",
+"n": 99,
+"doc": "",
+"syms": [
+"fn _unexpected_format_error",
+"fn _get_tool_config",
+"fn _get_searxng_client",
+"fn web_search_tool"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/tenki/README.md",
+"n": 130,
+"md": [
+"# Tenki backend",
+"## Configuration",
+"## Design",
+"## Contract coverage",
+"## Scope: stable features only"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/tenki/__init__.py",
+"n": 45,
+"doc": "Tenki cloud sandbox provider for DeerFlow.  Integrates `Tenki <https://tenki.cloud>`_ cloud sandboxes behind DeerFlow's :class:`Sandbox` / :class:`SandboxProvider` contract. Each sandbox is an isolated cloud microVM created from a stock base image; the full contract is implemented — ``execute_comman",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/community/tenki/provider.py",
+"n": 563,
+"doc": "``TenkiSandboxProvider`` — DeerFlow :class:`SandboxProvider` backed by Tenki.  Integrates `Tenki <https://tenki.cloud>`_ cloud sandboxes as a DeerFlow sandbox backend. Each sandbox is an isolated cloud microVM created from a stock base image; the provider creates one per ``(user, thread)`` and reuse",
+"syms": [
+"fn _bootstrap_script",
+"fn _import_client",
+"class _ShutdownIncompleteError()",
+"class TenkiSandboxProvider(_sandbox_id,__init__,_load_config,_get_client,_resolve_scope,_require_single,_thread_key,_sandbox_name,_start_idle_checker,_active_count_locked,_cleanup_idle_resources,_destroy_warm_entry)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/community/tenki/sandbox.py",
+"n": 524,
+"doc": "``TenkiSandbox`` — DeerFlow :class:`Sandbox` backed by a Tenki cloud sandbox.  Tenki's Python SDK (the ``tenki`` distribution, which ships the ``tenki_sandbox`` module) is synchronous, so — unlike ``community/boxlite`` — this adapter calls the SDK directly with no event-loop bridge. File transport u",
+"syms": [
+"class TenkiSandbox(__init__,is_closed,_is_terminal_failure,close,_note_failure,_fs_op,_exec,_sh,_guard_traversal,artifact_root,_resolve_path,_virtual_path)",
+"fn _frames"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/agents/__init__.py",
+"n": 106,
+"doc": "Custom agent definition persistence — abstract store + file/db backends.  The public entry point is :func:`get_agent_store`, which the free functions in :mod:`deerflow.config.agents_config` dispatch to. ``file`` (default) preserves today's on-disk layout; ``db`` shares definitions across nodes via t",
+"syms": [
+"fn make_agent_store",
+"fn get_agent_store",
+"fn _file_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/agents/base.py",
+"n": 150,
+"doc": "Abstract interface for custom agent definition storage.  Two implementations: - :class:`FileAgentStore` — the historical per-user on-disk layout   (``config.yaml`` + ``SOUL.md``), still the default and behaviourally   unchanged. - :class:`SqlAgentStore` — a row per agent in the shared SQL persistenc",
+"syms": [
+"fn parse_agent_config",
+"class AgentExistsError()",
+"class AgentStore(get,exists,get_soul,list,list_all,create,update,delete,signature)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/agents/file.py",
+"n": 274,
+"doc": "Filesystem-backed agent store — today's per-user layout, behaviour-preserving.  The read methods are the pre-refactor bodies of ``load_agent_config`` / ``load_agent_soul`` / ``list_custom_agents`` (so the free functions in :mod:`deerflow.config.agents_config` dispatch here without changing behaviour",
+"syms": [
+"class FileAgentStore(get,exists,get_soul,list,list_all,create,update,delete,signature,_discover,_write)",
+"fn _stage_temp"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/agents/model.py",
+"n": 42,
+"doc": "ORM model for custom agent definitions.  One row per ``(user_id, name)`` custom agent. ``config`` holds the full :class:`~deerflow.config.agents_config.AgentConfig` document *minus* ``name`` (which is the natural key, carried by the ``name`` column). Storing the config as a single JSON document — ra",
+"syms": [
+"class AgentRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/agents/sql.py",
+"n": 257,
+"doc": "SQL-backed agent store (synchronous).  Serves the ``agent_storage.backend: db`` path. It is intentionally synchronous and uses its own small engine (see :mod:`deerflow.persistence.agents.base` for why the store is sync). The engine points at the same database the async persistence layer manages — th",
+"syms": [
+"fn _build_engine",
+"fn get_sync_sessionmaker",
+"fn _config_document",
+"class SqlAgentStore(__init__,_row,get,exists,get_soul,list,list_all,create,update,_apply_update,delete,signature)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_connections/__init__.py",
+"n": 21,
+"doc": "User-owned IM channel connection persistence.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_connections/model.py",
+"n": 125,
+"doc": "ORM models for user-owned IM channel connections.",
+"syms": [
+"fn _utc_now",
+"class ChannelConnectionRow()",
+"class ChannelCredentialRow()",
+"class ChannelOAuthStateRow()",
+"class ChannelConversationRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_connections/sql.py",
+"n": 661,
+"doc": "SQL repository for user-owned IM channel connections.",
+"syms": [
+"class ChannelCredentialCipher(__init__,from_key,encrypt_text,decrypt_text)",
+"class ChannelConnectionRepository(__init__,_new_id,_normalize_optional_identity,_coerce_datetime,_encrypt_optional_secret,_decrypt_optional_secret,_connection_to_dict,upsert_connection,list_connections,disconnect_connection,disconnect_provider_connections,store_connection_context)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_leases/__init__.py",
+"n": 20,
+"doc": "Per-provider IM transport leader lease shared by every Gateway instance (``channels.leader_lease``).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_leases/model.py",
+"n": 67,
+"doc": "ORM model for the per-provider IM transport leader lease (``channel_leases``).  One row per IM provider (``telegram``, ``discord``, ...). The Gateway instance named by ``owner_id`` holds the provider's platform connection until ``lease_expires_at``; it renews on a heartbeat, and a peer may take the ",
+"syms": [
+"class ChannelLeaseRow()",
+"class ChannelLeaseGrant()",
+"class ChannelLeaseState()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_leases/sql.py",
+"n": 165,
+"doc": "SQL repository for ``channel_leases`` (SQLite or PostgreSQL).  Every write is one statement whose WHERE clause decides ownership against the database clock of that statement (``statement_timestamp()`` on PostgreSQL, ``julianday('now')`` on SQLite, both as epoch seconds), so the decision never depend",
+"syms": [
+"fn _dialect",
+"fn db_now",
+"class SqlChannelLeaseRepository(__init__,acquire,renew,release,get,list_all,_read)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_runtime_configs/__init__.py",
+"n": 15,
+"doc": "UI-entered IM channel runtime configuration shared by every Gateway instance (``channel_runtime_configs``).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_runtime_configs/model.py",
+"n": 52,
+"doc": "ORM model for UI-entered IM channel runtime configuration (``channel_runtime_configs``).  One row per IM provider (``slack``, ``telegram``, ...), shared by every Gateway instance using the application database. It replaces the per-host ``{base_dir}/channels/runtime-config.json``:  - ``config_ciphert",
+"syms": [
+"class ChannelRuntimeConfigRow()",
+"class StoredChannelRuntimeConfig()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_runtime_configs/sql.py",
+"n": 111,
+"doc": "Synchronous SQL repository for ``channel_runtime_configs`` (SQLite or PostgreSQL).  The callers of the runtime config store are synchronous and already run off the event loop (``ChannelService.from_app_config`` and its config reloads run in worker threads, the Gateway router offloads every store cal",
+"syms": [
+"fn _insert",
+"fn _stored",
+"class SqlChannelRuntimeConfigRepository(__init__,list_all,get,versions,count,save,insert_missing)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_thread_bindings/__init__.py",
+"n": 20,
+"doc": "Shared IM chat -> DeerFlow thread bindings (the database successor of ``channels/store.json``).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_thread_bindings/model.py",
+"n": 116,
+"doc": "ORM model for the shared IM chat -> DeerFlow thread binding table (``channel_thread_bindings``).  One row per unbound IM conversation the ``ChannelManager`` has routed to a thread, keyed by the legacy composite ``channel_name:chat_id[:topic_id]`` string that ``channels/store.json`` used. Every Gatew",
+"syms": [
+"fn binding_key",
+"fn split_binding_key",
+"class ChannelThreadBinding(build,to_entry)",
+"class ChannelThreadBindingRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/channel_thread_bindings/sql.py",
+"n": 151,
+"doc": "SQL repository for ``channel_thread_bindings`` (SQLite or PostgreSQL).  Concurrency contract, shared with ``app.channels.store.SqlChannelStore``:  - ``upsert`` is one dialect-native ``INSERT ... ON CONFLICT (key) DO UPDATE``   that replaces ``thread_id`` / ``user_id`` / ``updated_at`` and keeps the ",
+"syms": [
+"fn _insert_for",
+"fn _values",
+"fn _binding",
+"class SqlChannelThreadBindingRepository(__init__,get_thread_id,upsert,claim,delete,delete_prefix,list,count,insert_missing)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/feedback/__init__.py",
+"n": 6,
+"doc": "Feedback persistence — ORM and SQL repository.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/feedback/model.py",
+"n": 32,
+"doc": "ORM model for user feedback on runs.",
+"syms": [
+"class FeedbackRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/feedback/sql.py",
+"n": 323,
+"doc": "SQLAlchemy-backed feedback storage.  Each method acquires its own short-lived session.",
+"syms": [
+"class FeedbackAlreadyExistsError()",
+"class FeedbackRepository(__init__,_row_to_dict,create,get,list_by_run,list_by_thread,delete,upsert,delete_by_run,delete_by_thread,list_by_thread_grouped,list_by_run_ids)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/login_throttle/__init__.py",
+"n": 21,
+"doc": "Per-IP failed-login counter behind local login (``auth.local.throttle_storage``).",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/login_throttle/base.py",
+"n": 148,
+"doc": "Contract for the per-IP failed-login counter behind ``POST /api/v1/auth/login/local``.  A store keeps one record per client IP: how many consecutive logins failed, and — once that count reached ``max_attempts`` — when the lock started and the sentence committed for it. The policy values (``max_attem",
+"syms": [
+"class LoginThrottleRecord(locked,expires_at)",
+"class CheckDecision()",
+"fn evaluate_check",
+"class LoginThrottleStore(get,check,record_failure,reset)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/login_throttle/memory.py",
+"n": 116,
+"doc": "In-process failed-login counter — one per Gateway process, not shared.  This is the historical ``app.gateway.routers.auth._login_attempts`` dict moved behind :class:`~deerflow.persistence.login_throttle.base.LoginThrottleStore`. With N Gateway replicas behind one load balancer each replica keeps its",
+"syms": [
+"class MemoryLoginThrottleStore(__init__,get,check,record_failure,reset,_discard,_sweep_if_full)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/login_throttle/model.py",
+"n": 39,
+"doc": "ORM model for the shared failed-login counter (``login_throttle``).  One row per client IP that failed at least one local login. Replicas sharing the application database read and write the same row, so a lockout is enforced wherever the load balancer sends the next attempt. Rows are swept by :class",
+"syms": [
+"class LoginThrottleRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/login_throttle/sql.py",
+"n": 286,
+"doc": "SQL-backed failed-login counter shared across Gateway replicas.  One ``login_throttle`` row per client IP in the application database (SQLite or PostgreSQL). Every replica that shares the database sees the same row, so ``max_login_attempts`` is enforced once per IP instead of once per process.  Conc",
+"syms": [
+"fn _insert_for",
+"fn _record",
+"fn _key",
+"fn _timestamp",
+"class SqlLoginThrottleStore(__init__,get,check,record_failure,reset,_select,_read_snapshot,_matches,_discard,_commit_duration,_expired,sweep_statement)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/managed_subagents/__init__.py",
+"n": 58,
+"doc": "Deployment-level managed subagent persistence.",
+"syms": [
+"fn make_managed_subagent_store",
+"fn get_managed_subagent_store",
+"fn _file_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/managed_subagents/base.py",
+"n": 124,
+"doc": "Storage contract for deployment-level managed subagents.",
+"syms": [
+"fn normalize_managed_subagent_name",
+"class ManagedSubagentDefinition(_normalize_name,_normalize_display_name,_strip_required_text,_validate_name_lists,_enforce_worker_tool_boundary)",
+"class ManagedSubagentExistsError()",
+"class ManagedSubagentStore(cache_identity,get,list,create,update,delete,signature)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/managed_subagents/file.py",
+"n": 112,
+"doc": "File-backed managed subagent store.",
+"syms": [
+"fn _normalized_name",
+"class FileManagedSubagentStore(cache_identity,get,list,create,update,delete,signature,_atomic_write)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/managed_subagents/model.py",
+"n": 24,
+"doc": "ORM model for deployment-level managed subagent definitions.",
+"syms": [
+"class ManagedSubagentRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/managed_subagents/sql.py",
+"n": 100,
+"doc": "SQL-backed managed subagent store.",
+"syms": [
+"fn _normalized_name",
+"class SqlManagedSubagentStore(__init__,cache_identity,get,list,create,update,delete,signature)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/mcp_agent_grants/__init__.py",
+"n": 57,
+"doc": "Runtime grants for ``grants: runtime`` MCP agent credential bindings.",
+"syms": [
+"class McpAgentGrantStore(get,list,put,delete)",
+"fn make_mcp_agent_grant_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/mcp_agent_grants/file.py",
+"n": 88,
+"doc": "File-backed runtime MCP agent grants, one JSON file per binding.",
+"syms": [
+"class FileMcpAgentGrantStore(_root,_read,get,list,put,delete)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/mcp_agent_grants/model.py",
+"n": 22,
+"doc": "ORM model for runtime MCP agent grants.",
+"syms": [
+"class McpAgentGrantRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/mcp_agent_grants/sql.py",
+"n": 44,
+"doc": "SQL-backed runtime MCP agent grants.",
+"syms": [
+"class SqlMcpAgentGrantStore(__init__,get,list,put,delete)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/thread_meta/__init__.py",
+"n": 45,
+"doc": "Thread metadata persistence — ORM, abstract store, and concrete implementations.",
+"syms": [
+"fn make_thread_store"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/thread_meta/base.py",
+"n": 165,
+"doc": "Abstract interface for thread metadata storage.  Implementations: - ThreadMetaRepository: SQL-backed (sqlite / postgres via SQLAlchemy) - MemoryThreadMetaStore: wraps LangGraph BaseStore (memory mode)  All mutating and querying methods accept a ``user_id`` parameter with three-state semantics (see :",
+"syms": [
+"class _ProjectFilterUnset(__new__,__repr__)",
+"class InvalidMetadataFilterError()",
+"class ThreadOwnershipConflictError()",
+"class ThreadMetaStore(create,claim_unowned,set_project,get,search,update_display_name,update_status,update_metadata,update_owner,check_access,delete)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/thread_meta/memory.py",
+"n": 248,
+"doc": "In-memory ThreadMetaStore backed by LangGraph BaseStore.  Used when database.backend=memory. Delegates to the LangGraph Store's ``(\"threads\",)`` namespace — the same namespace used by the Gateway router for thread records.",
+"syms": [
+"class MemoryThreadMetaStore(__init__,_get_owned_record,create,claim_unowned,set_project,get,search,check_access,update_display_name,update_status,update_metadata,update_owner)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/thread_meta/model.py",
+"n": 25,
+"doc": "ORM model for thread metadata.",
+"syms": [
+"class ThreadMetaRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/thread_meta/sql.py",
+"n": 428,
+"doc": "SQLAlchemy-backed thread metadata repository.",
+"syms": [
+"class ThreadMetaRepository(__init__,_row_to_dict,create,claim_unowned,set_project,get,check_access,search,update_display_name,update_status,update_metadata,update_owner)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/tool_approvals/__init__.py",
+"n": 1,
+"doc": "Owner-scoped approval decisions and exact-operation thread grants.",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/tool_approvals/model.py",
+"n": 29,
+"doc": "Durable approvals; thread incarnation prevents reuse after deletion/recreation.",
+"syms": [
+"class ToolApprovalRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/user/AGENTS.md",
+"n": 17,
+"md": [
+"# User persistence (`deerflow/persistence/user/`)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/user/__init__.py",
+"n": 12,
+"doc": "User storage subpackage.  Holds the ORM model for the ``users`` table. The concrete repository implementation (``SQLiteUserRepository``) lives in the app layer (``app.gateway.auth.repositories.sqlite``) because it converts between the ORM row and the auth module's pydantic ``User`` class. This keeps",
+"syms": []
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/user/im_notifications.py",
+"n": 130,
+"doc": "Shared, durable opt-out policy for proactive IM notices.",
+"syms": [
+"class ImNotificationPreferenceRow()",
+"class ImNotificationPreferencesRepository(__init__,get_in_session,get,get_event_preferences,patch)"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/user/model.py",
+"n": 102,
+"doc": "ORM model for the users table.  Lives in the harness persistence package so it is picked up by ``Base.metadata.create_all()`` alongside ``threads_meta``, ``runs``, ``run_events``, and ``feedback``. Using the shared engine means:  - One SQLite/Postgres database, one connection pool - One schema initi",
+"syms": [
+"class UserPreferenceRow()",
+"class UserRow()"
+]
+},
+{
+"f": "backend/packages/harness/deerflow/persistence/user/preferences.py",
+"n": 25,
+"doc": "Durable per-user preferences; updates touch only explicitly supplied keys.",
+"syms": [
+"class UserPreferencesRepository(__init__,get,patch)"
+]
+}
+]

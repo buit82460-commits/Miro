@@ -1,0 +1,1426 @@
+[
+ [
+  "backend/app/channels/AGENTS.md",
+  "MD: IM channels (`app/channels/`) | Verify | Where the code misleads | Identity and security"
+ ],
+ [
+  "backend/app/channels/__init__.py",
+  "L16 doc=[IM Channel integration for DeerFlow.  Provides a pluggable channel system that connects external messaging platforms (Feishu/Lark, Slack, Telegram) to the DeerFlow agent via the ChannelManager, which ] "
+ ],
+ [
+  "backend/app/channels/allowed_users.py",
+  "L111 doc=[Shared scalar-or-list parsing for channel ID configuration.] fn:_parse_id_entries fn:parse_channel_ids fn:parse_allowed_users fn:parse_string_or_int_user_id"
+ ],
+ [
+  "backend/app/channels/base.py",
+  "L620 doc=[Abstract base class for IM channels.] fn:attachment_delivery_text cls:ChannelUnavailable cls:ChannelStopTimeout fn:shutdown_private_loop fn:abort_connection_transport cls:_ThreadsafeSubmission cls:Channel"
+ ],
+ [
+  "backend/app/channels/buzz.py",
+  "L1749 doc=[Buzz (Nostr) channel: DeerFlow as a member of a Buzz workspace relay.  One NIP-42-authenticated WebSocket to ``relay_url``. Inbound kind-9 chat events are gated (pubkey allowlist, then mention/DM/thre] fn:_chunk_text fn:_is_auth_required_close fn:_hidden_context_marker fn:_is_transient_close fn:_parse_member_pubkey fn:_parse_mention_free_channels cls:BuzzChannel"
+ ],
+ [
+  "backend/app/channels/buzz_nostr.py",
+  "L201 doc=[Pure Nostr (NIP-01) helpers for the Buzz channel connector.  No I/O, no wall-clock: callers supply ``created_at``. BIP-340 signing is done via ``coincurve``, which ships in the optional ``buzz`` depen] fn:_require_coincurve cls:NostrKeys fn:_bech32_polymod fn:_bech32_decode fn:_parse_32_bytes fn:parse_private_key fn:parse_pubkey fn:event_id fn:sign_event fn:build_auth_event fn:build_chat_event fn:build_edit_event fn:verify_event fn:req_frame"
+ ],
+ [
+  "backend/app/channels/buzz_run_policy.py",
+  "L12 doc=[Run-policy registration for the Buzz channel (imported for side effect from manager.py).] fn:register_policy"
+ ],
+ [
+  "backend/app/channels/buzz_seen_events.py",
+  "L398 doc=[Persistent record of Buzz chat events that were fully processed.  Why this exists --------------- The Buzz connector's resubscribe filter deliberately replays rather than skips: ``since`` is the creat] cls:BuzzSeenEventStore"
+ ],
+ [
+  "backend/app/channels/capabilities.py",
+  "L43 doc=[Static per-provider channel capabilities.  Dependency-free on purpose: the scheduler and the Settings API read it without importing any channel SDK. ``tests/test_channel_capabilities.py`` keeps it in ] fn:supports_proactive_notifications fn:supports_proactive_group_notifications"
+ ],
+ [
+  "backend/app/channels/commands.py",
+  "L102 doc=[Shared command definitions used by all channel implementations.  Keeping the authoritative command set in one place ensures that channel parsers (e.g. Feishu) and the ChannelManager dispatcher stay in] fn:_is_leading_mention_token fn:strip_leading_mentions fn:extract_connect_code fn:is_known_channel_command fn:is_feishu_task_command"
+ ],
+ [
+  "backend/app/channels/connection_identity.py",
+  "L91 doc=[Helpers for attaching persisted channel connection ownership to inbound messages.] fn:attach_connection_identity fn:fallback_store_channel fn:lookup_thread_id fn:feishu_private_binding"
+ ],
+ [
+  "backend/app/channels/credential_staging.py",
+  "L56 doc=[Best-effort cleanup for identifiable crash-orphaned credential copies.  All calls touch disk and belong on the existing worker-thread state-load paths. Only the reserved per-target namespace is owned ] fn:credential_staging_prefix fn:cleanup_stale_credential_staging"
+ ],
+ [
+  "backend/app/channels/dedupe_store.py",
+  "L309 doc=[Inbound webhook dedupe store.  The manager-level inbound dedupe (``ChannelManager._inbound_dedupe_key``) guards an agent run / final answer against provider redeliveries. The default store is an in-pr] cls:InboundDedupeStore cls:MemoryInboundDedupeStore cls:PostgresInboundDedupeStore fn:_gateway_workers fn:_build_postgres_store fn:make_inbound_dedupe_store"
+ ],
+ [
+  "backend/app/channels/dingtalk.py",
+  "L1402 doc=[DingTalk channel implementation.] fn:_normalize_conversation_type fn:_parse_allowed_users fn:_is_dingtalk_command fn:_display_filename fn:_extract_text_from_rich_text fn:_split_markdown_table_row fn:_convert_markdown_table fn:_adapt_markdown_for_dingtalk cls:DingTalkChannel cls:_DingTalkMessageHandler"
+ ],
+ [
+  "backend/app/channels/discord.py",
+  "L1486 doc=[Discord channel integration using discord.py.] cls:_CodeBlock fn:_code_blocks fn:_block_at fn:_fence_is_carried fn:_close_code_block fn:_hard_split_point fn:_line_split_point fn:_next_split cls:_NotClaimed fn:_parse_discord_guild_id fn:_parse_allowed_guilds fn:_parse_allowed_channels cls:DiscordChannel"
+ ],
+ [
+  "backend/app/channels/feishu.py",
+  "L2406 doc=[Feishu/Lark channel — connects to Feishu via WebSocket (no public IP needed).] cls:StoreLookupUnresolved cls:_ParsedMessage cls:_Routing cls:_RoutingAttempt fn:_rewrite_outside_inline_code fn:_card_markdown fn:_card_char_bytes fn:_card_text_bytes fn:_card_text_budget fn:_fitting_prefix_end fn:_clip_card_text fn:_split_card_text fn:_is_feishu_command fn:_append_post_file_placeholders"
+ ],
+ [
+  "backend/app/channels/feishu_card_interaction.py",
+  "L288 doc=[Feishu interactive clarification cards — outbound half.  When an ``ask_clarification`` interrupt carries options, the Feishu channel can render the question as an interactive button card instead of pl] cls:PendingCardEntry cls:ClarificationCardRequest fn:build_button_card cls:PendingCardRegistry"
+ ],
+ [
+  "backend/app/channels/feishu_run_policy.py",
+  "L15 doc=[Per-run policy registration for the Feishu channel.] fn:register_policy"
+ ],
+ [
+  "backend/app/channels/github.py",
+  "L114 doc=[GitHub channel — webhook-driven IM channel for PR/issue comments.  Unlike other IM channels (Feishu, Slack, Telegram) which long-poll or use WebSockets, GitHub delivers messages via HTTP push webhooks] cls:GitHubChannel"
+ ],
+ [
+  "backend/app/channels/goal_status.py",
+  "L152 doc=[Text of the IM ``/goal`` replies, mirroring the web goal bar.  The status reply follows ``describeGoalBar`` in ``frontend/src/components/workspace/goal-status-helpers.ts``: an active goal wins over a ] fn:goal_reply_text fn:is_active_goal_state fn:_count fn:_stop_line fn:goal_status_text"
+ ],
+ [
+  "backend/app/channels/inbound_files.py",
+  "L41 doc=[Shared helpers for inbound channel file descriptors.  Used by Telegram/Discord (and any future channel) so filename sanitization and size coercion cannot drift between adapters that feed the same uplo] fn:safe_inbound_filename fn:coerce_file_size"
+ ],
+ [
+  "backend/app/channels/leadership.py",
+  "L225 doc=[Per-provider leader lease bookkeeping for one Gateway instance (``channels.leader_lease``).  The shared ``channel_leases`` table (``deerflow.persistence.channel_leases``) decides, against the database] cls:ChannelLeaseRepository cls:RenewOutcome cls:_Held cls:ChannelLeadership"
+ ],
+ [
+  "backend/app/channels/manager.py",
+  "L4446 doc=[ChannelManager — consumes inbound messages and dispatches them to the DeerFlow agent via Gateway.] cls:_RunAdmission cls:_RunFailedFrame cls:_ConversationSwitched fn:_run_admission_scope fn:_note_run_requested fn:_note_run_confirmed fn:_note_run_error cls:StalePinRecovery fn:_make_gateway_client fn:_make_langgraph_client fn:_slim_metadata fn:register_inbound_file_reader fn:_read_http_inbound_file fn:_url_host"
+ ],
+ [
+  "backend/app/channels/message_bus.py",
+  "L433 doc=[MessageBus — async pub/sub hub that decouples channels from the agent dispatcher.] fn:cleanup_inbound_files cls:InboundMessageType cls:InboundMessage cls:ResolvedAttachment cls:OutboundMessage cls:InboundQueueFullError cls:InboundQueueClosedError cls:InboundReservationExpiredError cls:InboundReservation cls:MessageBus"
+ ],
+ [
+  "backend/app/channels/notification_groups.py",
+  "L87 doc=[SDK-free checks for explicit group notification destinations.] fn:notification_group_display_name fn:is_feishu_notification_group fn:qq_notification_group_openid fn:wecom_notification_group_chat_id fn:is_notification_group"
+ ],
+ [
+  "backend/app/channels/qq.py",
+  "L611 doc=[QQ Open Platform text channel over an outbound WebSocket connection.] cls:QQAPIError cls:QQTransportError fn:validate_gateway_url fn:_parse_open_id fn:_parse_allowed_users cls:_GatewayConnect cls:_ReplyContext cls:QQChannel"
+ ],
+ [
+  "backend/app/channels/reply_locale.py",
+  "L107 doc=[Language and wording of the replies DeerFlow itself writes in IM chats.  Host replies (the ``/connect`` handshake below, ``/goal`` in ``goal_status.py``) use the binding owner's web UI language (the `] fn:supported_locale fn:resolve_reply_locale cls:ReplyLocaleResolver fn:connect_reply_text"
+ ],
+ [
+  "backend/app/channels/run_policy.py",
+  "L130 doc=[Per-channel run policy registry.  Holds the global ``CHANNEL_RUN_POLICY`` map and its :class:`ChannelRunPolicy` descriptor. Split into its own module so channels can register their own policy entries ] cls:ChannelRunPolicy"
+ ],
+ [
+  "backend/app/channels/runtime_config_store.py",
+  "L531 doc=[Persistence for IM channel configuration entered from the web UI (\"runtime config\").  An admin can connect a provider from the browser instead of editing ``config.yaml``: the credentials it enters, an] cls:ChannelRuntimeConfigEncryptionUnavailable cls:RuntimeConfigStore fn:_runtime_config_file_lock cls:ChannelRuntimeConfigStore cls:SqlChannelRuntimeConfigStore fn:_read_legacy_file fn:_remove_legacy_file fn:default_runtime_config_path fn:resolve_runtime_config_store fn:_provider_enabled fn:runtime_channel_disconnected fn:overlay_runtime_channel_configs fn:merge_runtime_channel_configs fn:apply_runtime_connection_config"
+ ],
+ [
+  "backend/app/channels/sandbox_files.py",
+  "L52 doc=[Shared lifecycle-safe synchronization for inbound channel attachments.] fn:sync_file_to_thread_sandbox"
+ ],
+ [
+  "backend/app/channels/service.py",
+  "L1258 doc=[ChannelService — manages the lifecycle of all IM channels.] fn:_channel_has_credentials fn:enabled_transport_providers fn:_resolve_service_url fn:_resolve_positive_int fn:_resolve_non_negative_float fn:_runtime_config_enabled fn:_prepare_runtime_config fn:_make_connection_repo fn:_default_lease_owner_id fn:_make_leadership cls:ChannelService fn:get_channel_service fn:start_channel_service fn:stop_channel_service"
+ ],
+ [
+  "backend/app/channels/slack.py",
+  "L842 doc=[Slack channel — connects via Socket Mode (no public IP needed).] fn:_escape_slack_text fn:_parse_allowed_users fn:_strip_leading_slack_bot_mention fn:_unescape_slack_text cls:SlackChannel"
+ ],
+ [
+  "backend/app/channels/store.py",
+  "L436 doc=[ChannelStore — persists IM chat-to-DeerFlow thread bindings.  ``ChannelManager`` maps every unbound IM conversation (``channel_name:chat_id[:topic_id]``) to the DeerFlow thread it runs on. Two impleme] cls:ChannelStore fn:default_store_path cls:JsonChannelStore cls:SqlChannelStore fn:_read_legacy_file fn:_legacy_binding fn:_stamp fn:_rename_migrated fn:resolve_channel_store"
+ ],
+ [
+  "backend/app/channels/telegram.py",
+  "L1393 doc=[Telegram channel — connects via long-polling (no public IP needed).] fn:_has_rich_constructs fn:_utf16_width fn:_first_utf16_chunk fn:_load_telegram_input_file fn:_parse_telegram_user_id fn:_parse_allowed_users cls:TelegramChannel"
+ ],
+ [
+  "backend/app/channels/wechat.py",
+  "L1926 doc=[WeChat channel — connects to iLink via long-polling.] cls:MessageItemType cls:UploadMediaType fn:_build_ilink_client_version fn:_build_wechat_uin fn:_md5_hex fn:_read_outbound_bytes fn:_encrypted_size_for_aes_128_ecb fn:_validate_aes_128_key fn:_encrypt_aes_128_ecb fn:_decrypt_aes_128_ecb fn:_safe_media_filename fn:_build_cdn_upload_url fn:_encode_outbound_media_aes_key fn:_media_url_host"
+ ],
+ [
+  "backend/app/channels/wechat_qr_login.py",
+  "L225 doc=[Short-lived browser QR login sessions; bot credentials never leave the server.] fn:_wechat_api_url cls:QRLoginError cls:_Session cls:WechatQRLogin"
+ ],
+ [
+  "backend/app/channels/wecom.py",
+  "L873 doc=[] fn:_group_workspace_id fn:_file_md5 fn:_open_binary fn:_clip_to_byte_limit fn:_split_for_byte_limit cls:WeComChannel"
+ ],
+ [
+  "backend/app/gateway/AGENTS.md",
+  "MD: Gateway API (`app/gateway/`) | Verify | Trust boundary | Runs and threads"
+ ],
+ [
+  "backend/app/gateway/__init__.py",
+  "L12 doc=[] fn:__getattr__"
+ ],
+ [
+  "backend/app/gateway/app.py",
+  "L1551 doc=[] fn:_installed_plugin_namespace fn:_resolve_extension_plugin_management fn:_resolve_extension_plugin_management_async fn:_ensure_admin_user fn:_iter_store_items fn:_migrate_orphaned_threads fn:_warm_memory_retrieval fn:_shutdown_memory_backend fn:_run_startup_trash_sweep fn:_run_startup_queued_upload_sweep fn:_run_startup_storage_sweeps fn:_shutdown_startup_trash_sweep fn:_shutdown_scheduled_task_service fn:_shutdown_subagent_batch_service"
+ ],
+ [
+  "backend/app/gateway/artifact_archive.py",
+  "L278 doc=[Fail-closed ZIP construction for files presented by one run.] cls:ArtifactArchiveError cls:ArtifactArchiveResult cls:_ArchiveMember fn:_reject fn:_too_large fn:_check_deadline fn:_is_link_like fn:_member fn:_hash_descriptor fn:_copy_member fn:build_artifact_archive"
+ ],
+ [
+  "backend/app/gateway/auth/__init__.py",
+  "L42 doc=[Authentication module for DeerFlow.  This module provides: - JWT-based authentication - Provider Factory pattern for extensible auth methods - UserRepository interface for storage backends (SQLite)] "
+ ],
+ [
+  "backend/app/gateway/auth/config.py",
+  "L82 doc=[Authentication configuration for DeerFlow.] cls:AuthConfig fn:_load_or_create_secret fn:get_auth_config fn:set_auth_config"
+ ],
+ [
+  "backend/app/gateway/auth/credential_file.py",
+  "L48 doc=[Write initial admin credentials to a restricted file instead of logs.  Logging secrets to stdout/stderr is a well-known CodeQL finding (py/clear-text-logging-sensitive-data) — in production those logs] fn:write_initial_credentials"
+ ],
+ [
+  "backend/app/gateway/auth/errors.py",
+  "L47 doc=[Typed error definitions for auth module.  AuthErrorCode: exhaustive enum of all auth failure conditions. TokenError: exhaustive enum of JWT decode failures. AuthErrorResponse: structured error payload] cls:AuthErrorCode cls:TokenError cls:AuthErrorResponse fn:token_error_to_code"
+ ],
+ [
+  "backend/app/gateway/auth/jwt.py",
+  "L58 doc=[JWT token creation and verification.] cls:TokenPayload fn:create_access_token fn:decode_token"
+ ],
+ [
+  "backend/app/gateway/auth/local_provider.py",
+  "L157 doc=[Local email/password authentication provider.] cls:LocalAuthProvider"
+ ],
+ [
+  "backend/app/gateway/auth/login_throttle.py",
+  "L121 doc=[Resolve and hold the Gateway's login throttle store.  The auth router counts failed local logins through a :class:`~deerflow.persistence.login_throttle.LoginThrottleStore`. Which implementation backs ] fn:resolve_login_throttle_store fn:installed_login_throttle_store fn:install_login_throttle_store fn:reset_login_throttle_store fn:resolve_and_install_from_live_config"
+ ],
+ [
+  "backend/app/gateway/auth/models.py",
+  "L55 doc=[User Pydantic models for authentication.] fn:_utc_now cls:User cls:UserResponse"
+ ],
+ [
+  "backend/app/gateway/auth/oidc.py",
+  "L488 doc=[OIDC (OpenID Connect) authentication service.  Provides provider-agnostic OIDC operations: discovery, authorization URL generation, token exchange, ID token validation, and userinfo retrieval.] cls:OIDCMetadata cls:OIDCIdentity cls:OIDCError cls:OIDCProviderError cls:OIDCValidationError cls:OIDCUserInfoMismatch fn:_json_object cls:OIDCService"
+ ],
+ [
+  "backend/app/gateway/auth/oidc_state.py",
+  "L124 doc=[OIDC state management via signed HttpOnly cookies.  Stores OIDC state, nonce, and PKCE verifier in a short-lived signed cookie instead of server-side storage. This keeps the implementation stateless a] cls:OIDCStatePayload fn:_sign_state_payload fn:_verify_state_signed fn:generate_oidc_state fn:generate_nonce fn:generate_code_verifier fn:compute_code_challenge fn:_base64url_encode fn:_cookie_name fn:set_state_cookie fn:get_state_cookie fn:delete_state_cookie"
+ ],
+ [
+  "backend/app/gateway/auth/password.py",
+  "L80 doc=[Password hashing utilities with versioned hash format.  Hash format: ``$dfv<N>$<bcrypt_hash>`` where ``<N>`` is the version.  - **v1** (legacy): ``bcrypt(password)`` — plain bcrypt, susceptible to   7] fn:_pre_hash_v2 fn:hash_password fn:verify_password fn:needs_rehash fn:hash_password_async fn:verify_password_async"
+ ],
+ [
+  "backend/app/gateway/auth/pat.py",
+  "L299 doc=[Personal Access Token (PAT) credentials for programmatic API access.  Tokens are ``dfp_`` + base62(32 CSPRNG bytes), shown exactly once in the create response and persisted only as a SHA-256 digest. V] fn:is_pat_allowed_route fn:pat_route_scope fn:_base62_width fn:_base62 fn:generate_pat_token fn:pat_token_digest fn:digest_matches fn:extract_bearer_token fn:authenticate_pat fn:validate_scopes"
+ ],
+ [
+  "backend/app/gateway/auth/providers.py",
+  "L24 doc=[Auth provider abstraction.] cls:AuthProvider"
+ ],
+ [
+  "backend/app/gateway/auth/repositories/__init__.py",
+  "L0 doc=[] "
+ ],
+ [
+  "backend/app/gateway/auth/repositories/base.py",
+  "L188 doc=[User repository interface for abstracting database operations.] cls:LastAdminRemainsError cls:LastActiveAdminError cls:UserNotFoundError cls:UserRepository"
+ ],
+ [
+  "backend/app/gateway/auth/repositories/sqlite.py",
+  "L448 doc=[SQLAlchemy-backed UserRepository implementation.  Uses the shared async session factory from ``deerflow.persistence.engine`` — the ``users`` table lives in the same database as ``threads_meta``, ``run] fn:_driver_constraint_name fn:_is_oauth_identity_violation fn:_is_email_violation fn:_is_uniqueness_violation fn:_violated_constraint fn:_normalize_email cls:SQLiteUserRepository"
+ ],
+ [
+  "backend/app/gateway/auth/reset_admin.py",
+  "L91 doc=[CLI tool to reset an admin password.  Usage:     python -m app.gateway.auth.reset_admin     python -m app.gateway.auth.reset_admin --email admin@example.com  Writes the new password to ``.deer-flow/ad] fn:_run fn:main"
+ ],
+ [
+  "backend/app/gateway/auth/session_cookie.py",
+  "L110 doc=[Browser session cookie policy for Gateway authentication.] cls:SessionCookiePolicy fn:_env_flag_enabled fn:_request_hostname fn:is_local_browser_origin fn:_remember_me_from_cookie fn:resolve_session_cookie_policy fn:set_session_cookie"
+ ],
+ [
+  "backend/app/gateway/auth/session_cookie_state.py",
+  "L6 doc=[Request-state keys shared by session and CSRF cookie handling.] "
+ ],
+ [
+  "backend/app/gateway/auth/user_provisioning.py",
+  "L120 doc=[User provisioning for OIDC logins.  Handles the logic of finding existing users, auto-creating new ones, and enforcing email domain restrictions. A pre-existing local account is never auto-linked to a] fn:get_or_provision_oidc_user fn:_resolve_role"
+ ],
+ [
+  "backend/app/gateway/auth_disabled.py",
+  "L58 doc=[Shared helpers for local/E2E auth-disabled mode.] fn:is_explicit_production_environment fn:is_auth_disabled_requested fn:is_auth_disabled fn:warn_if_auth_disabled_enabled fn:get_auth_disabled_user"
+ ],
+ [
+  "backend/app/gateway/auth_middleware.py",
+  "L250 doc=[Global authentication middleware — fail-closed safety net.  Rejects unauthenticated requests to non-public paths with 401. When a request passes the cookie check, resolves the JWT payload to a real ``] fn:_is_public cls:AuthMiddleware"
+ ],
+ [
+  "backend/app/gateway/authz.py",
+  "L1093 doc=[Authorization decorators and context for DeerFlow.  Inspired by LangGraph Auth system: https://github.com/langchain-ai/langgraph/blob/main/libs/sdk-py/langgraph_sdk/auth/__init__.py  **Usage:**  1. Us] cls:Permissions cls:AuthContext fn:get_auth_context fn:require_cancel_permission_if fn:_make_test_request_stub fn:_get_route_authorization_config fn:_route_authorization_config_async fn:assignable_role_names fn:_get_cached_route_provider fn:resolve_route_permissions fn:resolve_route_permissions_for_request cls:_AuthorizationUnavailable fn:_resolve_route_scoped_authorization fn:resolve_model_authorization"
+ ],
+ [
+  "backend/app/gateway/browser_capability.py",
+  "L72 doc=[Shared browser-control capability checks for Gateway surfaces.] cls:BrowserCapability fn:_tool_config fn:_tool_extra fn:browser_capability fn:ensure_browser_runtime_available"
+ ],
+ [
+  "backend/app/gateway/capabilities.py",
+  "L254 doc=[Adapters over existing integration services; no duplicate credential/config store.] cls:CapabilityInstallation cls:InstallationList cls:AdapterContext cls:CapabilityAdapter fn:validate_mcp_connection cls:MCPAdapter cls:BusinessAdapter cls:LarkAdapter cls:SkillAdapter cls:AdapterRegistry fn:list_installations"
+ ],
+ [
+  "backend/app/gateway/checkpoint_lineage.py",
+  "L541 doc=[Shared helpers for resolving replay checkpoints on one checkpoint lineage.] fn:task_interrupts_by_id fn:is_hitl_approval_payload fn:hitl_approval_payloads cls:CheckpointLineageError cls:CheckpointParentMissingError cls:CheckpointLineageIntegrityError cls:CheckpointLineageTimeoutError fn:replay_lineage_timeout_http_error fn:checkpoint_messages fn:checkpoint_configurable fn:checkpoint_metadata fn:_has_postgres_stamps fn:channel_versions_match fn:is_duration_only_checkpoint"
+ ],
+ [
+  "backend/app/gateway/checkpoint_mode_errors.py",
+  "L23 doc=[Map checkpoint-mode guard failures to precise HTTP statuses.  A mismatch means the thread's persisted checkpoints conflict with the process's frozen mode (operator-actionable, 409); a reconfiguration ] fn:checkpoint_mode_http_error"
+ ],
+ [
+  "backend/app/gateway/checkpoint_retention.py",
+  "L670 doc=[Thread-level checkpoint retention enforcing the #4189 item 3 contract.  Implements exactly the two deletion shapes proven safe by ``docs/checkpoint-retention-contract.md`` and its executable suite (``] cls:RetentionPolicy cls:RetentionReport cls:_Node fn:_thread_config fn:_row_field fn:_mark_duration_leaves_without_the_marker fn:_storage_saver fn:_ensure_supported_saver fn:_thread_storage_stats fn:_checkpoint_has_writes fn:_checkpoint_ids_with_writes fn:_delete_checkpoint_rows fn:_delete_unreachable_blobs fn:enforce_thread_retention"
+ ],
+ [
+  "backend/app/gateway/config.py",
+  "L27 doc=[] cls:GatewayConfig fn:get_gateway_config"
+ ],
+ [
+  "backend/app/gateway/context_usage.py",
+  "L93 doc=[Compute the current message-context usage for a thread.] fn:_count_messages_approximately fn:_load_checkpoint_messages fn:_resolve_thread_model_name fn:build_context_usage_payload fn:build_context_usage"
+ ],
+ [
+  "backend/app/gateway/conversation_access.py",
+  "L358 doc=[Grant a bounded transcript reader from explicit run-request references.] fn:_source_id fn:_visible_text fn:_json fn:_inline_output_limit fn:_fit_text fn:conversation_references_enabled fn:_is_int fn:_item fn:prepare_conversation_reader fn:prepare_scheduled_conversation_reader fn:_prepare_owner_bound_conversation_reader"
+ ],
+ [
+  "backend/app/gateway/conversation_reader.py",
+  "L202 doc=[Request-independent visible transcript pagination for Gateway consumers.  Callers own authentication, thread ownership, and read permission checks. Every storage query receives the explicit caller ide] fn:read_visible_message_page fn:default_history_hidden_run_ids fn:_message_type fn:_is_thread_history_hidden_message_row fn:scan_visible_thread_messages fn:_validate_message_scan_rows fn:_raise_non_advancing_message_scan"
+ ],
+ [
+  "backend/app/gateway/coordination_workers.py",
+  "L410 doc=[Gateway execution of durable coordination tasks using caller-bound AgentRuns.] cls:CoordinationWorkers fn:worker_context fn:worker_error fn:managed_task fn:direct_worker_run"
+ ],
+ [
+  "backend/app/gateway/coordinator_agent.py",
+  "L148 doc=[A Gateway-owned planning graph for an explicitly coordinated root Task.] cls:PlannedTask cls:TaskDecision cls:_InvalidPlannerReply fn:_retry_planner_error fn:build_coordinator_factory"
+ ],
+ [
+  "backend/app/gateway/csrf_middleware.py",
+  "L288 doc=[CSRF protection middleware for FastAPI.  Per RFC-001: State-changing operations require CSRF protection.] fn:is_secure_request fn:generate_csrf_token fn:should_check_csrf fn:is_auth_endpoint fn:_host_with_optional_port fn:_normalize_origin fn:_configured_cors_origins fn:get_configured_cors_origins fn:_first_header_value fn:_forwarded_param fn:_request_scheme fn:_request_origin fn:is_allowed_auth_origin fn:auth_csrf_cookie_settings"
+ ],
+ [
+  "backend/app/gateway/deps.py",
+  "L1650 doc=[Centralized accessors for singleton objects stored on ``app.state``.  **Getters** (used by routers): raise 503 when a required dependency is missing, except ``get_store`` which returns ``None``.  ``Ap] fn:_agent_runs_host_after_install fn:_browser_tools_enabled_in_config fn:_gateway_worker_count fn:_multi_process_signal fn:_stream_bridge_is_cross_process fn:_enforce_postgres_for_multi_worker fn:multi_process_deployment fn:_channel_leader_lease fn:_enabled_channel_transport_providers fn:credentials_key_consumers fn:_enforce_credentials_key fn:_validate_agent_storage fn:_validate_provisioner_environment fn:_probe_managed_subagent_file_storage"
+ ],
+ [
+  "backend/app/gateway/extension_agent_runs.py",
+  "L614 doc=[Adapt the normal Gateway run routes to a revocable extension capability.] fn:_configuration_json_default fn:_json_object fn:_view cls:GatewayAgentRunsHost cls:_BoundAgentRuns"
+ ],
+ [
+  "backend/app/gateway/extension_artifacts.py",
+  "L260 doc=[Bounded output capture without symlink traversal or mutable-path rereads.] fn:validate_import_receipts fn:snapshot_sandbox fn:validate_capture_support fn:validate_import fn:write_import_snapshot fn:import_snapshot fn:read_snapshot fn:verify_imports fn:read_output_snapshot fn:_read_host_snapshot"
+ ],
+ [
+  "backend/app/gateway/github/__init__.py",
+  "L20 doc=[GitHub webhook dispatcher subpackage.  Splits the inbound-webhook → custom-agent → write-back pipeline into small, single-purpose modules so each piece can be tested in isolation:  * :mod:`identity` —] "
+ ],
+ [
+  "backend/app/gateway/github/app_auth.py",
+  "L268 doc=[GitHub App authentication helpers.  This module owns the two-stage auth dance GitHub Apps use:  1. **App JWT** — signed with our App's RSA private key, lives 10 minutes    tops, identifies the App its] cls:GitHubAppAuthError cls:_CachedToken fn:_lock_for fn:app_id fn:load_app_private_key fn:_app_signing_key fn:mint_app_jwt fn:_request_new_installation_token fn:mint_installation_token fn:_clear_token_cache_for_tests"
+ ],
+ [
+  "backend/app/gateway/github/dispatcher.py",
+  "L491 doc=[Fan out a verified GitHub webhook delivery onto the channel bus.  This module replaces the old \"build prompt, create thread, run agent, post comment\" one-shot dispatcher.  In the new architecture GitH] fn:_is_self_event fn:_is_redundant_review_comment fn:fanout_event"
+ ],
+ [
+  "backend/app/gateway/github/identity.py",
+  "L91 doc=[Identity helpers for GitHub webhook dispatch.  Two helpers live here:  * :func:`resolve_thread_id` makes the langgraph thread id deterministic   from ``(repo, number, agent_name)``. Same PR + same age] fn:resolve_thread_id fn:extract_target"
+ ],
+ [
+  "backend/app/gateway/github/prompts.py",
+  "L210 doc=[Translate GitHub webhook payloads into prompts for the agent.  Each supported event has its own template. The output is a single human-readable string fed in as a ``role: user`` message to the agent. ] fn:_truncate fn:_pull_request_prompt fn:_render_parent_context fn:_issue_comment_prompt fn:_pr_review_comment_prompt fn:_pr_review_prompt fn:_issues_prompt fn:_ping_prompt fn:build_prompt"
+ ],
+ [
+  "backend/app/gateway/github/registry.py",
+  "L148 doc=[Build the GitHub webhook → agent registry.  Indexes every custom agent that declares a ``github:`` block by the ``(repo, event)`` pairs it is interested in, across all owners. Agent discovery and chan] cls:GitHubAgentMatch fn:_build_index fn:build_github_agent_registry fn:_invalidate_cache fn:lookup_agents"
+ ],
+ [
+  "backend/app/gateway/github/run_policy.py",
+  "L62 doc=[Per-run policy for inbound GitHub events.] fn:register_policy"
+ ],
+ [
+  "backend/app/gateway/github/triggers.py",
+  "L260 doc=[Trigger filter logic for GitHub webhook dispatch.  Pure functions, no I/O. Given an event name, its payload, and the agent-config's per-event trigger overrides, decide whether to fire the agent and wh] fn:_action fn:_comment_body fn:_author_login fn:_authored_object fn:_author_association fn:is_actor_authorized fn:_resolved_trigger fn:_mentions fn:event_should_fire"
+ ],
+ [
+  "backend/app/gateway/health.py",
+  "L424 doc=[Readiness probe helpers for the gateway health endpoints.  ``GET /health`` stays a pure liveness signal: 200 whenever the process is up. ``GET /health/ready`` additionally probes the backends the gate] fn:_probe_gate fn:check_database_health fn:resolve_checkpointer_config fn:_sqlite_disk_uri fn:_probe_sqlite_backend fn:_probe_postgres_backend fn:_probe_checkpointer_backend fn:_probe_stream_bridge fn:resolve_provisioner_url fn:_make_provisioner_client fn:_probe_provisioner fn:readiness_payload"
+ ],
+ [
+  "backend/app/gateway/history_seed.py",
+  "L74 doc=[Host-authorized history copies under durable thread-operation admission.] cls:HistorySeedReservation fn:reserve_history_seed fn:write_history_seed"
+ ],
+ [
+  "backend/app/gateway/hitl_approval.py",
+  "L351 doc=[Server-side validation for HITL tool-approval resume and admission.  All checks live here (called from ``services.start_run``) so every entry point — HTTP routes, extension host, internal launchers — ] cls:ApprovalRequestIds fn:_error fn:_responses_of fn:_all_reject fn:has_any_pending_interrupt fn:_pending_interrupts_from_checkpoint_history fn:has_waiting_for_input_run fn:mark_approval_answered fn:_interrupt_from_checkpoint_history fn:find_pending_interrupts fn:_approval_request_ids fn:current_approval_request_ids fn:validate_resume_request fn:reject_new_run_when_approval_pending"
+ ],
+ [
+  "backend/app/gateway/internal_auth.py",
+  "L86 doc=[Authentication for trusted Gateway internal callers.] fn:_load_internal_auth_token fn:create_internal_auth_headers fn:is_valid_internal_auth_token fn:get_internal_user fn:get_trusted_internal_owner_user_id"
+ ],
+ [
+  "backend/app/gateway/knowledge_scope_admission.py",
+  "L141 doc=[Gateway trust-boundary checks for per-message knowledge scope.] fn:assistant_supports_knowledge_scope fn:_replace_scope fn:admit_message_knowledge_scope"
+ ],
+ [
+  "backend/app/gateway/langgraph_auth.py",
+  "L349 doc=[LangGraph compatibility auth handler — shares JWT logic with Gateway.  The default DeerFlow runtime is embedded in the FastAPI Gateway; scripts and Docker deployments do not load this module.  It is r] fn:_metadata fn:_scrub_run_incarnation fn:_read_standalone_thread fn:_ensure_standalone_thread_incarnation fn:_bind_standalone_run_incarnation fn:_check_csrf fn:authenticate fn:add_owner_filter"
+ ],
+ [
+  "backend/app/gateway/langgraph_studio.py",
+  "L185 doc=[Pre-runtime persistence repair for standalone LangGraph Studio.  ``langgraph dev`` imports this custom application before entering the locked in-memory runtime lifespan. That ordering is intentional: ] cls:ProvenanceRepair fn:configured_system_assistant_ids fn:_demote_system_marker fn:repair_persisted_assistant_provenance fn:repair_local_dev_persistence_before_runtime fn:_prepare_locked_local_dev_runtime"
+ ],
+ [
+  "backend/app/gateway/mcp_oauth_tokens.py",
+  "L63 doc=[Share MCP OAuth tokens through the application database for one Gateway lifetime.] fn:build_mcp_oauth_token_store fn:mcp_oauth_token_persistence fn:forget_unconfigured_mcp_oauth_tokens"
+ ],
+ [
+  "backend/app/gateway/model_discovery.py",
+  "L78 doc=[Bounded, read-only provider catalog retrieval. Never follow credentialed redirects.] cls:DiscoveryError fn:fetch_model_catalog"
+ ],
+ [
+  "backend/app/gateway/pagination.py",
+  "L15 doc=[Shared pagination helpers for gateway routers.] fn:trim_run_message_page"
+ ],
+ [
+  "backend/app/gateway/path_utils.py",
+  "L80 doc=[Shared path resolution for thread virtual paths (e.g. mnt/user-data/outputs/...).] fn:resolve_thread_virtual_path fn:normalize_outputs_virtual_path fn:resolve_outputs_confined_path"
+ ],
+ [
+  "backend/app/gateway/persistent_writes.py",
+  "L47 doc=[Shared helper for persistent router writes drained across cancellation.  The persistent-write surfaces used to fork one drain wrapper each (``_drained_write`` in ``routers/agents.py``, ``_run_store_mu] fn:run_drained_write"
+ ],
+ [
+  "backend/app/gateway/personal_mcp_access.py",
+  "L33 doc=[Bind personal MCP authority to fresh Gateway account records.] fn:_is_current_admin fn:personal_mcp_authority"
+ ],
+ [
+  "backend/app/gateway/request_path.py",
+  "L9 doc=[Canonical request-path projection shared by routing security middleware.] fn:get_request_route_path"
+ ],
+ [
+  "backend/app/gateway/routers/AGENTS.md",
+  "MD: Gateway routers (`app/gateway/routers/`) | Verify | Rules for a route handler"
+ ],
+ [
+  "backend/app/gateway/routers/__init__.py",
+  "L33 doc=[] "
+ ],
+ [
+  "backend/app/gateway/routers/admin_users.py",
+  "L119 doc=[Admin user-management surface: list users and assign system roles.  RFC #4063 / issue #3462 gap 2: the RBAC provider accepts arbitrary configured role names (``guest``, ...), but no surface could assi] cls:UserAccountUpdate fn:_to_response fn:list_users fn:update_user_account"
+ ],
+ [
+  "backend/app/gateway/routers/agents.py",
+  "L854 doc=[CRUD API for custom agents.] cls:AgentResponse cls:AgentsListResponse cls:ToolGroupsResponse cls:AgentCreateRequest cls:AgentUpdateRequest cls:AgentPackageAgent cls:AgentPackage fn:_validate_agent_name fn:_normalize_agent_name fn:_require_agents_api_enabled fn:_validate_model_exists fn:_merge_model_settings_update fn:_apply_model_behavior fn:_agent_config_to_response"
+ ],
+ [
+  "backend/app/gateway/routers/artifacts.py",
+  "L900 doc=[] cls:ArtifactUpdateRequest cls:ArtifactUpdateResponse fn:reserve_artifact_write fn:_normalize_editable_artifact_path fn:_load_editable_artifact fn:_encode_artifact_update fn:_replace_artifact_atomically fn:_sync_artifact_to_sandbox fn:_commit_artifact_update fn:_build_content_disposition fn:_build_attachment_headers fn:_slice_byte_range fn:_read_skill_archive_member fn:_extract_file_from_skill_archive"
+ ],
+ [
+  "backend/app/gateway/routers/assistants_compat.py",
+  "L152 doc=[Assistants compatibility endpoints.  Provides LangGraph Platform-compatible assistants API backed by the ``langgraph.json`` graph registry and ``config.yaml`` agent definitions.  This is a minimal stu] cls:AssistantResponse cls:AssistantSearchRequest fn:_get_default_assistant fn:_list_assistants fn:search_assistants fn:get_assistant_compat fn:get_assistant_graph fn:get_assistant_schemas"
+ ],
+ [
+  "backend/app/gateway/routers/auth.py",
+  "L1186 doc=[Authentication endpoints.] cls:LoginResponse fn:_password_is_common fn:_validate_strong_password cls:RegisterRequest cls:ChangePasswordRequest cls:MessageResponse fn:_set_session_cookie fn:_login_throttle_store fn:_login_throttle_policy fn:_is_hostname fn:_trusted_proxies fn:_resolve_trusted_proxy_host fn:_trusted_proxy_host_addresses fn:_is_trusted_proxy"
+ ],
+ [
+  "backend/app/gateway/routers/browser.py",
+  "L534 doc=[] cls:BrowserNavigateRequest cls:BrowserNavigateResponse fn:_normalize_browser_seed_url fn:_should_apply_browser_seed fn:_browser_tools_enabled fn:_browser_thread_owned_by fn:navigate_browser fn:_authenticate_ws fn:_ws_origin_allowed fn:_send_browser_frame fn:_negotiate_browser_frame_format fn:browser_stream"
+ ],
+ [
+  "backend/app/gateway/routers/capabilities.py",
+  "L51 doc=[Capability discovery is public to authenticated users; mutations reuse existing policy.] cls:InstallRequest fn:catalog fn:installations fn:install"
+ ],
+ [
+  "backend/app/gateway/routers/channel_connections.py",
+  "L852 doc=[Browser-facing APIs for user-owned IM channel bindings.] cls:ChannelCredentialFieldResponse cls:ChannelProviderResponse cls:ChannelProvidersResponse cls:ChannelConnectionResponse cls:ChannelConnectionsResponse cls:ChannelConnectResponse cls:ChannelConnectRequest cls:WechatQRLoginResponse cls:WechatQRLoginPollRequest cls:ChannelRuntimeConfigRequest fn:_get_user_id fn:_get_app_config fn:_get_runtime_config_store fn:_get_channel_connections_config"
+ ],
+ [
+  "backend/app/gateway/routers/channels.py",
+  "L63 doc=[Gateway router for IM channel management.] cls:ChannelStatusResponse cls:ChannelRestartResponse fn:get_channels_status fn:restart_channel"
+ ],
+ [
+  "backend/app/gateway/routers/console.py",
+  "L636 doc=[Read-only operations-console endpoints.  Aggregates observability data across all of the current user's threads: run history, token spend over time, and asset counts — the data layer for an operations] cls:ConsoleStatsResponse cls:ConsoleRunItem cls:ConsoleRunsResponse cls:ConsoleUsageDay cls:ConsoleUsageModelBreakdown cls:ConsoleUsageResponse fn:_session_factory_or_503 fn:_as_utc cls:_ModelPricing fn:_build_pricing_map fn:_pricing_currency fn:_lookup_pricing fn:_token_cost fn:_token_count"
+ ],
+ [
+  "backend/app/gateway/routers/coordination.py",
+  "L163 doc=[Session-authorized task execution shared by coordination entry points.] cls:WorkerRunSettings cls:CreateWorkerTask cls:WorkerInput cls:CancelTask fn:create_worker_task fn:get_worker_task fn:add_worker_input fn:list_worker_inputs fn:cancel_worker_task fn:authorize_worker_task fn:revoke_worker_task fn:list_worker_artifacts fn:download_worker_artifact"
+ ],
+ [
+  "backend/app/gateway/routers/features.py",
+  "L185 doc=[Read-only feature-flag endpoint for the frontend bootstrap.  Reports which optional features are exposed over HTTP so the frontend can gate UI and avoid firing requests that the backend would reject. ] cls:AgentsApiFeature cls:BrowserControlFeature cls:McpTasksFeature cls:SubagentBatchesFeature cls:ConversationReferencesFeature cls:KnowledgeBaseFeature cls:ScheduledTasksFeature cls:ThreadActivityFeature cls:ToolApprovalFeature cls:VoiceInputFeature cls:FeaturesResponse fn:list_features fn:_scheduled_tasks_feature fn:_knowledge_scope_selection_enabled"
+ ],
+ [
+  "backend/app/gateway/routers/feedback.py",
+  "L196 doc=[Feedback endpoints — create, list, stats, delete.  Allows users to submit thumbs-up/down feedback on runs, optionally scoped to a specific message.] cls:FeedbackCreateRequest cls:FeedbackUpsertRequest cls:FeedbackResponse cls:FeedbackStatsResponse fn:upsert_feedback fn:delete_run_feedback fn:create_feedback fn:list_feedback fn:feedback_stats fn:delete_feedback"
+ ],
+ [
+  "backend/app/gateway/routers/github_webhooks.py",
+  "L390 doc=[Gateway router for inbound GitHub webhook deliveries.  Receives GitHub App / repository webhook events at ``POST /api/webhooks/github``. This route is intentionally exempt from both the auth and CSRF ] fn:_get_webhook_secret fn:_unverified_webhooks_allowed fn:is_route_enabled fn:_verify_signature fn:_summarise_event fn:receive_github_webhook"
+ ],
+ [
+  "backend/app/gateway/routers/im_notification_preferences.py",
+  "L49 doc=[Owner-scoped proactive IM opt-outs, independent of browser notifications.] cls:ImNotificationPreferences fn:_owner fn:_repository fn:get_preferences fn:patch_preferences"
+ ],
+ [
+  "backend/app/gateway/routers/input_polish.py",
+  "L107 doc=[] cls:InputPolishRequest cls:InputPolishResponse fn:_clean_rewritten_text fn:_build_system_instruction fn:_build_user_content fn:polish_input"
+ ],
+ [
+  "backend/app/gateway/routers/integrations.py",
+  "L423 doc=[] fn:_is_admin_user cls:LarkCliProbeResponse cls:LarkAuthProbeResponse cls:LarkIntegrationStatusResponse cls:LarkInstallResponse cls:LarkAuthStartRequest cls:LarkConfigStartRequest cls:LarkConfigStartResponse cls:LarkConfigCompleteRequest cls:LarkConfigCompleteResponse cls:LarkConfigCredentialsRequest cls:LarkAuthStartResponse cls:LarkAuthCompleteRequest cls:LarkAuthCompleteResponse"
+ ],
+ [
+  "backend/app/gateway/routers/knowledge.py",
+  "L114 doc=[Authenticated, provider-neutral, read-only retrieval catalog.] fn:_catalog_result fn:_scope_capabilities fn:_scope_catalog fn:knowledge_capabilities fn:list_retrieval_catalog_datasets fn:list_retrieval_catalog_documents"
+ ],
+ [
+  "backend/app/gateway/routers/managed_models.py",
+  "L279 doc=[Admin-only shared model management. Credentials never leave the server.] cls:RedactedModelRoute cls:SaveModelRequest fn:_catalog fn:list_model_providers fn:list_managed_models fn:_save fn:_save_with_failure_logging fn:save_model fn:_probe_config fn:_build_probe fn:test_model cls:ModelConnection cls:ImportModelRequest fn:_connection_profile"
+ ],
+ [
+  "backend/app/gateway/routers/mcp.py",
+  "L1730 doc=[] cls:_LauncherGrammar cls:McpUserScopedAuthConfigResponse cls:McpContextHeadersConfigResponse cls:McpOAuthConfigResponse cls:McpServerConfigResponse cls:McpConfigResponse cls:McpConfigUpdateRequest cls:McpServerStateUpdateRequest cls:McpServerConfigUpdateRequest cls:McpCacheResetResponse fn:_is_sensitive_extra_key fn:_mask_sensitive_extra_value fn:_contains_masked_sensitive_extra_value fn:_ensure_no_masked_secrets"
+ ],
+ [
+  "backend/app/gateway/routers/mcp_agent_auth.py",
+  "L274 doc=[Administrator API for runtime MCP agent credential grants.  ``config.yaml`` keeps which server is protected and which OAuth client each binding uses. For a binding declared with ``grants: runtime``, a] cls:_InvalidOwner cls:McpAgentStoredGrantResponse cls:McpAgentBindingResponse cls:McpAgentBindingsResponse cls:McpAgentDefinitionDigestResponse fn:_config fn:_binding fn:_runtime_binding fn:_response fn:_retired_response fn:_overlapping_binding fn:list_bindings fn:get_binding fn:put_grant"
+ ],
+ [
+  "backend/app/gateway/routers/mcp_tasks.py",
+  "L218 doc=[Thread-scoped read API for durable MCP background tasks.] fn:_short_error fn:_tracking_degraded fn:_list_item fn:_detail fn:_current_user_id fn:_current_thread_incarnation fn:list_mcp_tasks fn:get_mcp_task fn:cancel_mcp_task"
+ ],
+ [
+  "backend/app/gateway/routers/mcp_user_oauth.py",
+  "L143 doc=[Browser-owned grants for operator-configured MCP connections.] cls:Connection cls:Connections fn:_owner fn:_browser_binding fn:_store fn:_servers fn:_server fn:list_connections fn:connect fn:callback fn:disconnect"
+ ],
+ [
+  "backend/app/gateway/routers/memory.py",
+  "L693 doc=[Memory API router for retrieving and managing global memory data.] fn:_resolve_memory_user_id cls:ContextSection cls:UserContext cls:HistoryContext cls:Fact cls:MemoryResponse cls:MemoryImportRequest fn:_map_memory_fact_value_error fn:_map_memory_manager_error fn:_unsupported_501 fn:_management_agent_name_or_501 fn:_agent_scope_kwargs fn:_get_memory_or_501 cls:FactCreateRequest"
+ ],
+ [
+  "backend/app/gateway/routers/models.py",
+  "L268 doc=[] fn:_resolve_bound_owner_for_model_list cls:ReasoningEffortCapabilitiesResponse cls:ReasoningCapabilitiesResponse cls:ModelResponse fn:_model_response cls:TokenUsageResponse cls:ModelsListResponse cls:ModelControlRequest fn:resolve_model_selection fn:list_models fn:get_model"
+ ],
+ [
+  "backend/app/gateway/routers/personal_mcp.py",
+  "L155 doc=[Owner-only MCP configuration. Deployment MCP routes remain admin-only.] fn:_owner fn:_response fn:_read_personal_config fn:_validate_personal_server fn:_mutate fn:get_configuration fn:_write fn:create_servers fn:update_server fn:update_state fn:delete_server"
+ ],
+ [
+  "backend/app/gateway/routers/plugins.py",
+  "L229 doc=[Authenticated discovery and execution for deployment-installed full-stack plugins.] fn:_diagnostic_summary fn:plugin_diagnostics fn:_principal fn:list_plugins fn:plugin_module fn:plugin_asset fn:invoke_plugin_action"
+ ],
+ [
+  "backend/app/gateway/routers/project_documents.py",
+  "L538 doc=[Project document shelf API (Projects Phase 2 Slice B).  Routes under ``/api/projects/{project_id}/documents``: upload one file, list the shelf, read/download a document's content, and move a document ] cls:ProjectDocumentResponse cls:ProjectDocumentListResponse cls:ProjectDocumentUploadResponse fn:_to_response fn:_not_found fn:_is_inline_viewable_mime_type fn:_require_project fn:_require_active_project fn:_stream_upload fn:_discard_staged_copy fn:list_project_documents fn:upload_project_document cls:PromoteThreadFileRequest cls:AttachDocumentResponse"
+ ],
+ [
+  "backend/app/gateway/routers/project_thread_files.py",
+  "L160 doc=[Conversation-files view for a project's member threads (Phase 2 Slice C).  ``GET /api/projects/{project_id}/thread-files`` (§6.5/§7.4): a read-only aggregation that pages member threads over the same ] cls:ThreadFileEntry cls:ThreadFileGroup cls:ThreadFilesResponse fn:_not_found fn:_entry fn:_list_thread_files fn:list_project_thread_files"
+ ],
+ [
+  "backend/app/gateway/routers/projects.py",
+  "L294 doc=[CRUD API for projects (Phase 1: organization only — no documents/trash).] cls:ProjectResponse cls:ProjectCreateRequest cls:ProjectPatchRequest cls:ProjectListResponse cls:ProjectMemoryFactResponse cls:ProjectMemoryResponse cls:ProjectMemoryPatch cls:ProjectMemoryPromotion cls:ProjectMemoryPromotionResponse fn:_memory_call fn:get_project_memory fn:patch_project_memory fn:delete_project_memory fn:promote_project_memory"
+ ],
+ [
+  "backend/app/gateway/routers/runs.py",
+  "L150 doc=[Stateless runs endpoints -- stream and wait without a pre-existing thread.  These endpoints auto-create a temporary thread when no ``thread_id`` is supplied in the request body.  When a ``thread_id`` ] fn:_resolve_thread_id fn:stateless_stream fn:stateless_wait fn:_resolve_run fn:run_messages fn:run_feedback"
+ ],
+ [
+  "backend/app/gateway/routers/scheduled_tasks.py",
+  "L521 doc=[] fn:_authentication_required fn:_task_not_found fn:resolve_scheduled_task_assistant_id fn:_ensure_task_mutable fn:_with_run_state fn:_task_response fn:_validate_notification_group cls:ScheduledTaskCreateRequest cls:ScheduledTaskUpdateRequest cls:ScheduledTaskResumeRequest cls:CronPreviewRequest cls:CronPreviewOccurrence cls:CronPreviewResponse fn:_preview_cron"
+ ],
+ [
+  "backend/app/gateway/routers/search.py",
+  "L160 doc=[Workspace search and direct navigation to an owner-visible message.] cls:WorkspaceSearchRequest fn:snippet fn:_corpus fn:_encode_cursor fn:search_workspace fn:message_context"
+ ],
+ [
+  "backend/app/gateway/routers/shares.py",
+  "L130 doc=[Owner-managed snapshots, public read capabilities, and authenticated imports.] cls:ShareCreateRequest cls:ShareForkRequest fn:share_repository fn:create_share fn:list_shares fn:revoke_share fn:read_share fn:read_share_artifact fn:import_share"
+ ],
+ [
+  "backend/app/gateway/routers/skill_mutations.py",
+  "L52 doc=[Host-admin inspection and reconciliation, with no force-overwrite endpoint.] fn:_invoke fn:list_operations fn:get_operation fn:recover_operation fn:recover_owner"
+ ],
+ [
+  "backend/app/gateway/routers/skills.py",
+  "L1137 doc=[] cls:_SkillArchiveUploadTooLargeError cls:_BoundedSkillArchiveMultiPartParser cls:SkillResponse cls:SkillsListResponse cls:SkillDiagnosticsResponse cls:SkillUpdateRequest cls:SkillInstallRequest cls:SkillInstallResponse cls:SkillReloadResponse cls:CustomSkillContentResponse cls:CustomSkillUpdateRequest cls:CustomSkillHistoryResponse cls:SkillRollbackRequest fn:_skill_to_response"
+ ],
+ [
+  "backend/app/gateway/routers/subagent_batches.py",
+  "L155 doc=[Owner-scoped progress and control API for durable subagent batches.] fn:_user_id fn:_owned_batch fn:list_batches fn:get_batch fn:list_batch_items fn:get_batch_item fn:pause_batch fn:resume_batch fn:cancel_batch fn:retry_batch_item fn:export_batch_results"
+ ],
+ [
+  "backend/app/gateway/routers/subagents.py",
+  "L250 doc=[Catalog and administrator CRUD API for subagent definitions.] cls:SubagentResponse cls:SubagentsListResponse cls:ManagedSubagentCreateRequest cls:ManagedSubagentUpdateRequest fn:_validate_model fn:_validate_path_name fn:_explicit_overrides fn:_catalog fn:list_subagents fn:create_managed_subagent fn:update_managed_subagent fn:delete_managed_subagent"
+ ],
+ [
+  "backend/app/gateway/routers/suggestions.py",
+  "L155 doc=[] cls:SuggestionMessage cls:SuggestionsRequest cls:SuggestionsResponse cls:SuggestionsConfigResponse fn:_parse_json_string_list fn:_format_conversation fn:_configured_max_suggestions fn:get_suggestions_config fn:generate_suggestions"
+ ],
+ [
+  "backend/app/gateway/routers/thread_activity.py",
+  "L120 doc=[Per-user activity feed over the run-change clock.  ``GET /api/thread-activity`` tells an open sidebar which threads changed because the server ran something for the caller (a schedule, an IM channel, ] cls:ThreadActivityItem cls:ThreadActivityResponse fn:thread_activity_available fn:_parse_cursor fn:_format_cursor fn:list_thread_activity"
+ ],
+ [
+  "backend/app/gateway/routers/thread_runs.py",
+  "L2095 doc=[Runs endpoints — create, stream, wait, cancel.  Implements the LangGraph Platform runs API on top of :class:`deerflow.agents.runs.RunManager` and :class:`deerflow.agents.stream_bridge.StreamBridge`.  ] fn:get_tool_approvals fn:submit_tool_approval fn:revoke_tool_approval_grants fn:create_run_input fn:get_thread_inputs fn:remove_run_input fn:retry_run_input fn:_scope_http_run_idempotency_key fn:_refresh_store_backed_run fn:_is_duration_only_checkpoint fn:compute_run_durations fn:stamp_turn_duration_on_last_ai cls:RegeneratePrepareRequest cls:RegeneratePrepareResponse"
+ ],
+ [
+  "backend/app/gateway/routers/threads.py",
+  "L2447 doc=[Thread CRUD, state, and history endpoints.  Combines the existing thread-local filesystem cleanup with LangGraph Platform-compatible thread management backed by the checkpointer.  Channel values retur] fn:_optional_run_event_store fn:_strip_reserved_metadata fn:_is_organization_metadata_patch fn:_message_id fn:_message_type fn:_message_additional_kwargs fn:_is_branch_visible_message fn:_is_branch_assistant_message fn:_checkpoint_messages fn:_checkpoint_id fn:_matches_branch_target fn:_branch_target_human_message fn:_find_branch_checkpoint fn:_branch_targets_latest_turn"
+ ],
+ [
+  "backend/app/gateway/routers/trash.py",
+  "L243 doc=[Trash API (Projects Phase 2 Slice D): recoverable shelf deletion.  Routes under ``/api/trash``: list trashed documents (lazily triggering the retention sweep first, §8.3), restore one into an active p] fn:_reconciliation_due cls:TrashOrigin cls:TrashDocumentResponse cls:TrashListResponse cls:RestoreRequest cls:RestoreResponse cls:PurgeResponse fn:_projects_config fn:_not_found fn:_to_trash_response fn:list_trash_documents fn:restore_trash_document fn:purge_trash_document fn:empty_trash"
+ ],
+ [
+  "backend/app/gateway/routers/uploads.py",
+  "L531 doc=[Upload router for handling file uploads.] cls:_UploadTempFile cls:UploadedFileInfo cls:UploadResponse cls:UploadListResponse cls:UploadLimits fn:_make_file_sandbox_writable fn:_make_file_sandbox_readable fn:_uses_thread_data_mounts fn:_get_uploads_config_value fn:_get_upload_limit fn:_get_upload_limits fn:_cleanup_uploaded_paths fn:_pure_destination fn:_prepare_upload_destination"
+ ],
+ [
+  "backend/app/gateway/routers/user_preferences.py",
+  "L70 doc=[Session-authenticated, owner-scoped UI preferences.] cls:Preferences fn:_owner fn:_repository fn:get_preferences fn:patch_preferences"
+ ],
+ [
+  "backend/app/gateway/routers/voice_input.py",
+  "L113 doc=[Bounded, authenticated proxy to an operator-configured transcription service.] cls:TranscriptionResponse fn:_read_audio fn:_transcribe fn:transcribe_audio"
+ ],
+ [
+  "backend/app/gateway/run_input_cleanup.py",
+  "L100 doc=[Reclaim old queue attachment stages that are no longer needed.] fn:_directory_stat fn:_directories fn:_find_stale_stages fn:_remove_stale_stages fn:cleanup_abandoned_queued_uploads"
+ ],
+ [
+  "backend/app/gateway/run_input_files.py",
+  "L333 doc=[Keep queued attachments outside the sandbox until their run is admitted.] cls:StagedInputFile fn:is_staging_id fn:_validate_staging_id fn:_staging_dir fn:_staged_file fn:_stage_files fn:_discard_staging fn:stage_input_files fn:discard_input_files fn:_is_staged_link fn:_rollback_links fn:_publish_files fn:_publish_remote_uploads fn:publish_input_files"
+ ],
+ [
+  "backend/app/gateway/run_inputs.py",
+  "L372 doc=[HTTP admission and ordinary AgentRuns dispatch for in-flight user inputs.] cls:QueuedAttachments cls:RunInputRequest cls:QueuedFileInputRequest fn:_parse_input fn:submit_http_run_input fn:_submit_file_run_input fn:_store fn:submit_run_input fn:_input_receipt fn:_recover_unpublished_input fn:_worker_input_receipt fn:list_thread_inputs fn:dispatch_queued_inputs fn:dispatch_one_input"
+ ],
+ [
+  "backend/app/gateway/run_models.py",
+  "L197 doc=[Shared request models for the LangGraph-compatible run boundary.] cls:RunCreateRequest"
+ ],
+ [
+  "backend/app/gateway/run_origin.py",
+  "L35 doc=[Resolve the server-owned ``deerflow_origin`` of a run request.  Only two sources are trusted:  1. a server-side launcher that sets ``request.state.run_origin`` on the    request object it builds (the ] fn:resolve_request_origin"
+ ],
+ [
+  "backend/app/gateway/scheduled_task_access.py",
+  "L588 doc=[Bind scheduler operations to one authenticated owner and conversation.  An interactive turn manages the tasks created in its conversation and the tasks whose run that conversation is. A scheduled run ] fn:_as_utc fn:_local fn:_now_local fn:_reason_code fn:_last_run_view fn:_task_view fn:_with_now_local fn:_has_offset fn:_needs_timezone fn:_timezone_required fn:_fields_with_clears fn:_owner cls:_SchedulerCapability fn:prepare_scheduler_capability"
+ ],
+ [
+  "backend/app/gateway/scheduled_task_errors.py",
+  "L136 doc=[Coded errors for the scheduled-task REST routes and the chat capability.  Every error raised by ``/api/scheduled-tasks*``, the shared validation and the conversation capability is ``HTTPException(stat] fn:scheduler_error fn:tool_error_payload fn:active_occurrence_message fn:active_occurrence_error fn:limits_exhausted_error fn:repository_error"
+ ],
+ [
+  "backend/app/gateway/scheduled_task_validation.py",
+  "L424 doc=[Scheduled-task validation shared by HTTP and conversation schedule operations.  Every rule raises a coded error (``scheduled_task_errors.scheduler_error``), so the tasks page and the agent receive the] fn:validate_interval_seconds fn:is_frequent_schedule fn:_as_datetime fn:_resolve_local_datetime fn:_validate_once_wall_time fn:resolve_end_at fn:validate_task_bounds fn:_require_schedule_object fn:_normalized_stop_condition fn:_check_once_time fn:_validate_schedule fn:validate_scheduled_task_create fn:_recompute_schedule fn:validate_scheduled_task_update"
+ ],
+ [
+  "backend/app/gateway/search_corpus.py",
+  "L172 doc=[Permission-scoped transcript projection shared by search and message navigation.] fn:visible_search_text cls:GatewaySearchCorpus"
+ ],
+ [
+  "backend/app/gateway/secret_masking.py",
+  "L30 doc=[Shared masking for credential values that Gateway routes echo back from config.] fn:normalize_config_key fn:mask_secret_values"
+ ],
+ [
+  "backend/app/gateway/services.py",
+  "L3783 doc=[Run lifecycle service layer.  Centralizes the business logic for creating runs, formatting SSE frames, and consuming stream bridge events.  Router modules (``thread_runs``, ``runs``) are thin HTTP han] fn:_declared_bridge_method cls:BusyThreadConflict fn:reserve_checkpoint_write fn:format_sse fn:_run_is_terminal fn:_consume_task_result fn:_log_thread_metadata_task_result fn:_ensure_thread_metadata fn:_ensure_thread_metadata_locked fn:_stream_producer_lease_state fn:_cleanup_expired_stream_producer fn:_terminal_record_stream_missing fn:_orphan_recovery_observed_after_heartbeat fn:_skips_input_guardrail"
+ ],
+ [
+  "backend/app/gateway/share_fork.py",
+  "L327 doc=[Import a share into a fresh owner-scoped default-agent conversation.] fn:_write_fork_files fn:_reserve_import fn:fork_share fn:_imported_message_ids fn:is_share_copy_metadata fn:_share_provenance fn:_has_share_provenance fn:mark_imported fn:_read_metadata fn:_store_share_provenance fn:ensure_share_import_history_marked fn:_state_records_provenance fn:prepare_share_copy_compaction fn:branch_share_provenance"
+ ],
+ [
+  "backend/app/gateway/share_snapshot.py",
+  "L119 doc=[Build a portable transcript under the caller's exclusive thread reservation.] fn:artifact_path fn:project_message fn:project_transcript fn:capture_share"
+ ],
+ [
+  "backend/app/gateway/skill_export.py",
+  "L188 doc=[Request-owned export workers and responses; slots follow temporary-file lifetime.] cls:ExportClientDisconnected cls:SkillExportNotice cls:SkillExportFile cls:SkillExportSecret cls:SkillExportRequirements cls:SkillExportManifestResponse cls:ExportLease fn:_drain fn:_finish_io fn:_disconnected fn:run_export_work cls:SkillExportResponse fn:export_http_error"
+ ],
+ [
+  "backend/app/gateway/sse_headers.py",
+  "L28 doc=[Response headers shared by every Server-Sent Events endpoint.  ``no-transform`` tells compressing proxies (for example the Next.js rewrite proxy used by ``pnpm start``) not to gzip the body. A compres] fn:sse_response_headers"
+ ],
+ [
+  "backend/app/gateway/tool_approvals.py",
+  "L105 doc=[Owner-scoped HTTP decisions for live delegated calls and thread grants.] cls:ApprovalResponseBody fn:_scope fn:_store fn:_active fn:list_approvals fn:answer_approval fn:revoke_approval_grants"
+ ],
+ [
+  "backend/app/gateway/trace_middleware.py",
+  "L92 doc=[Gateway request trace middleware.] cls:TraceMiddleware"
+ ],
+ [
+  "backend/app/gateway/upload_ingestion.py",
+  "L489 doc=[Shared thread-upload ingestion service (Projects Phase 2 Slice C, §7.3 item 3).  Owns the whole pipeline for files landing in a thread's uploads directory: staging, ``claim_unique_filename``, size che] fn:_close_fd fn:_close_abandoned_fd fn:_dup_for_conversion fn:_copy_fd_to_path fn:_uploads fn:prepare_published_uploads cls:UnsafeFilenameError cls:UnsafeUploadDestinationError cls:ThreadUploadIngestionService"
+ ],
+ [
+  "backend/app/gateway/utils.py",
+  "L20 doc=[Shared utility helpers for the Gateway layer.] fn:sanitize_log_param fn:constant_time_equals"
+ ],
+ [
+  "backend/app/mcp_tasks/__init__.py",
+  "L3 doc=[] "
+ ],
+ [
+  "backend/app/mcp_tasks/errors.py",
+  "L2 doc=[] cls:PermanentNotificationError"
+ ],
+ [
+  "backend/app/mcp_tasks/service.py",
+  "L1790 doc=[] cls:_BatchRecordState cls:_BatchState cls:_ClaimOwner fn:_require_control_lease fn:_bound_error fn:_notification_completion_time fn:_consume_task_error fn:_task_has_cancelled_terminal_state cls:McpTaskService"
+ ],
+ [
+  "backend/app/scheduler/__init__.py",
+  "L3 doc=[] "
+ ],
+ [
+  "backend/app/scheduler/guide/failure-isolation.md",
+  "MD: Scheduler failure isolation"
+ ],
+ [
+  "backend/app/scheduler/notification_delivery.py",
+  "L500 doc=[Outbox delivery worker for scheduled-task IM notifications (issue #4254).  The scheduler's finalization observer (``ScheduledTaskService._on_finalization``) writes durable outbox rows in the transacti] cls:NotificationDeliveryWorker"
+ ],
+ [
+  "backend/app/scheduler/notification_text.py",
+  "L420 doc=[Text of scheduled-task IM notices.  A notice reads on its own, in the owner's language, with one item per line:  1. the task title (``Scheduled task “{title}”``); 2. what happened, plus the last run's] fn:_redact_url_userinfo fn:_redact_auth_header fn:_redact_digest_header fn:_redact_cookie_header fn:redact_egress_text fn:_payload fn:_is_runtime_delivery fn:_run_status fn:wants_result_summary fn:resolve_locale fn:_one_line fn:_truncate fn:goal_reason_text fn:_reason_text"
+ ],
+ [
+  "backend/app/scheduler/service.py",
+  "L1431 doc=[] fn:_zone_is_placeholder fn:_as_utc fn:_as_utc_or_none fn:_int_or_none fn:_chat_event_payload fn:_origin_thread_share_lock fn:_event_time fn:_notice_event fn:_idle_notice_key fn:_notice_payload cls:ScheduledTaskService"
+ ],
+ [
+  "backend/app/subagent_batches/__init__.py",
+  "L3 doc=[] "
+ ],
+ [
+  "backend/app/subagent_batches/continuation.py",
+  "L148 doc=[Native batch follow-ups through the existing revocable AgentRuns host.] cls:BatchContinuations"
+ ],
+ [
+  "backend/app/subagent_batches/identity.py",
+  "L47 doc=[Resolve durable item owners through the Gateway's current account store.] fn:resolve_batch_principal"
+ ],
+ [
+  "backend/app/subagent_batches/service.py",
+  "L5 doc=[Compatibility import for the harness-owned subagent batch service.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/__init__.py",
+  "L1 doc=[Runtime tool approvals, separate from mandatory tool authorization.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/middleware.py",
+  "L279 doc=[Intercept the bound tool call, after argument resolution and before execution.] fn:_context fn:user_instructions fn:denial cls:ToolApprovalMiddleware"
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/policy.py",
+  "L129 doc=[Deterministic boundaries around model-assisted approval decisions.] fn:canonical_json fn:digest fn:resolve_mode fn:effective_outcome fn:tool_descriptor fn:_callable_implementation fn:action_fingerprint fn:is_routine_tool fn:permits_thread_grant"
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/protocol.py",
+  "L30 doc=[Shared approval batching and resume normalization, including legacy pauses.] fn:approval_responses fn:combine_approval_payloads"
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/reviewer.py",
+  "L80 doc=[A separate, tool-free model call reviews an exact proposed operation.] cls:ReviewVerdict fn:review_operation"
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/runtime.py",
+  "L174 doc=[Host-owned bridge from isolated child loops to the Run's approval store.] cls:ApprovalRuntime cls:ApprovalRuntimeProxy"
+ ],
+ [
+  "backend/packages/harness/deerflow/approvals/store.py",
+  "L176 doc=[Short approval transactions, independent of an active Agent event loop.] cls:ApprovalConflict cls:ApprovalStore"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/__init__.py",
+  "L57 doc=[Pluggable fine-grained authorization (resource-level RBAC and beyond).] "
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/activation_decisions.py",
+  "L87 doc=[Typed carrier for per-step ``skill:activate`` decisions (async hooks).  The async middleware hooks precompute ``skill:activate`` decisions on the event loop with ``aauthorize()`` and hand them to the ] cls:ActivationDecisions"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/adapter.py",
+  "L148 doc=[Adapter that presents an AuthorizationProvider as a GuardrailProvider.  This lets the existing :class:`~deerflow.guardrails.middleware.GuardrailMiddleware` enforce :class:`~deerflow.authz.provider.Aut] cls:GuardrailAuthorizationAdapter"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/enforcement.py",
+  "L82 doc=[Shared Phase 1B authorization enforcement helpers.] cls:_Named fn:filter_tools_by_authorization fn:filter_resources_by_authorization"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/outcome.py",
+  "L52 doc=[Neutral Guardrail->observer authorization outcome contract.  GuardrailMiddleware writes an AuthorizationOutcome into the per-run runtime context; an observer pops it to record which policy actually de] cls:AuthorizationOutcome fn:put_authorization_outcome fn:pop_authorization_outcome"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/plugin_authz.py",
+  "L398 doc=[Authorization decisions for plugin resources (harness-side decision layer).  The plugin entry points — a registered backend action, a declared page, an enterprise-contributed management route — ask th] cls:PluginAuthorizationError fn:_authorization_request fn:_unanswerable fn:_deny_reason_code fn:_enabled_config fn:_fail_closed fn:_authorization_config fn:_validated_decision fn:_aresolve_provider fn:_enforce_single fn:_aenforce_single fn:_afilter fn:enforce_plugin_action fn:aenforce_plugin_action"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/plugin_targets.py",
+  "L77 doc=[Canonical encoding for composite plugin authorization targets.  One module owns every ``target`` string a plugin decision is asked about, so the producers (the registered-action dispatcher, the page p] cls:PluginTargetError fn:_join fn:plugin_action_target fn:plugin_page_target fn:plugin_management_target"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/principal.py",
+  "L62 doc=[Principal builder — the single sanctioned way to construct a Principal.  Both Layer 1 (tool assembly) and Layer 2 (GuardrailAuthorizationAdapter) must use this builder so identity semantics stay consi] fn:normalize_authz_attributes fn:build_principal_from_context"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/provider.py",
+  "L131 doc=[AuthorizationProvider protocol and data structures for fine-grained resource authorization.  This is the policy brain for resource-level authorization (RBAC and beyond), deliberately kept as a sibling] cls:Principal cls:AuthzRequest cls:AuthzReason cls:AuthzDecision cls:AuthorizationProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/rbac.py",
+  "L280 doc=[Built-in RBAC authorization provider.  Reads a role→resource policy from config and compiles it into immutable structures at construction time. Deny always wins over allow. Unknown or missing roles ra] fn:_require_non_empty_string cls:_CompiledPolicy cls:RbacAuthorizationProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/runtime.py",
+  "L90 doc=[Provider factory — discovers and constructs the configured provider.  The two-phase API lets async callers offload class-path discovery/import while constructing loop-affine providers on their running] cls:AuthorizationProviderSpec fn:resolve_authorization_provider_spec fn:construct_authorization_provider fn:resolve_authorization_provider"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/sandbox_authz.py",
+  "L227 doc=[Sandbox execution authorization gate.  Checks ``authorize(\"sandbox\", \"execute\")`` before sandbox use so a role-scoped policy can deny sandbox execution entirely. On deny, a :class:`~deerflow.sandbox.e] fn:_authorization_enabled fn:safe_app_config fn:safe_app_config_async fn:_resolve_authorization_inputs fn:_resolve_authorization_inputs_async fn:_authorization_request fn:_enforce_decision fn:authorize_sandbox_execution fn:authorize_sandbox_execution_async"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/skill_filter.py",
+  "L237 doc=[Convenience wrapper for Layer 1 skill authorization filtering.  Combines provider resolution, Principal construction, and skill filtering into a single call so the assembly paths (lead agent, subagent] cls:ResolvedSkillAuthorization fn:skill_activation_allowed fn:skill_activation_allowed_async fn:resolve_skill_authorization fn:filter_available_skills_by_authorization fn:_all_configured_skill_names"
+ ],
+ [
+  "backend/packages/harness/deerflow/authz/tool_filter.py",
+  "L72 doc=[Convenience wrapper for Layer 1 tool authorization filtering.  Combines provider resolution, Principal construction, and tool filtering into a single call so the three assembly paths (lead agent, suba] fn:apply_tool_authorization"
+ ],
+ [
+  "backend/packages/harness/deerflow/capabilities/__init__.py",
+  "L1 doc=[Declarative capability discovery; execution stays with the owning runtime.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/capabilities/builtin.json",
+  "L732 doc=[] "
+ ],
+ [
+  "backend/packages/harness/deerflow/capabilities/business.py",
+  "L189 doc=[Bundled business tools served through the existing stdio MCP lifecycle.  These clients implement the documented provider APIs independently. Credentials stay in MCP process environment, never in tool ] fn:connection_config fn:is_bundled_connection cls:BusinessClient fn:build_server fn:main"
+ ],
+ [
+  "backend/packages/harness/deerflow/capabilities/catalog.py",
+  "L51 doc=[Validated manifests, independent from HTTP, account policy and UI components.] cls:PluginManifest fn:load_catalog"
+ ],
+ [
+  "backend/packages/harness/deerflow/capabilities/runtime.py",
+  "L42 doc=[Stable installation references and agent tool selection, not an authorization system.] fn:installation_id fn:ambiguous_installation_ids fn:selected_mcp_server_names fn:filter_mcp_plugins"
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/__init__.py",
+  "L17 doc=[Pre-tool-call authorization middleware.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/builtin.py",
+  "L35 doc=[Built-in guardrail providers that ship with DeerFlow.] cls:AllowlistProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/middleware.py",
+  "L279 doc=[GuardrailMiddleware - evaluates tool calls against a GuardrailProvider before execution.] cls:GuardrailMiddleware"
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/openai_decisions.py",
+  "L71 doc=[OpenAI Decisions guardrail provider: the same pre-execution risk gate, another endpoint.  Issue #7005 asked for a second decision backend behind the interfaces the Jev integration already uses. Everyt] cls:OpenAIDecisionsGuardrailError cls:OpenAIDecisionsGuardrailProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/provider.py",
+  "L74 doc=[GuardrailProvider protocol and data structures for pre-tool-call authorization.] cls:GuardrailRequest cls:GuardrailReason cls:GuardrailDecision cls:GuardrailProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/guardrails/typesafe.py",
+  "L464 doc=[TypeSafe (Jev) guardrail provider: pre-execution risk gate for tool calls.  One ``noul`` question (``risky_tool_call``) asks whether a tool call is likely to cause an irreversible or out-of-scope side] cls:TypeSafeGuardrailError cls:_Answer cls:_Probe cls:_CacheEntry cls:TypeSafeGuardrailProvider fn:_strict_json_failure fn:_tool_names"
+ ],
+ [
+  "backend/packages/harness/deerflow/knowledge/__init__.py",
+  "L36 doc=[Read-only knowledge contracts with optional catalog and filter capabilities.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/knowledge/contract.py",
+  "L142 doc=[Provider-neutral retrieval evidence and operation-level capabilities.] cls:KnowledgeCapabilities cls:KnowledgeSource cls:RetrievalHit cls:RetrievalResult cls:RetrievalProvider cls:KnowledgeRequestContext cls:RetrievalCatalogItem cls:RetrievalCatalogPage cls:ScopedRetrievalProvider cls:RetrievalCatalogProvider cls:RetrievalDocumentsProvider cls:KnowledgeEntriesProvider cls:EntityRelationsProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/knowledge/providers.py",
+  "L187 doc=[Resolve read-only providers and enforce operation-level scope capabilities.  No provider configuration, HTTP calls or resource permissions live here. Legacy tool paths select compatibility adapters; n] fn:operation_capabilities fn:validate_provider fn:_configured_tools fn:get_knowledge_capabilities fn:_registered_provider fn:resolve_knowledge_provider fn:validate_scope_capabilities fn:search_provider"
+ ],
+ [
+  "backend/packages/harness/deerflow/knowledge/sources.py",
+  "L155 doc=[Shared validation, evidence-preserving budgets, and delegation forwarding.] fn:redact_strings fn:strip_source_artifact fn:prune_sources fn:truncate fn:source_artifact fn:citation fn:format_result fn:sources_from_messages fn:forward_sources"
+ ],
+ [
+  "backend/packages/harness/deerflow/knowledge/tools.py",
+  "L98 doc=[Stable Agent entry point for registered read-only knowledge providers.] fn:_execution_agent_name fn:execute_knowledge_search fn:_knowledge_search_entrypoint fn:_entries_search_entrypoint fn:_relations_search_entrypoint fn:_tool"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/AGENTS.md",
+  "MD: MCP (`deerflow/mcp/`) | Verify | Sessions and cache | Credentials"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/__init__.py",
+  "L20 doc=[MCP (Model Context Protocol) integration using langchain-mcp-adapters.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/agent_auth.py",
+  "L317 doc=[Host-admitted agent identities for deployment MCP calls.] cls:McpAgentAuthorizationError cls:AgentCredentialReference cls:AgentMcpAuthority fn:agent_definition_digest fn:grant_subject fn:runtime_grant_in_force fn:binding_grant fn:_credential_digest fn:_destination_digest fn:_current_server fn:capture_agent_authority fn:runtime_agent_authority fn:export_agent_authority fn:restore_agent_authority"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/browser_oauth.py",
+  "L284 doc=[Split browser MCP authorization across requests; only the SQL store owns the grant.] cls:BrowserOAuthError cls:_InvalidGrant fn:_https fn:_origin fn:_trusted_endpoint fn:_transport fn:mcp_client_factory fn:browser_grant_fingerprint fn:configured_servers fn:get_browser_oauth_server fn:_store fn:_json fn:_metadata fn:begin_connection"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/cache.py",
+  "L1407 doc=[Cache for MCP tools to avoid repeated loading.] cls:_AppliedMcpRevision cls:_McpReconciliation cls:McpReconciliationPending cls:_ServerToolCacheEntry fn:_cache_reset_marker_path fn:_current_cache_reset_marker_signature fn:_resolve_config_path fn:_current_config_state fn:_effective_mcp_config_snapshot fn:_interceptors_snapshot fn:_server_config_snapshot fn:_mcp_revision_from_config fn:_derived_applied_revision fn:_signature_is_verifiable"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/client.py",
+  "L86 doc=[MCP client using langchain-mcp-adapters.] fn:build_server_params fn:build_servers_config"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/config_normalization.py",
+  "L46 doc=[Shared normalization of MCP configuration values.  The MCP tools cache, the custom-interceptor builder and the durable-task configuration snapshot must all agree on when two configs are equivalent. Ke] fn:normalize_mcp_interceptor_paths fn:normalize_mcp_server_config"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/context_headers.py",
+  "L207 doc=[Per-request credential injection for shared MCP servers.  ``user_auth`` binds a credential to a *configured* DeerFlow user, which forces one MCP server entry per credential when the credential is chos] fn:_current_runtime fn:_request_secrets fn:build_context_headers_interceptor"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/headers.py",
+  "L103 doc=[Case-insensitive header writes for MCP tool-call interceptors.  HTTP field names are case-insensitive (RFC 9110 §5.1), but every dictionary on the path from config to the wire is case-*sensitive*: ``b] fn:illegal_header_value_reason fn:header_spellings fn:apply_header_overrides"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/interceptors.py",
+  "L100 doc=[Shared construction of MCP tool-call interceptors.] fn:build_mcp_tool_interceptors fn:compose_tool_interceptors"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/lifecycle.py",
+  "L207 doc=[Shared per-server MCP lifecycle generations (``mcpLifecycle`` v1).  A Gateway worker installs binding epochs only for configuration transitions it personally observes.  A second worker sharing the sam] cls:InvalidMcpLifecycle cls:McpLifecycleLedger fn:new_token fn:legacy_token fn:parse_mcp_lifecycle fn:_stdio_fingerprints fn:effective_tokens fn:lifecycle_delta fn:plan_mcp_lifecycle"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/oauth.py",
+  "L578 doc=[OAuth token support for MCP HTTP/SSE servers.] cls:McpOAuthReauthorizationRequired cls:_RefreshTokenRejected fn:_is_invalid_grant fn:_reauthorization_message cls:_OAuthToken cls:_OAuthState cls:OAuthTokenManager fn:build_oauth_tool_interceptor fn:get_initial_oauth_headers"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/oauth_store.py",
+  "L420 doc=[Encrypted, cross-process storage for rotating MCP OAuth tokens.  ``OAuthTokenManager`` keeps tokens in process memory. For the ``refresh_token`` grant that is not enough: providers that rotate refresh] cls:McpOAuthTokenStoreUnavailable cls:McpOAuthTokenKeyUnavailable cls:McpOAuthTokenKey cls:PersistedOAuthToken cls:StoredTokenLookup cls:DelegatedOAuthContext cls:DelegatedOAuthAttempt cls:DelegatedOAuthToken cls:DelegatedOAuthGrant fn:_digest fn:_server_subject fn:oauth_config_fingerprint fn:oauth_token_request_fingerprint cls:McpOAuthTokenStore"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/personal_access.py",
+  "L46 doc=[Current host authority for personal connections saved with admin privileges.] fn:set_personal_mcp_admin_checker fn:requires_admin fn:_is_current_admin fn:require_personal_mcp_access fn:authorized_personal_config"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/personal_network.py",
+  "L73 doc=[Destination-pinned HTTP transport; personal MCP connections require public network addresses.] fn:_public_addresses cls:DestinationPinnedTransport fn:personal_httpx_client_factory"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/session_pool.py",
+  "L1092 doc=[Persistent MCP session pool for stateful tool calls.  When MCP tools are loaded via langchain-mcp-adapters with ``session=None``, each tool call creates a new MCP session. For stateful servers like Pl] fn:normalized_connection_fingerprint cls:ServerBinding cls:PreparedRetirement cls:StaleMCPBindingError fn:_is_mcp_transport_disconnect fn:_finish_session_cleanup fn:call_pooled_session_tool cls:MCPSessionPool fn:get_session_pool fn:current_session_pool fn:reset_session_pool"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/task_tool_caller.py",
+  "L404 doc=[Exact-name MCP calls used by the durable ordinary-task driver.] cls:_TaskOwner fn:_prepare_stdio_connection cls:McpTaskToolCaller"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tasks/__init__.py",
+  "L34 doc=[] "
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tasks/driver.py",
+  "L36 doc=[] cls:McpTaskDriver cls:McpTaskDriverRegistry"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tasks/models.py",
+  "L151 doc=[] fn:_validate_storage_text cls:TaskStatus cls:TaskSnapshot cls:TaskReference cls:TaskSubmitRequest cls:TaskSubmission"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tasks/ordinary.py",
+  "L251 doc=[Driver for ordinary MCP submit/status/cancel tool contracts.] cls:McpTaskProtocolError cls:McpTaskConnectionUnavailableError cls:McpTaskToolCaller cls:_SubmitPayload cls:_ResultArtifact cls:_StatusPayload cls:_CancelPayload fn:_tool_name fn:_connection_scope fn:_first_error_text fn:_structured_content fn:_parse fn:_artifact_dict fn:_snapshot_from_status"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tasks/runtime.py",
+  "L144 doc=[Process-local bridge from Agent tool wrappers to the Gateway task service.] cls:McpTaskConfigurationError cls:McpTaskSubmitter fn:_task_enabled_servers fn:_task_server_configs fn:set_mcp_task_config_snapshot fn:validate_mcp_task_config_snapshot fn:get_mcp_task_oauth_token_manager fn:set_mcp_task_submitter fn:is_mcp_task_runtime_available fn:get_mcp_task_submitter fn:configured_task_toolset_count fn:validate_mcp_task_runtime_configuration"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/tools.py",
+  "L1721 doc=[Load MCP tools using langchain-mcp-adapters with stdio session pooling.] fn:_local_path_from_uri fn:_local_uri_to_virtual_path fn:_snapshot_workspace_files fn:_changed_workspace_files fn:_prepare_stdio_workspace fn:_result_has_text_content fn:_sub_outside_remote_urls fn:_rewrite_unique_bare_filenames fn:_rewrite_changed_paths_with_spaces fn:_rewrite_local_paths_in_text fn:_extract_thread_id fn:_describe_non_text_result fn:_convert_call_tool_result fn:_resolve_session_init_timeout"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/user_config.py",
+  "L89 doc=[Persistent personal MCP connections, separate from deployment configuration.] cls:PersonalMcpConfigSnapshot fn:user_mcp_config_path fn:read_user_mcp_config fn:personal_server_name fn:personal_server_name_variants fn:load_user_mcp_config fn:_file_signature fn:load_user_mcp_config_if_changed"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/user_scoped_auth.py",
+  "L150 doc=[Per-user credential injection for shared MCP servers.  One configured HTTP/SSE MCP server can serve several DeerFlow users, each authenticated to the remote service with their own credential. A server] fn:_current_runtime fn:build_user_scoped_auth_interceptor"
+ ],
+ [
+  "backend/packages/harness/deerflow/mcp/user_tools.py",
+  "L77 doc=[Load only the caller's personal tools; never publish them in the global cache.] fn:_runtime_parameter fn:_guard fn:_load fn:get_user_mcp_tools"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/AGENTS.md",
+  "MD: Sandbox (`deerflow/sandbox/`) | Verify | Paths | Identity, leases and shutdown"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/__init__.py",
+  "L8 doc=[] "
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/acquire_serialization.py",
+  "L228 doc=[Per-key acquire serialization with bounded lock-table growth (RFC #4741).  Shared component for sandbox providers. Each provider selects the key that preserves its current collision and lifecycle sema] cls:AcquireSerializerClosed cls:_Entry cls:_AsyncAcquire cls:AcquireSerializer"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/artifact_snapshot.py",
+  "L183 doc=[Bounded, descriptor-confined snapshots over a sandbox's command transport.] fn:_call fn:validate_snapshot_support fn:publish_snapshot fn:verify_snapshot fn:read_snapshot"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/command_scope.py",
+  "L95 doc=[Process ownership for cancellable bash calls; retained only for one execution lease.] cls:CommandScopeCancelled cls:CommandScope cls:CommandScopes fn:command_owner fn:current_command_scope fn:command_lock"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/download.py",
+  "L39 doc=[Byte budgets shared by sandbox binary downloads.] fn:download_limit fn:read_download_stream"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/env_policy.py",
+  "L120 doc=[Environment-variable policy for sandbox command execution (issue #3861).  Skill scripts run as sandbox subprocesses. By default a subprocess inherits the Gateway process's entire ``os.environ`` — whic] fn:is_blocked_env_name fn:build_sandbox_env"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/exceptions.py",
+  "L138 doc=[Sandbox-related exceptions with structured error information.] cls:SandboxError cls:SandboxNotFoundError cls:SandboxRuntimeError cls:SandboxCommandError cls:SandboxFileError cls:SandboxPermissionError cls:SandboxFileNotFoundError cls:SandboxCapacityExceededError cls:SandboxAuthorizationError"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/file_operation_lock.py",
+  "L27 doc=[] fn:get_file_operation_lock_key fn:get_file_operation_lock"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/identity.py",
+  "L43 doc=[Shared sandbox scope-token derivation (RFC #4741).  COMPATIBILITY CONTRACT: this derivation is a durable identity boundary. AIO, E2B, BoxLite, Tenki, and OpenSandbox locate existing containers and VMs] fn:derive_sandbox_scope_token fn:is_sandbox_scope_token"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/lease.py",
+  "L864 doc=[Execution-scoped leases for process-local sandbox use.  Provider ownership stores answer which Gateway instance may reap a remote sandbox.  This module answers a different question: which concurrently] fn:_drain_task_after_cancellation fn:run_sync_lifecycle_operation cls:SandboxClientLease fn:acquire_sandbox_client_lease cls:_LeaseBinding cls:_ClientLifecycleObservation cls:SandboxClientTeardownInProgressError cls:SandboxClientUnavailableError cls:SandboxLeaseManager fn:get_sandbox_lease_manager fn:discard_sandbox_lease_manager fn:register_sandbox_prewarm_cleanup fn:sandbox_prewarm_cleanup_registered fn:ensure_sandbox_lease_owner"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/local/__init__.py",
+  "L3 doc=[] "
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/local/list_dir.py",
+  "L74 doc=[] fn:list_dir"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/local/local_sandbox.py",
+  "L1618 doc=[] fn:_existing_regular_file_head fn:_open_regular_file fn:_content_path_translation_applies fn:_publish_file_revision cls:_BoundedPipeCapture fn:_trim_trailing_partial_utf8 fn:_match_ends_before_a_colon cls:PathMapping cls:ResolvedPath fn:escape_powershell_single_quoted fn:escape_powershell_path cls:LocalSandbox"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/local/local_sandbox_provider.py",
+  "L604 doc=[] cls:LocalSandboxProvider"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/middleware.py",
+  "L722 doc=[] fn:_network_approval_is_non_interactive cls:SandboxMiddlewareState cls:SandboxMiddleware"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/overwrite.py",
+  "L21 doc=[Helpers for ``langgraph.types.Overwrite``-wrapped channel values.] fn:unwrap_sandbox"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/path_patterns.py",
+  "L181 doc=[Shared host→virtual output-path matching rules.  The boundary and tail are deliberately private. Callers use either ``build_output_mask_pattern`` for low-cardinality stable roots or ``replace_output_p] fn:normalize_mask_tail fn:build_output_mask_pattern fn:replace_output_path_matches"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/prewarm.py",
+  "L243 doc=[Optional AIO and veFaaS sandbox startup owned by the same lease as its agent execution.] fn:_supports_prewarm_provider fn:_take_permit fn:_message_text fn:should_prewarm_sandbox cls:SandboxPrewarm fn:start_sandbox_prewarm fn:claim_sandbox_prewarm fn:close_sandbox_prewarm_context fn:close_sandbox_prewarm"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/read_file_contract.py",
+  "L120 doc=[Text markers shared by read_file and its display-only consumers.] fn:count_file_lines fn:split_file_lines fn:_line_start fn:slice_file_lines fn:_drop_line_end_crs"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/remote_list_dir.py",
+  "L280 doc=[Remote ``list_dir`` find command and stdout contract.  Remote providers list with ``find ... | head`` under ``sh -lc``. POSIX ``sh`` does not enable ``pipefail``, so the pipeline's exit code is ``head] fn:remote_list_dir_command fn:parse_remote_list_dir_output fn:parse_remote_find_output"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/remote_search.py",
+  "L101 doc=[Remote ``grep`` / ``glob`` command wrapper and stdout contract.  Remote providers search with ``grep ... | head`` or ``find ... | head`` under ``sh -lc``. POSIX ``sh`` has no ``pipefail`` and the sear] cls:RemoteSearchOutput fn:remote_search_command fn:parse_remote_search_output"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/sandbox.py",
+  "L316 doc=[] fn:_validate_extra_env cls:CommandOutput cls:Sandbox"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/sandbox_provider.py",
+  "L380 doc=[] cls:SandboxProvider fn:hold_sandbox_shutdown_ownership fn:host_owns_sandbox_shutdown fn:get_initialized_sandbox_provider fn:get_sandbox_provider fn:reset_sandbox_provider fn:shutdown_sandbox_provider fn:set_sandbox_provider"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/search.py",
+  "L479 doc=[] cls:GrepMatch fn:_compile_ignore_patterns cls:IgnoreRules fn:should_ignore_name fn:_names_user_data fn:search_uses_content_rules fn:_rules_for_search fn:ignore_rules_for fn:normalize_sandbox_path fn:is_user_data_path fn:user_data_ignore_rules fn:should_ignore_path fn:_match_segments fn:should_ignore_path_under_root"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/security.py",
+  "L29 doc=[Security helpers for sandbox capability gating.] fn:uses_local_sandbox_provider fn:is_host_bash_allowed"
+ ],
+ [
+  "backend/packages/harness/deerflow/sandbox/tools.py",
+  "L3863 doc=[] fn:_get_skills_container_path fn:_get_skills_host_path fn:_is_skills_path fn:_extract_skill_name_from_skills_path fn:_is_disabled_skill_path fn:_drop_disabled_skill_paths fn:_resolve_skills_path fn:_is_acp_workspace_path fn:_get_custom_mounts fn:_is_custom_mount_path fn:_get_custom_mount_for_path fn:_extract_thread_id_from_thread_data fn:_get_acp_workspace_host_path fn:_resolve_acp_workspace_path"
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/AGENTS.md",
+  "MD: Blob store (`deerflow/storage/`) | Verify | Using the store | Backends"
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/__init__.py",
+  "L34 doc=[Content-addressed blob store (issue #4189, item 2).  See ``contract.py`` for the interface and ``AGENTS.md`` for how to add a backend. Nothing in deer-flow writes here until ``blob_storage.enabled`` i] "
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/backends/__init__.py",
+  "L13 doc=[Pluggable blob store backends.  Each subpackage is a self-contained backend that exposes ``STORE_CLASS`` (a :class:`~deerflow.storage.contract.BlobStore` subclass) in its ``__init__``. The drop-in con] "
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/backends/local_fs/__init__.py",
+  "L13 doc=[local_fs backend -- the default blob store (content-addressed files).  Holds the store class (:mod:`local_fs_store`): content-addressed files under ``<root>/<kind>/<sha256[:2]>/<sha256>`` plus a JSON ] "
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/backends/local_fs/local_fs_store.py",
+  "L260 doc=[Local filesystem blob store -- the default backend.  Layout (content-addressed, sharded)::      <root>/<kind>/<sha256[:2]>/<sha256>          the bytes     <root>/<kind>/<sha256[:2]>/<sha256>.json     ] cls:LocalFsBlobStore"
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/contract.py",
+  "L199 doc=[Content-addressed blob store contract.  A :class:`BlobRef` addresses **content**, not a location. That is the whole point of the abstraction: on a multi-gateway deployment a server-local filesystem pa] fn:is_valid_blob_kind fn:validate_blob_kind cls:BlobStoreError cls:BlobNotConfiguredError cls:BlobWriteError cls:BlobReadError cls:BlobNotFoundError cls:BlobRef cls:BlobStore"
+ ],
+ [
+  "backend/packages/harness/deerflow/storage/manager.py",
+  "L224 doc=[Blob store factory: folder-scan backend resolution + process singleton.  Mirrors ``deerflow/agents/memory/manager.py`` (the pattern maintainers pointed at for issue #4189 item 2): backends live in ``s] fn:_import_backend_module fn:_resolve_store_class fn:_scan_backends fn:_default_backend_config fn:_resolve_backend_config fn:get_blob_store_if_enabled fn:get_blob_store fn:_get_blob_store_if_enabled fn:reset_blob_store"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/AGENTS.md",
+  "MD: Subagents (`deerflow/subagents/`) | Verify | Terminal state | Durable batches"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/__init__.py",
+  "L30 doc=[] fn:__getattr__"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/acceptance_checks.py",
+  "L2388 doc=[Deterministic acceptance-criteria checks (RFC #4651 PR4).  Layer 2 of the verification stack: the lead attaches ``acceptance_criteria`` to a ``task`` delegation (PR3 wired the parameter and the prompt] fn:_unittest_test_summary_holds fn:_node_test_summary_outcome fn:_go_package_summary_is_evidence fn:_without_empty_cargo_targets fn:_build_test_summary_holds cls:AcceptanceLeaf cls:AcceptanceVerdict fn:parse_file_criterion fn:_bound_detail fn:_resolve_scoped_path fn:_probe_file_size fn:_probe_file_readable fn:_read_bounded_file_content cls:_NonStandardJSONConstant"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/batch_acceptance.py",
+  "L67 doc=[Run the existing checklist for a durable item without a parent tool runtime.] fn:_thread_data fn:check_batch_acceptance"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/batch_dependencies.py",
+  "L24 doc=[Optional dependencies between items of one existing native batch.] fn:batch_dependencies"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/batch_lease.py",
+  "L65 doc=[Owned lease heartbeat for one durable batch execution.] cls:BatchItemLease"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/batch_runtime.py",
+  "L69 doc=[Process-local bridge from harness tools to the Gateway batch service.] fn:batch_continuation_key cls:BatchItemInput cls:BatchSubmitRequest cls:SubagentBatchSubmitter fn:set_subagent_batch_submitter fn:get_subagent_batch_submitter fn:is_subagent_batch_runtime_available"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/batch_service.py",
+  "L804 doc=[] fn:_submission_digest fn:_browser_evidence_snapshot fn:_usage fn:_release_when_terminal fn:_log_release_failure cls:SubagentBatchService"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/builtins/__init__.py",
+  "L15 doc=[Built-in subagent configurations.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/builtins/bash_agent.py",
+  "L50 doc=[Bash command execution subagent configuration.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/builtins/general_purpose.py",
+  "L70 doc=[General-purpose subagent configuration.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/capacity.py",
+  "L221 doc=[Shared process-local admission control for native subagent execution.] cls:SubagentCapacityError cls:SubagentCapacityRejected cls:SubagentCapacityTimeout cls:SubagentCapacitySnapshot cls:SubagentExecutionCapacity fn:configure_subagent_execution_capacity fn:get_subagent_execution_capacity fn:configured_subagent_max_running fn:configured_subagent_queue_timeout_seconds"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/checkpoints.py",
+  "L228 doc=[Loop-owned SQLite checkpoint resources for opt-in native task history.  The registry associates a parent storage owner with its isolated-loop peer. It does not infer a database from a request or hot-r] cls:SubagentCheckpointError fn:_on_isolated_loop cls:SubagentCheckpointRuntime fn:subagent_checkpoint_runtime fn:has_checkpoint_runtimes fn:drain_checkpoint_runtimes fn:capture_checkpoint_runtime fn:checkpoint_runtime fn:subagent_checkpoint_scope"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/config.py",
+  "L77 doc=[Subagent configuration definitions.] cls:SubagentConfig fn:_default_model_name fn:resolve_subagent_model_name"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/context_snapshot.py",
+  "L193 doc=[Immutable, data-only parent conversation snapshots for ordinary delegation.] fn:_neutralize_document_content_block fn:_neutralize_document_text fn:_is_conversation_message fn:_is_steered_subagent_report cls:ParentContextSnapshot"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/executor.py",
+  "L2866 doc=[Subagent execution engine.] fn:_utcnow cls:SubagentStatus cls:_ExecutionTimeout cls:SubagentResult fn:_terminal_direct_results fn:_extract_final_result fn:_extract_llm_error_fallback fn:_harvest_tool_receipts fn:_bash_evidence_status fn:_harvest_shell_persistence fn:_bash_evidence_key fn:_harvest_bash_executions fn:_run_isolated_subagent_loop fn:_shutdown_isolated_subagent_loop"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/registry.py",
+  "L259 doc=[Subagent registry for managing available subagents.] fn:_resolve_subagents_app_config fn:_build_custom_subagent_config fn:_clear_managed_definitions_cache fn:_managed_definitions fn:_build_managed_subagent_config fn:get_subagent_config fn:list_subagents fn:get_subagent_names fn:get_available_subagent_names"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/report_contract.py",
+  "L156 doc=[Model-facing subagent report contract (RFC #4651 PR3).  Layer 1 receipt verification is inert unless the subagent actually cites: a hallucinating or lazy subagent that reports \"done\" with zero citatio] fn:build_report_contract_section fn:build_acceptance_criteria_system_note fn:normalize_acceptance_criteria fn:render_acceptance_criteria_block"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/runtime.py",
+  "L174 doc=[Explicit runtime dependencies for direct ``create_deerflow_agent`` use.] cls:SubagentRuntime"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/status_contract.py",
+  "L336 doc=[Backend↔frontend contract for structured subagent result metadata.  ``task`` tool result text is model-visible display content. Runtime consumers read the structured facts carried inside ``ToolMessage] cls:StructuredSubagentResult fn:_bound_metadata_text fn:make_subagent_additional_kwargs fn:normalize_token_usage fn:format_subagent_result_message fn:read_subagent_result_metadata"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/step_events.py",
+  "L269 doc=[Build compact subagent step payloads for streaming + persistence.  Issue #3779: subagent (subtask) execution steps were only visible as the latest streamed frame and were never persisted, so users cou] fn:capture_step_message fn:capture_new_step_messages fn:truncate_step_text fn:_bounded_tool_call fn:build_subagent_step fn:subagent_run_event"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/token_collector.py",
+  "L83 doc=[Callback handler that collects LLM token usage within a subagent.  Each subagent execution creates its own collector. After the subagent finishes, the collected records are transferred to the parent R] cls:SubagentTokenCollector"
+ ],
+ [
+  "backend/packages/harness/deerflow/subagents/turn_budget.py",
+  "L138 doc=[Translating a subagent's turn budget into a LangGraph recursion limit.  ``max_turns`` is a per-agent policy an operator writes in ``config.yaml``: how many times this agent may think and act before it] fn:_implements fn:_count_nodes fn:count_turn_steps fn:count_invocation_steps fn:find_jumping_hooks fn:resolve_recursion_limit"
+ ],
+ [
+  "backend/packages/harness/deerflow/tracing/AGENTS.md",
+  "MD: Tracing (`deerflow/tracing/`) | Verify | LangSmith and Langfuse | Monocle"
+ ],
+ [
+  "backend/packages/harness/deerflow/tracing/__init__.py",
+  "L10 doc=[] "
+ ],
+ [
+  "backend/packages/harness/deerflow/tracing/factory.py",
+  "L65 doc=[] fn:_create_langsmith_tracer fn:_create_langfuse_handler fn:build_tracing_callbacks"
+ ],
+ [
+  "backend/packages/harness/deerflow/tracing/metadata.py",
+  "L114 doc=[Langfuse trace-attribute metadata builders.  The Langfuse v4 ``langchain.CallbackHandler`` lifts a fixed set of reserved keys from ``RunnableConfig.metadata`` onto the root trace:  - ``langfuse_sessio] fn:build_langfuse_trace_metadata fn:inject_langfuse_metadata"
+ ],
+ [
+  "backend/packages/harness/deerflow/tracing/monocle.py",
+  "L69 doc=[Monocle telemetry: initialized once from the Gateway lifespan when ``MONOCLE_TRACING`` is set.] fn:is_monocle_setup_completed fn:setup_monocle_tracing_if_enabled"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/AGENTS.md",
+  "MD: Terminal UI (`deerflow/tui/`) | Verify | Structure | Runs and threads"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/__init__.py",
+  "L1 doc=[DeerFlow terminal workbench (TUI), embedded over DeerFlowClient.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/__main__.py",
+  "L6 doc=[Allow ``python -m deerflow.tui`` to launch the workbench.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/app.py",
+  "L934 doc=[The Textual application — a terminal workbench over the embedded harness.  The app keeps a single immutable :class:`ViewState` and re-renders it through the pure renderers. Agent runs execute on a dae] cls:_Run cls:SelectScreen cls:DeerFlowTUI fn:run_tui"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/cli.py",
+  "L413 doc=[Command-line entry point and launch-mode planning for the DeerFlow TUI.  ``plan_launch`` is a pure decision function (fully unit-tested): given argv, TTY state and the environment, it decides whether ] cls:LaunchPlan fn:_positive_int fn:build_parser fn:_strip_chat fn:_headless_message fn:_truthy fn:plan_launch fn:_resolve_message fn:_run_overrides fn:main fn:_make_session fn:_error_text fn:_silence_closed_stdout cls:_RunOutcome"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/command_registry.py",
+  "L131 doc=[Slash-command registry for the DeerFlow TUI (pure).  Normalizes two command sources into one searchable list:  * **Built-ins** — TUI-owned affordances (``/help``, ``/model``, ``/threads`` …). * **Skil] cls:Command cls:Resolution fn:format_command_help fn:build_registry fn:filter_commands fn:resolve"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/input_history.py",
+  "L58 doc=[Bounded composer input history with up/down navigation (pure).  No persistence and no Textual dependency here; the app may seed/save entries elsewhere. Navigation stashes the in-progress draft so walk] cls:InputHistory"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/message_format.py",
+  "L108 doc=[Compact, human-friendly formatting for tool activity in the TUI.  Pure helpers: given a tool name + args (or a tool result), produce short, readable strings for the transcript instead of dumping raw J] fn:truncate fn:summarize_tool_title fn:format_tool_detail fn:format_tool_result fn:_one_line fn:_humanize"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/persistence.py",
+  "L119 doc=[Shared-persistence wiring so terminal sessions show up in the Web UI.  The Web UI lists conversations from the ``threads_meta`` SQL table (filtered by ``user_id``), not from the checkpointer. An embed] cls:_LoopThread cls:ThreadMetaWriter fn:build_persistence"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/render.py",
+  "L152 doc=[Pure Rich renderers for the transcript, status line and header.  These take a :class:`ViewState` (plus light session info) and return Rich renderables. No Textual import, so they can be unit-tested by] fn:render_transcript fn:render_row fn:_assistant_markdown fn:_render_tool fn:render_status fn:render_palette fn:render_header"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/runtime.py",
+  "L130 doc=[Runtime bridge between ``DeerFlowClient`` streaming and the view-state reducer.  Two layers, both kept free of Textual:  * :func:`translate` — pure: one ``StreamEvent`` -> zero or more reducer actions] cls:_StreamEventLike cls:_ClientLike fn:translate fn:_translate_message fn:_as_str fn:stream_actions fn:_extract_text"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/session.py",
+  "L103 doc=[Embedded session wiring for the TUI.  Owns construction of the ``DeerFlowClient`` (with a persistent checkpointer), thread resolution for ``--continue`` / ``--resume`` (by id **or** title), and the sh] cls:Session fn:open_session"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/theme.py",
+  "L42 doc=[Restrained colour + symbol palette for the TUI.  A Tokyo-Night-ish palette: calm, readable on dark terminals, with a few accent hues to distinguish speakers and tool state. Rich-compatible hex colours] cls:Theme"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/view_state.py",
+  "L362 doc=[Pure view-state reducer for the DeerFlow TUI.  This module has **no** Textual / rendering dependency. It models the visible conversation as an immutable list of typed rows and a small set of actions, ] cls:UserRow cls:AssistantRow cls:ToolRow cls:SystemRow cls:UserSubmitted cls:RunStarted cls:RunEnded cls:AssistantDelta cls:AssistantError cls:ToolStarted cls:ToolResult cls:SystemMessage cls:ThreadTitle cls:ClearRows"
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/widgets/__init__.py",
+  "L1 doc=[Textual widgets for the DeerFlow TUI.] "
+ ],
+ [
+  "backend/packages/harness/deerflow/tui/widgets/composer.py",
+  "L64 doc=[Multiline TUI composer with the existing Enter-to-submit contract.] cls:ComposerInput"
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/AGENTS.md",
+  "MD: TypeSafe client (`deerflow/typesafe/`) | Verify | What stays out of this layer | Responses"
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/__init__.py",
+  "L118 doc=[Shared TypeSafe (Jev) client for every host-side consumer.  One transport layer, several adapters:  * ``guardrails/typesafe.py`` — the pre-execution tool risk gate. * ``agents/memory/prescreen/`` — th] "
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/client.py",
+  "L599 doc=[The shared TypeSafe (Jev) transport client: one request, one answer set.  What this layer owns — transport and lifecycle, authentication, retry and backoff, the deadline budget, response parsing and t] fn:wire_size fn:recordable_model cls:Question cls:NoulAnswer cls:ChoiceAnswer cls:QuestionError cls:AnswerSet cls:_RetryableAttempt cls:TypeSafeClient fn:_open_async_client fn:_read_bounded fn:_aread_bounded fn:_reject_content_encoding fn:_accumulate"
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/connection.py",
+  "L294 doc=[Effective TypeSafe connection settings: precedence, credential fingerprint, sharing key.  Every consumer resolves its connection through :func:`resolve_connection`, which applies the one documented pr] cls:TypeSafeConnection fn:resolve_connection fn:resolve_connection_for_mode fn:_configured fn:typesafe_defaults fn:_first fn:_resolve_credential fn:_validated_base_url"
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/errors.py",
+  "L58 doc=[The one error taxonomy every TypeSafe (Jev) consumer maps its failures from.  Two layers, deliberately separate (design §2.3):  * **Request level** — a transport error, a spent deadline, a non-200 sta] cls:TypeSafeError"
+ ],
+ [
+  "backend/packages/harness/deerflow/typesafe/validation.py",
+  "L91 doc=[Eager configuration-value validation shared by the client and its consumers.  A bad deployment must fail when the provider is constructed, not on the first tool call or the first memory write. These h] fn:finite_float fn:whole_number fn:defaulted_text fn:credential_text fn:criteria_entry"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/AGENTS.md",
+  "MD: Shared utilities (`deerflow/utils/`) | Verify | Files on disk | Off the event loop"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/assembly_io.py",
+  "L122 doc=[Dedicated async offload helper for agent/tool assembly work.] fn:_default_assembly_workers fn:_shutdown_assembly_executor fn:run_assembly"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/atomic_write.py",
+  "L80 doc=[Atomic byte publication with normal file-creation permissions.] fn:cleanup_failed_atomic_write fn:publish_bytes_atomically"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/bash_exit.py",
+  "L26 doc=[Exit markers in the sandbox bash result protocol, without executing commands.] fn:bash_exit_status"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/custom_events.py",
+  "L57 doc=[Compatibility helpers for DeerFlow custom stream events.] fn:_event_name fn:emit_custom_event fn:aemit_custom_event"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/file_conversion.py",
+  "L233 doc=[File conversion utilities.  Converts document files (PDF, PPT, Excel, Word) to Markdown.  PDF conversion strategy (auto mode):   1. Try pymupdf4llm if installed — better heading detection, faster on m] fn:_pymupdf_output_too_sparse fn:_convert_pdf_with_pymupdf4llm fn:_convert_with_markitdown fn:_do_convert fn:convert_file_to_markdown fn:_get_uploads_config_value fn:_get_pdf_converter"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/file_io.py",
+  "L109 doc=[Dedicated async offload helper for filesystem work.] fn:_default_file_io_workers fn:_shutdown_file_io_executor fn:_worker_call fn:run_file_io fn:await_drained"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/file_lock.py",
+  "L44 doc=[Contention-only retries for non-blocking advisory file locks.] fn:retry_until_locked"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/file_outline.py",
+  "L236 doc=[Shared document outline extraction.  Extracted from ``file_conversion.py`` and ``uploads_middleware.py`` so both the middleware and the ``list_uploaded_files`` tool can use the same code.] fn:_strip_atx_closing_hashes fn:_clean_bold_title fn:_truncate_outline_text fn:extract_outline fn:extract_outline_for_file"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/file_revision_metadata.py",
+  "L93 doc=[Preserve access controls before publishing a Linux/macOS file revision.] fn:_darwin_library fn:_darwin_error fn:_copy_darwin_metadata fn:_copy_linux_metadata fn:preserve_revision_metadata"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/goal_objective.py",
+  "L13 doc=[Dependency-free goal objective validation shared by admission and execution.] fn:normalize_goal_objective"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/host_paths.py",
+  "L66 doc=[Portability checks for host-visible path segments.] fn:extended_length_path fn:windows_incompatible_segment"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/http_policy.py",
+  "L40 doc=[Proxy policy shared by every control-plane HTTP client.  DeerFlow reaches its own Gateway, provisioner and sandboxes over the deployment network, not the public internet. When operators export ``HTTP_] fn:control_plane_trust_env"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/llm_text.py",
+  "L259 doc=[Utilities for normalizing LLM response text before structured parsing.] fn:_find_tag_end fn:_find_think_open fn:_is_self_closing_think_tag fn:_find_think_close fn:strip_think_blocks fn:strip_leading_think_blocks fn:strip_markdown_code_fence fn:extract_response_text fn:_json_payload_start fn:strip_think_blocks_outside_json_strings"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/messages.py",
+  "L240 doc=[] fn:without_imported_history fn:own_messages_for_memory fn:strip_injected_user_message_id_suffix fn:message_content_to_text fn:message_to_text fn:get_original_user_content_text fn:restore_original_human_message fn:is_real_user_message"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/network.py",
+  "L140 doc=[Thread-safe network utilities.] cls:PortAllocator fn:get_free_port fn:release_port"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/oneshot_llm.py",
+  "L129 doc=[Shared helper for one-shot, non-graph LLM text requests.  Several Gateway routes (input polishing, follow-up suggestions, and title-style rewrites) do the same thing: build a chat model from config, a] cls:OneshotLLMResult fn:_resolve_environment fn:run_oneshot_llm_detailed fn:run_oneshot_llm"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/output_names.py",
+  "L33 doc=[Collision-free output file names shared by the capture tools.] fn:output_name_candidates"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/readability.py",
+  "L249 doc=[] fn:_readability_js_available cls:Article fn:_has_document_wrapper fn:_resolve_html_urls cls:_DestinationRewriter cls:ReadabilityExtractor"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/retry_after.py",
+  "L68 doc=[Bounds for provider-supplied model retry delays.] fn:bounded_retry_after_ms fn:parse_retry_after_date_ms fn:retry_after_hint_ms"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/text_detection.py",
+  "L44 doc=[Content-sampled text/binary detection shared by routers and harness tools.] fn:is_text_file_by_content fn:_is_active_content_mime_type"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/thread_id.py",
+  "L48 doc=[Canonical thread identifier validation shared across DeerFlow backends.] fn:validate_thread_id fn:resolve_thread_id"
+ ],
+ [
+  "backend/packages/harness/deerflow/utils/time.py",
+  "L95 doc=[ISO 8601 timestamp helpers for the Gateway and embedded runtime.  DeerFlow stores and serializes thread/run timestamps as ISO 8601 UTC strings to match the LangGraph Platform schema (see ``langgraph_s] fn:is_lease_expired fn:now_iso fn:coerce_iso"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/__init__.py",
+  "L47 doc=[] fn:__getattr__"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/api.py",
+  "L80 doc=[] fn:get_workspace_changes_response fn:_empty_response fn:_extract_workspace_changes_payload fn:_without_diff"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/diff.py",
+  "L250 doc=[] fn:compare_snapshots fn:get_changed_paths fn:_is_hidden_output_path fn:get_changed_output_paths fn:_status fn:_same_file fn:_build_diff fn:_diff_unavailable_reason fn:_snapshot_text fn:_count_diff_lines"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/recorder.py",
+  "L239 doc=[] fn:build_thread_workspace_roots fn:_prepare_capture fn:_remove_text_cache_dir fn:_reclaim_prepare_and_cleanup fn:_consume_cancelled_scan_outcome fn:_drain_scan_and_cleanup fn:capture_workspace_snapshot fn:record_workspace_changes fn:_cleanup_snapshot_text_cache"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/scanner.py",
+  "L407 doc=[] fn:is_sensitive_workspace_path fn:scan_workspace_roots fn:_snapshot_file fn:_normalize_symlink_target fn:_snapshot_symlink fn:_publish_text_atomically fn:_cache_text_file fn:_read_sample fn:_sha256_file fn:_decode_text_bytes fn:_sample_decodes_as_text fn:_looks_binary"
+ ],
+ [
+  "backend/packages/harness/deerflow/workspace_changes/types.py",
+  "L117 doc=[] cls:WorkspaceChangeLimits cls:WorkspaceRoot cls:FileSnapshot cls:WorkspaceSnapshot cls:WorkspaceFileChange cls:WorkspaceChangeSummary cls:WorkspaceChangeResult"
+ ]
+]
