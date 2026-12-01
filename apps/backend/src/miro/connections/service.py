@@ -300,6 +300,7 @@ async def verify_via_browser(account_id: str, runtime, tab_record: dict,
             target_id=tab_record.get("targetId", ""),
             profile_path=profile_path,
             profile_path_after=profile_path,
+            verified_channel=True,
         )
         return verify_account(item_key, ev)
     finally:

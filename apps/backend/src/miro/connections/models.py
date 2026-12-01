@@ -36,6 +36,11 @@ class VerifyEvidence(BaseModel):
     observed_account_id_after: str = ""
     profile_path: str = ""
     profile_path_after: str = ""
+    # CX-03 (2026-12-01): production route chi chap nhan evidence da qua
+    # Browser Gateway (REA + eye collector + lease check). Caller tu khai
+    # KHONG du de connected. verify_via_browser() tu xay evidence noi bo
+    # (verified_channel=True); route /verify mac dinh untrusted (False).
+    verified_channel: bool = False
 
 
 class AccountOut(BaseModel):

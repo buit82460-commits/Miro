@@ -34,6 +34,17 @@ async def _lifespan(app: FastAPI):
     """
     # R2: capture the server loop so run_task can schedule from sync
     # endpoints (AnyIO worker threads have no running loop).
+    # CX-06 (2026-12-01): ownership check DAU TIEN trong lifespan — truoc
+    # moi side effect (media_sweep, store open, migration). Opt-in
+    # MIRO_BE_SINGLE_INSTANCE=1: BE thu hai fail-closed ngay luc boot,
+    # khong mo shared storage truoc lock.
+    try:
+        from miro.runtime.ownership import enforce_single_instance as _enforce
+        app.state.instance_ownership = _enforce()
+    except Exception as exc:
+        app.state.instance_ownership = {"enforced": True, "held": False,
+                                        "error": type(exc).__name__}
+        raise
     try:
         app.state._loop = asyncio.get_running_loop()
     except RuntimeError:
@@ -47,15 +58,9 @@ async def _lifespan(app: FastAPI):
         app.state.media_sweep = {"swept": [], "kept": [],
                                  "note": "sweep skipped (best-effort)"}
     # MD-06 (opt-in): MIRO_BE_SINGLE_INSTANCE=1 -> giu be-instance.lock
-    # suot vong doi process; BE thu hai fail-closed ngay luc boot.
-    # Default (env unset): khong giu lock, boot nhu cu.
-    try:
-        from miro.runtime.ownership import enforce_single_instance as _enforce
-        app.state.instance_ownership = _enforce()
-    except Exception as exc:
-        app.state.instance_ownership = {"enforced": True, "held": False,
-                                        "error": type(exc).__name__}
-        raise
+    # suot vong doi process (da acquire o dau lifespan); BE thu hai
+    # fail-closed ngay luc boot. Default (env unset): khong giu lock,
+    # boot nhu cu.
     yield
     # R2: cancel run_task-tracked background tasks (no orphans on shutdown).
     try:
@@ -343,6 +348,26 @@ def _init_threads_state() -> None:
         pass
     app.state.threads_browser = None  # gắn ManagedChromeSession/browser thật khi chạy live
     app.state.threads_audit = _AuditLog(var / "threads" / "audit.jsonl")
+    # CX-04 (2026-12-01): noi production revoke -> lease invalidation tai
+    # composition root. Khi threads_browser (ManagedChromeSession that) duoc
+    # gan sau boot, hook duoc bind lai voi store that cua session. O day
+    # bind best-effort: store that chua co -> hook trong, revoke status van
+    # co hieu luc (fail-closed ve lease khi co store).
+    try:
+        from miro.connections import service as _conn_service
+        _browser = app.state.threads_browser
+        _lstore = getattr(getattr(_browser, "runtime", None), "store", None)
+        if _lstore is not None:
+            _conn_service.bind_revoke_to_leases(
+                _lstore, instance_id=getattr(getattr(_browser, "runtime", None), "instance_id", ""))
+            app.state.revoke_lease_bound = True
+        else:
+            app.state.revoke_lease_bound = False
+    except Exception:
+        try:
+            app.state.revoke_lease_bound = False
+        except Exception:
+            pass
 
 
 _init_threads_state()

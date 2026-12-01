@@ -1,9 +1,15 @@
 """Mock tests cho Connections: them/verify dung-sai account-tab, pause/reconnect/revoke, default.
 
+CX-03: HTTP /verify + /reconnect tu choi caller-provided evidence (403
+VERIFY_UNTRUSTED_CHANNEL); verify that chi qua Browser Gateway
+(verify_via_browser). Tests service-level la legitimate in-process callers.
+
 Khong can Chrome that, khong Post that. Run: python -m pytest tests/test_connections.py -q
 """
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -55,41 +61,72 @@ def test_business_default_auto_selected():
 
 
 def test_verify_right_account_right_tab_connects():
+    # CX-03: HTTP route tu choi caller evidence (403). Service-level verify
+    # voi evidence noi bo (legitimate in-process caller nhu verify_via_browser)
+    # van doi chieu platform/profile/observed nhu cu.
+    from miro.connections import service as conn_service
+    from miro.connections.models import VerifyEvidence
     client = _client()
     body = _add(client)
     res = client.post(f"/connections/accounts/{body['id']}/verify", json=_ev())
-    assert res.status_code == 200, res.text
-    assert res.json()["status"] == "connected"
+    assert res.status_code == 403
+    assert "VERIFY_UNTRUSTED_CHANNEL" in res.text
+    out = conn_service.verify_account(
+        body["id"], VerifyEvidence(**_ev(), verified_channel=True))
+    assert out.status == "connected"
 
 
 def test_verify_wrong_account_mismatch():
+    from miro.connections import service as conn_service
+    from miro.connections.models import VerifyEvidence
+    from miro.browser.errors import RegistryError
     client = _client()
     body = _add(client)
     res = client.post(f"/connections/accounts/{body['id']}/verify",
                       json=_ev(observed="tai-khoan-khac"))
-    assert res.status_code == 400
-    assert "ACCOUNT_MISMATCH" in res.text
+    assert res.status_code == 403
+    with pytest.raises(RegistryError, match="ACCOUNT_MISMATCH"):
+        conn_service.verify_account(
+            body["id"], VerifyEvidence(**_ev(observed="tai-khoan-khac"),
+                                       verified_channel=True))
 
 
 def test_verify_wrong_profile_binding_mismatch():
+    from miro.connections import service as conn_service
+    from miro.connections.models import VerifyEvidence
+    from miro.browser.errors import RegistryError
     client = _client()
     body = _add(client)
     res = client.post(f"/connections/accounts/{body['id']}/verify",
                       json=_ev(profile="profile-khac"))
-    assert res.status_code == 400
-    assert "ACCOUNT_MISMATCH" in res.text
+    assert res.status_code == 403
+    with pytest.raises(RegistryError, match="ACCOUNT_MISMATCH"):
+        conn_service.verify_account(
+            body["id"], VerifyEvidence(**_ev(profile="profile-khac"),
+                                       verified_channel=True))
 
 
 def test_pause_reconnect_revoke_cycle():
+    # CX-03: HTTP /verify + /reconnect -> 403; service-level (trusted channel)
+    # giu cycle pause -> reconnect -> revoke nhu cu.
+    from miro.connections import service as conn_service
+    from miro.connections.models import VerifyEvidence
     client = _client()
     body = _add(client)
     aid = body["id"]
-    assert client.post(f"/connections/accounts/{aid}/verify", json=_ev()).status_code == 200
+    assert client.post(f"/connections/accounts/{aid}/verify", json=_ev()).status_code == 403
+    out = conn_service.verify_account(
+        aid, VerifyEvidence(**_ev(), verified_channel=True))
+    assert out.status == "connected"
     assert client.post(f"/connections/accounts/{aid}/pause").json()["status"] == "paused"
     res = client.post(f"/connections/accounts/{aid}/reconnect",
                       json={"evidence": _ev(), "credential_ref": "ref://miro/tiktok/new"})
-    assert res.status_code == 200, res.text
-    assert res.json()["status"] == "connected"
+    assert res.status_code == 403
+    assert "VERIFY_UNTRUSTED_CHANNEL" in res.text
+    out2 = conn_service.reconnect_account(
+        aid, VerifyEvidence(**_ev(), verified_channel=True),
+        credential_ref="ref://miro/tiktok/new")
+    assert out2.status == "connected"
     revoked = client.post(f"/connections/accounts/{aid}/revoke").json()
     assert revoked["status"] == "revoked"
     assert revoked["credential_ref"] is None

@@ -4,9 +4,10 @@
 > FE/Reviewer cập nhật handoff thuộc ownership mình qua file riêng, không ghi đè.
 > Phân biệt **Engineering-reported** vs **Independent-Accepted** — không tự ACCEPTED.
 
-Cập nhật: 2026-12-01 (FINAL CORRECTION BATCH). Worktree chính: be-closeout `8afe555` (+ docs pending).
-Integration cũ `C:/Miro-integrate` `ea5d563`: **FAIL per Reviewer — KHÔNG dùng làm candidate**.
-FE hiện hành: `6d73cc9` + 36 modified + 43 untracked paths (FE-owned, chưa commit).
+Cập nhật: 2026-12-01 (FINAL INTEGRATION — candidate `39adfde`, chờ Reviewer + PO).
+Worktree chính: be-closeout `86cdbbe` CLEAN. Integration candidate: `C:/Miro-unified` **`39adfde`** = BE `86cdbbe` + FE `5b8f73f` (auto-merge clean, 0 conflicts).
+Integration cũ `C:/Miro-integrate` `ea5d563`: **FAIL per Reviewer — RETIRED, không dùng**.
+FE: successor `5b8f73f` / verify source `fd10250` (clean worktree `C:/Miro-fe-verify-fd10250`), Engineering Freeze. Remote `origin/ui/port-prototype-v2` vẫn `6d73cc9` (freeze commits chưa push — thuộc FE Owner).
 
 ## 1. Roadmap position (Phase 01B)
 
@@ -26,8 +27,9 @@ Mục tiêu gốc: **Cleaner · Stronger · More Capable** — 6 trục: Protect
 | Slot | SHA | Evidence | Acceptance |
 |---|---|---|---|
 | Canonical baseline | `bf930d2` | full 613+3+0, OpenAPI 100/97 | Accepted (Independent Reviewer, trước batch) |
-| BE engineering successor | `8afe555` = `181ebd2` + INT-BE-02 real correction (null-safe stdout/stderr, regression tests) + docs WP-A→F (branch `be-closeout`) | full suite đang chạy (target 632+3+0: 629 cũ + 3 mới) | **Engineering-reported, CHƯA Reviewer-accepted** |
-| FE completion | `6d73cc9` (branch `ui/port-prototype-v2`, đã push remote) + 36 modified + 43 untracked | tsc FAIL per Reviewer (cần xác minh lại sau sync) | **FE-owned, là base cho integration mới** |
+| BE engineering successor | `86cdbbe` = `181ebd2` + INT-BE-02 real correction (`8afe555`: null-safe stdout/stderr + regression) + docs WP-A→F (branch `be-closeout`, CLEAN) | full **632+3+0** trên `86cdbbe` và replay trên `39adfde` | **Engineering-reported, CHƯA Reviewer-accepted** |
+| FE successor | `5b8f73f` (freeze 1–4) trên verify source `fd10250`; clean worktree `C:/Miro-fe-verify-fd10250` | npm ci PASS · typecheck 0 lỗi · build 75/75 (FE-reported) + replay trên `39adfde`: npm ci 142 PASS · tsc 0 lỗi · build PASS | **FE-owned, Engineering Freeze, CHƯA push remote (remote còn `6d73cc9`)** |
+| Integration unified | **`39adfde`** (`C:/Miro-unified`, branch `integrate/20261201-be86cdbbe-fe5b8f73f`) = BE `86cdbbe` + FE `5b8f73f` | BE 632+3+0 · FE npm ci 142 pkgs PASS · tsc 0 lỗi · build PASS (49 pages + 58 API routes) · smoke 18770 PASS · secrets clean · tree CLEAN | **Engineering-reported, CHỜ Reviewer nghiệm thu + PO push approval** |
 | Integration cũ | `ea5d563` | FAIL — thiếu DS files, tsc PASS phụ thuộc dirty tree | **RETIRED, không dùng** |
 | FE parity batch | `59ff74d` + `ffb0977` + `c3fd1ac` (branch `ui/port-prototype-v2`) | tsc PASS, build 81/81, 14/14 routes 200 | **Engineering-reported (FE), chưa integrated** + 40 modified working |
 | Slice05 P0-P1 | `ac59ea3` (branch `slice05/p0-p1`) | 20 tests + tsc/build clean (theo log) | Ngoài canonical — tích hợp riêng, không merge batch này |
