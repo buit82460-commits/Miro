@@ -1146,7 +1146,11 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                     </TactileButton>
 
                     {/* Model / Provider Pill Selector (No raw <select>) */}
-                    <div className="inline-flex items-center rounded-full bg-[var(--ds-paper-inset)] p-0.5 border border-[var(--ds-border-standard)]">
+                    {/* BE chưa có endpoint provider/model — đây là nhãn local, không phải provider thật. */}
+                    <div
+                      className="inline-flex items-center rounded-full bg-[var(--ds-paper-inset)] p-0.5 border border-[var(--ds-border-standard)]"
+                      title="Nhãn local — BE chưa có endpoint provider/model"
+                    >
                       {MODEL_OPTIONS.slice(0, 2).map((mdl) => (
                         <button
                           key={mdl}
