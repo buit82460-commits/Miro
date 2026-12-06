@@ -43,8 +43,24 @@ class ToolRegistry:
         return sorted(self._tools)
 
 
-def default_registry() -> ToolRegistry:
-    """Bo tool mac dinh: hop nhat dubtool core + JARVIS agents."""
+#: Capabilities duoc phep trong runtime registry (Slice 02 security contract).
+#: Registry mac dinh chi chua nhung capability nay — them capability moi
+#: phai qua registry mo rong co kiem soat, khong tu y mo rong allowlist.
+ALLOWED_RUNTIME_CAPABILITIES = frozenset({
+    "voice_change", "timeline_cut", "timeline_preview",
+    "search", "read", "synthesize",
+    "library_import", "library_tag",
+})
+
+
+def default_registry(include_library: bool = False) -> ToolRegistry:
+    """Bo tool mac dinh: hop nhat dubtool core + JARVIS agents.
+
+    Mac dinh (include_library=False): giu nguyen 6 tools legacy theo
+    Slice 02 security contract (khong browser/bridge/shell).
+    Batch01 agent path truyen include_library=True de co them 2 native
+    Library tools (scope 'library', approval + revision nhu mutating khac).
+    """
     reg = ToolRegistry()
     reg.register(ToolSpec(
         name="editor.set_voice",
@@ -94,6 +110,8 @@ def default_registry() -> ToolRegistry:
         outputs=("final_answer", "sources"),
         mutating=False,
     ))
+    if not include_library:
+        return reg
     reg.register(ToolSpec(
         name="library.import_asset",
         capability="library_import",
@@ -112,4 +130,6 @@ def default_registry() -> ToolRegistry:
         mutating=True,
         scope="library",
     ))
+    for _spec in reg._tools.values():
+        assert _spec.capability in ALLOWED_RUNTIME_CAPABILITIES, _spec
     return reg
