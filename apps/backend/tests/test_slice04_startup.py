@@ -6,11 +6,22 @@
 - service fe giai quyet duoc tren Windows (npm run dev).
 """
 import importlib.util
+import os
 import sys
 from pathlib import Path
 from unittest.mock import patch
 
-_LAUNCHER_PATH = Path("C:/Miro/windows/miro.py")
+_LAUNCHER_PATH = Path(os.environ["MIRO_LAUNCHER_PATH"]) if os.environ.get("MIRO_LAUNCHER_PATH") else None
+if _LAUNCHER_PATH is None:
+    for _parent in Path(__file__).resolve().parents:
+        _candidate = _parent / "windows" / "miro.py"
+        if _candidate.is_file():
+            _LAUNCHER_PATH = _candidate
+            break
+if _LAUNCHER_PATH is None:
+    raise RuntimeError(
+        "TEST ISOLATION REFUSED: cannot locate windows/miro.py from %s; "
+        "set MIRO_LAUNCHER_PATH to the candidate launcher" % __file__)
 _spec = importlib.util.spec_from_file_location("miro_launcher", _LAUNCHER_PATH)
 assert _spec is not None and _spec.loader is not None
 launcher = importlib.util.module_from_spec(_spec)
