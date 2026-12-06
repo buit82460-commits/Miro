@@ -214,6 +214,10 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
   };
 
   const handleResumeCheckpoint = () => {
+    if (!hasTask || !currentTask.id) {
+      sayBe('Chưa có task (demo tắt hoặc BE trống) — không gửi Resume. Bật Demo (?demo=1) hoặc chọn BE task id thật.', true);
+      return;
+    }
     sayBe('');
     beResume.mutate(currentTask.id, {
       onSuccess: () => sayBe(`Resume BE thành công cho ${currentTask.id} (BE quyết định lease/checkpoint).`),
@@ -222,6 +226,10 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
   };
 
   const handleRestartNewRun = () => {
+    if (!hasTask || !currentTask.id) {
+      sayBe('Chưa có task (demo tắt hoặc BE trống) — không gửi Restart. Bật Demo (?demo=1) hoặc chọn BE task id thật.', true);
+      return;
+    }
     sayBe('');
     beRestart.mutate(currentTask.id, {
       onSuccess: () => sayBe(`Restart BE thành công cho ${currentTask.id} (BE tạo run/epoch mới).`),
@@ -268,9 +276,10 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
               variant="primary-ink"
               size="sm"
               icon={<Activity className="size-4" />}
-              onClick={() => navigate(`/live/${currentTask.id}`)}
+              disabled={!hasTask || !currentTask.id}
+              onClick={() => hasTask && currentTask.id && navigate(`/live/${currentTask.id}`)}
             >
-              Giám sát Live ({currentTask.id})
+              {hasTask && currentTask.id ? `Giám sát Live (${currentTask.id})` : 'Giám sát Live (chưa có task)'}
             </TactileButton>
           </div>
         }
@@ -645,7 +654,8 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                 variant="primary-ink"
                 size="sm"
                 icon={<Activity className="size-4" />}
-                onClick={() => navigate(`/live/${currentTask.id}`)}
+                disabled={!hasTask || !currentTask.id}
+                onClick={() => hasTask && currentTask.id && navigate(`/live/${currentTask.id}`)}
               >
                 Mở trên Live Workspace
               </TactileButton>
@@ -739,7 +749,12 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                       variant="destructive"
                       size="xs"
                       icon={<AlertOctagon className="size-3.5" />}
+                      disabled={!hasTask || !currentTask.id}
                       onClick={() => {
+                        if (!hasTask || !currentTask.id) {
+                          sayBe('Chưa có task (demo tắt hoặc BE trống) — không gửi Stop. Bật Demo (?demo=1) hoặc chọn BE task id thật.', true);
+                          return;
+                        }
                         sayBe('');
                         beStop.mutate(currentTask.id, {
                           onSuccess: () => {
@@ -757,7 +772,12 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                       variant="destructive"
                       size="xs"
                       icon={<AlertOctagon className="size-3.5" />}
+                      disabled={!hasTask || !currentTask.id}
                       onClick={() => {
+                        if (!hasTask || !currentTask.id) {
+                          sayBe('Chưa có task (demo tắt hoặc BE trống) — không gửi Wait-stop.', true);
+                          return;
+                        }
                         sayBe('');
                         beWaitStop.mutate(
                           { id: currentTask.id, graceSeconds: 10 },
@@ -790,6 +810,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                     variant="tactile-pill"
                     size="xs"
                     icon={<Play className="size-3.5" />}
+                    disabled={!hasTask || !currentTask.id}
                     onClick={handleResumeCheckpoint}
                   >
                     Resume từ Checkpoint
@@ -810,6 +831,7 @@ export function TasksPage({ initialTaskId }: { initialTaskId?: string }) {
                     variant="tactile-pill"
                     size="xs"
                     icon={<RotateCcw className="size-3.5" />}
+                    disabled={!hasTask || !currentTask.id}
                     onClick={handleRestartNewRun}
                   >
                     Restart (Tạo Run mới)

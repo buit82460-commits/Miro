@@ -48,10 +48,11 @@ class EditorRemote:
 
 class AgentExecutor:
     def __init__(self, registry: ToolRegistry, permissions: PermissionStore | None = None,
-                 remote: EditorRemote | None = None):
+                 remote: EditorRemote | None = None, library=None):
         self.registry = registry
         self.permissions = permissions or PermissionStore()
         self.remote = remote or EditorRemote()
+        self.library = library
         self.receipts: list[dict] = []
 
     def run(self, task_id: str, item: int, plan: Plan) -> list[StepResult]:
@@ -99,6 +100,8 @@ class AgentExecutor:
         raise KeyError(f"Read-only tool '{tool}' chua co trien khai.")
 
     def _run_mutating(self, tool: str, args: dict, expected_revision: int) -> dict:
+        if tool in ("library.import_asset", "library.tag_asset"):
+            return self._run_library(tool, args)
         if tool == "editor.set_voice":
             return self.remote.mutate_voice(
                 str(args["video_id"]), list(args["segment_ids"]),
@@ -111,3 +114,28 @@ class AgentExecutor:
             return {"revision": self.remote.revision,
                     "plan": args.get("ranges", [])}
         raise KeyError(f"Mutating tool '{tool}' chua co trien khai.")
+
+    def _run_library(self, tool: str, args: dict) -> dict:
+        """Batch01 BE-M2: native Library handlers that (SQLite).
+
+        library.import_asset(path, tags) -> {asset_id, sha256, duplicate}
+        library.tag_asset(asset_id, tags) -> {asset_id, tags}
+        asset_id cua step sau lay tu output step truoc (dependency nghiep vu).
+        Thieu library handler -> UNAVAILABLE trung thuc, khong bia ket qua.
+        """
+        if self.library is None:
+            raise PermissionError("UNAVAILABLE",
+                                  f"Tool '{tool}' chua co backend (library unavailable).")
+        if tool == "library.import_asset":
+            asset = self.library.import_asset(
+                str(args.get("path") or ""),
+                tags=list(args.get("tags") or []))
+            return {"revision": self.remote.revision,
+                    "asset_id": asset["id"], "sha256": asset["sha256"],
+                    "duplicate": bool(asset.get("duplicate"))}
+        if tool == "library.tag_asset":
+            asset = self.library.tag(
+                str(args.get("asset_id") or ""), list(args.get("tags") or []))
+            return {"revision": self.remote.revision,
+                    "asset_id": asset["id"], "tags": asset["tags"]}
+        raise KeyError(f"Library tool '{tool}' chua co trien khai.")

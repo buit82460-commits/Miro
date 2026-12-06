@@ -24,6 +24,7 @@ from miro.research.router import router as research_router
 from miro.connections import router as connections_router
 from miro.routers import library as library_router
 from miro.history.router import router as history_router
+from miro.automation.router import router as automation_router
 
 
 @asynccontextmanager
@@ -295,6 +296,34 @@ app.include_router(research_router)
 app.include_router(connections_router.router)
 app.include_router(library_router.router)
 app.include_router(history_router)
+app.include_router(automation_router)
+
+from miro.conversations.router import router as conversations_router
+from miro.conversations.router import settings_router as ai_settings_router
+
+
+def _init_conversation_state() -> None:
+    """Batch01 BE-M1: ConversationStore + Manager + AIProviderStore.
+
+    DB rieng conversations.db (khong transaction chung voi tasks.db).
+    Key chi o Backend (env/DPAPI/file canh bao), khong log tho.
+    """
+    import os as _os
+
+    from miro.conversations.manager import ConversationManager
+    from miro.conversations.provider import AIProviderStore
+    from miro.conversations.store import ConversationStore
+
+    var = Path(_os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    var.mkdir(parents=True, exist_ok=True)
+    app.state.conversation_manager = ConversationManager(
+        ConversationStore(var / "conversations.db"))
+    app.state.ai_provider = AIProviderStore(var / "ai_provider.json")
+
+
+_init_conversation_state()
+app.include_router(conversations_router)
+app.include_router(ai_settings_router)
 
 
 def _init_threads_state() -> None:
@@ -371,3 +400,30 @@ def _init_threads_state() -> None:
 
 
 _init_threads_state()
+
+
+def _init_automation_state() -> None:
+    """Automation Workflow 01 (M1): store/service/engine rieng DB workflows.db."""
+    import os as _os
+
+    from miro.agent.registry import default_registry as _agent_tools
+    from miro.automation.engine import Engine as _Engine
+    from miro.automation.nodes import default_node_registry as _nodes
+    from miro.automation.service import WorkflowService as _WorkflowService
+    from miro.automation.store import WorkflowStore as _WorkflowStore
+
+    var = Path(_os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    store = _WorkflowStore(var / "workflows.db")
+    service = _WorkflowService(store, _nodes())
+    try:
+        _perms = getattr(_task_service, "permissions", None)
+    except Exception:
+        _perms = None
+    engine = _Engine(store, service, permissions=_perms,
+                     tools=_agent_tools())
+    app.state.workflow_store = store
+    app.state.workflow_service = service
+    app.state.workflow_engine = engine
+
+
+_init_automation_state()
