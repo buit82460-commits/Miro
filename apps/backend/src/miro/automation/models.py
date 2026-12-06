@@ -38,6 +38,9 @@ class NodeType(StrEnum):
 
 
 class RunStatus(StrEnum):
+    # P0 convergence: Workflow-owned orchestration states (workflows.db).
+    # Khong dong nhat voi Business Task lifecycle — Run KHONG phai Task,
+    # chi tuong quan qua related Task IDs khi shared contract san sang.
     QUEUED = "queued"
     RUNNING = "running"
     AWAITING_APPROVAL = "awaiting_approval"

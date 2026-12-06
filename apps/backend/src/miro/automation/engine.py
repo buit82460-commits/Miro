@@ -346,12 +346,12 @@ class Engine:
             if spec.mutating:
                 raise WorkflowError("MUTATING_DENIED_M1",
                                     f"Tool '{tool}' mutating: M1 deny, can approval flow M2.")
-            args = {}
-            for f in spec.inputs:
-                if f in cfg:
-                    args[f] = cfg[f]
-            return {"tool": tool, "capability": spec.capability,
-                    "args": _scrub(args), "note": "M1 read-only stub"}
+            # P0 convergence remediation: shared execution contract (Batch01)
+            # chua san sang — khong goi capability that, khong tra stub
+            # fake-success. Run fail trung thuc voi BLOCKED.
+            raise WorkflowError("NATIVE_BLOCKED_NO_CONTRACT",
+                                f"Tool '{tool}' BLOCKED: shared execution contract"
+                                " chua san sang (Batch01). Khong thuc thi that.")
         if ntype == "schedule":
             raise WorkflowError("NOT_SUPPORTED_M1",
                                 "Schedule dispatch thuoc M2.")
