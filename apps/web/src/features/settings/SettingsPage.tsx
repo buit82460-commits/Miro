@@ -234,16 +234,16 @@ export function SettingsPage() {
             <div>
               <SettingRow
                 title="Mô hình suy luận mặc định"
-                description="Lựa chọn mô hình hiển thị trong thanh soạn thảo AI Workspace."
+                description="Nhãn hiển thị cục bộ trong thanh soạn thảo AI Workspace. BE chưa có endpoint provider/model — đây không phải cấu hình provider thật, không lưu key/credential."
                 control={
                   <Select
                     aria-label="Default model"
                     value={settings.defaultModel}
                     onChange={(e) => updateSettings({ defaultModel: e.target.value })}
                   >
-                    <option value="Miro Core">Miro Core</option>
-                    <option value="Miro Fast">Miro Fast</option>
-                    <option value="Miro Deep Research">Miro Deep Research</option>
+                    <option value="Miro Core">Miro Core (nhãn local)</option>
+                    <option value="Miro Fast">Miro Fast (nhãn local)</option>
+                    <option value="Miro Deep Research">Miro Deep Research (nhãn local)</option>
                   </Select>
                 }
               />
