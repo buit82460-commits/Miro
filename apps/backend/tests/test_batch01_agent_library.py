@@ -16,7 +16,7 @@ from miro.permissions.store import PermissionError, PermissionStore
 
 
 def _stack(tmp_path):
-    reg = default_registry()
+    reg = default_registry(include_library=True)
     assert "library.import_asset" in reg.names()
     assert "library.tag_asset" in reg.names()
     perms = PermissionStore()
