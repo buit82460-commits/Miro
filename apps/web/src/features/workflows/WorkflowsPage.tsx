@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMiroScenario, type WorkflowNodeSpec } from '@/lib/scenario/kans377-scenario';
+import { BeWorkflowOpsPanel } from '@/features/workflows/BeWorkflowOpsPanel';
 import {
   FourDimStateBar,
   MaturityBadge,
@@ -1754,6 +1755,8 @@ export function WorkflowsPage({
             {/* TAB 3: WORKFLOW RUNS HISTORY */}
             {bottomTab === 'runs' && (
               <div className="space-y-2.5">
+                {/* M1: BE That Ops — tao workflow + start manual run + run history that. */}
+                <BeWorkflowOpsPanel />
                 {currentWorkflow.runs.length === 0 ? (
                   <div className="rounded-[16px] bg-[#FEFDFA] border border-[#CFC4B0] p-6 text-center space-y-2">
                     <p className="text-[14px] font-extrabold text-[#1D1C27]">
