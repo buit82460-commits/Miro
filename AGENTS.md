@@ -226,4 +226,4 @@ Mỗi Agent chịu trách nhiệm bảo toàn toàn bộ thành quả thuộc nh
 - Mọi Agent bắt đầu task từ `dev/p0-unified` đã xác minh; feature branch ngắn hạn; không tạo worktree ngoài khi chưa được cấp quyền.
 - Task chưa hoàn thành nếu source chưa hội tụ + kiểm thử phù hợp. Không nhiều Agent đồng thời thay đổi Git index/branch/shared runtime.
 - PRESERVE_PENDING (bảo toàn bằng Git ref, không merge): B3 `ac59ea3`, Hotfix `be17908`/`fffce6a`. Preserve refs: `preserve/be-77547c3`, `preserve/fe-d034e9b`, `preserve/workflow-m1-69a8569`, `preserve/hotfix-fffce6a`.
-- LOCAL_ONLY — REMOTE_SYNC_PENDING (chưa có quyền push).
+- PUSHED `origin/dev/p0-unified` = `e96a42e` (verify ls-remote khớp local SHA). Accepted `2fc46cf` giữ nguyên, không force-push.
