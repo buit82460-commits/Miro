@@ -19,6 +19,8 @@ export function BeConversationPanel() {
   const [text, setText] = useState("");
   const [followRef, setFollowRef] = useState<string>("");
   const [hist, setHist] = useState<BeConversationHistory | null>(null);
+  const [apprItem, setApprItem] = useState("0");
+  const [apprScope, setApprScope] = useState("library");
   const [state, setState] = useState<"idle" | "loading" | "sending" | "error">("idle");
   const [note, setNote] = useState("");
   const stream = useTurnStream(convId, turnId);
@@ -113,6 +115,30 @@ export function BeConversationPanel() {
     } catch (e) {
       setState("idle");
       setNote(e instanceof Error ? e.message : "Gửi follow-up thất bại");
+    }
+  };
+
+  const doApprove = async () => {
+    if (!convId) return;
+    try {
+      await ConversationsService.approve(convId, {
+        item: Number(apprItem) || 0,
+        scope: apprScope || "library",
+        revision: 1,
+      });
+      setNote(`Đã duyệt (item ${apprItem}, scope ${apprScope}) — Agent Loop được dispatch tool mutating.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Duyệt thất bại");
+    }
+  };
+
+  const doRevoke = async () => {
+    if (!convId) return;
+    try {
+      await ConversationsService.revoke(convId, Number(apprItem) || 0);
+      setNote(`Đã thu hồi approval (item ${apprItem}).`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Thu hồi thất bại");
     }
   };
 
@@ -248,6 +274,36 @@ export function BeConversationPanel() {
           </TactileButton>
           <TactileButton variant="tactile-pill" size="xs" onClick={() => void stopAll()}>
             Stop all
+          </TactileButton>
+        </div>
+      )}
+
+      {/* Approval / Revoke: shared authorization boundary (TaskService store).
+          Phải duyệt trước khi Agent Loop dispatch tool mutating. */}
+      {convId && (
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#DED6C6]">
+          <span className="text-[11px] font-extrabold uppercase text-[#6E582C]">Phê duyệt</span>
+          <input
+            value={apprItem}
+            onChange={(e) => setApprItem(e.target.value)}
+            placeholder="item"
+            inputMode="numeric"
+            className="w-[64px] rounded-lg border border-[#CFC4B0] bg-white px-2 py-1.5 text-[11.5px] font-mono"
+          />
+          <select
+            value={apprScope}
+            onChange={(e) => setApprScope(e.target.value)}
+            className="rounded-lg border border-[#CFC4B0] bg-white px-2 py-1.5 text-[11.5px]"
+          >
+            <option value="library">library</option>
+            <option value="edit">edit</option>
+            <option value="workflow">workflow</option>
+          </select>
+          <TactileButton variant="warm-bronze" size="xs" onClick={() => void doApprove()}>
+            Duyệt (Approve)
+          </TactileButton>
+          <TactileButton variant="tactile-pill" size="xs" onClick={() => void doRevoke()}>
+            Thu hồi (Revoke)
           </TactileButton>
         </div>
       )}

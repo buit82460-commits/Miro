@@ -197,3 +197,117 @@ def test_cancel_before_dispatch_no_tool_run(tmp_path):
     v1 = loop.run_turn(conv["id"], t1["turn_id"])
     assert v1["status"] == "cancelled"
     assert llm.calls == 0  # early-return: LLM khong goi, tool khong chay
+
+
+def test_handler_factory_covers_native_tools(tmp_path):
+    """Ho tro Workflow production handler injection: factory tra ve handlers
+    that cho ca 8 tools (library.* can LibraryService; con lai co stubs)."""
+    from miro.agent.executor import build_capability_handlers
+    from miro.library.service import LibraryService
+    from miro.library.store import LibraryStore
+
+    lib = LibraryService(LibraryStore(tmp_path / "lib.db"))
+    handlers = build_capability_handlers(library=lib)
+    for tool in ("library.import_asset", "library.tag_asset",
+                 "editor.set_voice", "editor.cut", "web.search",
+                 "web.read", "report.synthesize", "editor.preview"):
+        assert tool in handlers, tool
+    # Thieu library -> library handlers absent (contract BLOCKED trung thuc)
+    bare = build_capability_handlers(library=None)
+    assert "library.import_asset" not in bare
+    assert "web.search" in bare
+
+
+def test_message_dedupe_idempotent(tmp_path):
+    """Idempotency: cung (conv, turn, role, body) -> deduped, khong nhan doi."""
+    _, _, _, _, mgr = _stack(tmp_path)
+    conv = mgr.create()
+    t1 = mgr.post_message(conv["id"], "hello")
+    store = mgr._store
+    m1 = store.add_message(conv["id"], t1["turn_id"], "user", "hello")
+    m2 = store.add_message(conv["id"], t1["turn_id"], "user", "hello")
+    assert m1["deduped"] is True  # post_message da tao 1 lan
+    assert m2["deduped"] is True
+    msgs = store.messages_of(conv["id"])
+    bodies = [m["body"] for m in msgs if m["body"] == "hello"]
+    assert len(bodies) == 1
+
+
+def test_restart_recovery_conversation_persists(tmp_path):
+    """Restart recovery: reopen DB moi, conversation/history con nguyen."""
+    from miro.conversations.store import ConversationStore
+
+    db = tmp_path / "conv.db"
+    s1 = ConversationStore(db)
+    c = s1.create_conversation("keep me")
+    s1.add_message(c["id"], "t-1", "user", "persist this")
+    del s1
+    s2 = ConversationStore(db)
+    assert s2.get_conversation(c["id"]) is not None
+    msgs = s2.messages_of(c["id"])
+    assert any(m["body"] == "persist this" for m in msgs)
+
+
+def test_restart_recovery_permission_persists(tmp_path):
+    """Restart recovery: grant tren SQLite store song restart van con."""
+    from miro.permissions.store import PermissionStore
+
+    db = tmp_path / "perms.db"
+    p1 = PermissionStore(db_path=db)
+    p1.grant("conv-1", 0, "library", 1)
+    del p1
+    p2 = PermissionStore(db_path=db)
+    assert p2.check("conv-1", 0, "library", 1) is not None
+
+
+def test_real_llm_blocked_without_credential(tmp_path, monkeypatch):
+    """Real LLM E2E BLOCKED khi chua co credential: build_real_adapter
+    tra None -> caller bao loi that, khong fallback Fake."""
+    from miro.conversations.provider import AIProviderStore
+
+    monkeypatch.delenv("MIRO_AI_API_KEY", raising=False)
+    monkeypatch.delenv("MIRO_AI_KEY_FILE", raising=False)
+    store = AIProviderStore(path=tmp_path / "ai_provider.json")
+    # Khong config baseURL/model/key -> None (fail-closed)
+    assert store.build_real_adapter() is None
+
+
+def test_workflow_handler_injection_wiring(tmp_path, monkeypatch):
+    """Production wiring: Workflow engine nhan capability_handlers that
+    (library.* + stubs), khong con BLOCKED khi backend san sang."""
+    import shutil
+
+    d = tmp_path / "bedb"
+    if d.exists():
+        shutil.rmtree(d)
+    monkeypatch.setenv("MIRO_BE_DB_DIR", str(d))
+    import importlib
+
+    import miro.main as main
+    importlib.reload(main)
+    eng = main.app.state.workflow_engine
+    handlers = getattr(eng, "capability_handlers", None)
+    assert handlers, "engine thieu capability_handlers"
+    assert "library.import_asset" in handlers
+    assert "web.search" in handlers
+
+
+def test_no_auto_retry_on_unknown_failure():
+    """Retry policy: contract khong tu retry — UNKNOWN/HANDLER_FAILED tra
+    receipt loi 1 lan, caller (loop/engine) quyet dinh co retry hay khong."""
+    from miro.agent import default_registry
+    from miro.agent.capability import invoke_capability
+    from miro.permissions.store import PermissionStore
+
+    calls = {"n": 0}
+
+    def flaky(_tool: str, _args: dict) -> dict:
+        calls["n"] += 1
+        raise RuntimeError("boom")
+
+    receipt = invoke_capability(
+        default_registry(include_library=True), PermissionStore(),
+        "web.search", {"query": "x"},
+        task_id="t", correlation_id="c", handler=flaky)
+    assert not receipt.ok
+    assert calls["n"] == 1  # chi goi 1 lan, khong tu retry

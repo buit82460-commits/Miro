@@ -136,3 +136,50 @@ def test_no_credentials_in_history(tmp_path):
     blob = str(raw)
     assert "SECRET-123" not in blob
     assert "ok" in blob
+
+
+def test_native_namespace_binding_and_approval(tmp_path):
+    """Namespace `wf-run:<run_id>` — contract cam merge voi task-*/conv-*.
+
+    - Chua grant dung scope -> APPROVAL_REQUIRED, khong thuc thi.
+    - Grant sai scope -> SCOPE_DENIED. Sai revision -> STALE_REVISION.
+    - Grant dung (scope library, revision khop, namespaced task_id)
+      -> completed that kem correlation_id + capability.
+    """
+    from miro.agent.registry import default_registry as _reg
+    from miro.permissions.store import PermissionStore as _Perms
+    perms = _Perms()
+    reg = _reg(include_library=True)
+    store, svc, eng = _svc(tmp_path)
+    eng.permissions = perms
+    eng.tools = reg
+    eng.capability_handlers = {"library.import_asset":
+                               lambda t, a: {"asset_id": "a1"}}
+    svc.create(_wf([
+        {"id": "n1", "type": "manual", "title": "S", "next": ["n2"]},
+        {"id": "n2", "type": "native_tool", "title": "Imp",
+         "config": {"tool": "library.import_asset", "path": "/x",
+                    "expected_revision": 5}},
+    ]))
+    st = eng.start("wf-t1", {})
+    assert st["status"] == "failed"
+    assert st["error"]["code"] == "APPROVAL_REQUIRED"
+    run = st["id"]
+    perms.grant(f"wf-run:{run}", st["node_index"],
+                scope="workflow", revision=5)
+    st2 = eng.retry_node(run, "n2")
+    assert st2["status"] == "failed"
+    assert st2["error"]["code"] == "SCOPE_DENIED"
+    perms.grant(f"wf-run:{run}", st["node_index"],
+                scope="library", revision=1)
+    st3 = eng.retry_node(run, "n2")
+    assert st3["status"] == "failed"
+    assert st3["error"]["code"] == "STALE_REVISION"
+    perms.grant(f"wf-run:{run}", st["node_index"],
+                scope="library", revision=5)
+    st4 = eng.retry_node(run, "n2")
+    assert st4["status"] == "completed"
+    out = st4["node_runs"][1]["output"]
+    assert out["asset_id"] == "a1"
+    assert out["correlation_id"] == f"{run}:n2"
+    assert out["capability"] == "library_import"

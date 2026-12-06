@@ -352,7 +352,8 @@ class Engine:
             if spec.mutating and self.permissions is None:
                 raise WorkflowError("MUTATING_DENIED_M1",
                                     f"Tool '{tool}' mutating: M1 deny, can approval flow M2.")
-            return self._invoke_native(run_id, snap, nid, tool, spec, cfg)
+            return self._invoke_native(snap.get("id", ""), snap, nid,
+                                      tool, spec, cfg)
         if ntype == "schedule":
             raise WorkflowError("NOT_SUPPORTED_M1",
                                 "Schedule dispatch thuoc M2.")
@@ -365,8 +366,14 @@ class Engine:
                        tool: str, spec, cfg: dict) -> dict:
         """native_tool qua shared execution boundary (invoke_capability).
 
-        - Identity: run_id lam task_id, node_index lam item_index.
-        - Scope/revision tu ToolSpec binding; correlation_id run:node.
+        - Identity: task_id namespaced `wf-run:<run_id>` (KHONG dung run_id
+          tran — contract cam merge namespace voi task-*/conv-*).
+          item_index = node_index de tach namespace them mot lop.
+          Approval workflow (scope='workflow', task_id=run_id) KHONG
+          tu dong grant cho native — mutating doi grant rieng dung
+          scope cua ToolSpec tren namespaced task_id.
+        - Scope/revision tu ToolSpec binding; correlation_id run:node
+          chi de lien ket, khong thay admission.
         - Read-only khong can approval (giong AgentExecutor).
         - Mutating doi PermissionStore.check — thieu grant -> APPROVAL_REQUIRED
           hoac SCOPE_DENIED/STALE_REVISION, khong thuc thi.
@@ -390,7 +397,8 @@ class Engine:
                                 f"Tool '{tool}' BLOCKED: chua co handler that.")
         receipt = invoke_capability(
             self.tools, perms or PermissionStore(), tool, args,
-            task_id=run_id, item_index=int(snap.get("node_index", 0)),
+            task_id=f"wf-run:{run_id}",
+            item_index=int(snap.get("node_index", 0)),
             expected_revision=expected,
             correlation_id=f"{run_id}:{nid}",
             stop_flag=stop_flag, handler=handler)

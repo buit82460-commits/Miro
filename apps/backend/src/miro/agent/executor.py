@@ -22,6 +22,33 @@ class StepResult:
     detail: dict = field(default_factory=dict)
 
 
+def default_registry_allowlist():
+    from .registry import default_registry
+    return default_registry(include_library=True)
+
+
+def build_capability_handlers(library=None, remote=None) -> dict:
+    """Factory handler that cho Workflow engine (production injection).
+
+    Cung backend nhu AgentExecutor._handler_for: library.* -> LibraryService;
+    editor.*/web.*/report.* -> EditorRemote + honest-empty stubs.
+    Workflow truyen dict nay vao Engine(capability_handlers=...) — khong con
+    NATIVE_BLOCKED_NO_CONTRACT khi backend san sang; thieu library ->
+    handler absent -> contract BLOCKED trung thuc.
+    """
+    _ex = AgentExecutor(default_registry_allowlist(),
+                        library=library,
+                        remote=remote or EditorRemote())
+    out: dict = {}
+    for tool in ("library.import_asset", "library.tag_asset",
+                 "editor.set_voice", "editor.cut", "web.search",
+                 "web.read", "report.synthesize", "editor.preview"):
+        h = _ex._handler_for(tool)
+        if h is not None:
+            out[tool] = h
+    return out
+
+
 @dataclass
 class EditorRemote:
     """Gia lap backend editor co revision (nhu FakeRemote cua tasks/service)."""
@@ -56,7 +83,6 @@ class AgentExecutor:
         self.library = library
         self.stop_flag = stop_flag
         self.receipts: list[dict] = []
-
     def _handler_for(self, tool: str):
         """Handler ownership: mutating tool that co backend that.
 

@@ -419,8 +419,17 @@ def _init_automation_state() -> None:
         _perms = getattr(_task_service, "permissions", None)
     except Exception:
         _perms = None
+    # BE-M2/M3: production handler injection — Workflow engine dung chung
+    # backend that (library.* + editor stubs) qua contract invoke_capability.
+    # Thieu LibraryService -> handler absent -> NATIVE_BLOCKED_NO_CONTRACT.
+    try:
+        from miro.agent.executor import build_capability_handlers as _handlers
+        _lib = getattr(app.state, "threads_services", [None])[0]
+        _cap_handlers = _handlers(library=_lib)
+    except Exception:
+        _cap_handlers = {}
     engine = _Engine(store, service, permissions=_perms,
-                     tools=_agent_tools())
+                     tools=_agent_tools(), capability_handlers=_cap_handlers)
     app.state.workflow_store = store
     app.state.workflow_service = service
     app.state.workflow_engine = engine

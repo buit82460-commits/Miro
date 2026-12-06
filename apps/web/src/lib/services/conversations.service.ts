@@ -45,6 +45,15 @@ export type BeConversationHistory = {
   turns: BeTurn[];
   [key: string]: unknown;
 };
+export type BeApproval = {
+  id?: string;
+  conversation_id?: string;
+  item?: number;
+  scope?: string;
+  revision?: number;
+  status?: string;
+  [key: string]: unknown;
+};
 export type SseEvent = {
   seq: number;
   type: string;
@@ -75,6 +84,16 @@ export const ConversationsService = {
   },
   stopAll(convId: string): Promise<unknown> {
     return api.post(`${PREFIX}/${encodeURIComponent(convId)}/stop-all`, { confirm: true });
+  },
+  approve(convId: string, input: { item?: number; scope?: string; revision?: number }): Promise<BeApproval> {
+    return api.post<BeApproval>(`${PREFIX}/${encodeURIComponent(convId)}/approve`, {
+      item: input.item ?? 0,
+      scope: input.scope ?? "library",
+      revision: input.revision ?? 1,
+    });
+  },
+  revoke(convId: string, item = 0): Promise<{ revoked: boolean }> {
+    return api.post<{ revoked: boolean }>(`${PREFIX}/${encodeURIComponent(convId)}/revoke`, { item });
   },
   streamUrl(convId: string, turnId: string, afterSeq = 0): string {
     return `${PREFIX}/${encodeURIComponent(convId)}/turns/${encodeURIComponent(turnId)}/stream?after_seq=${afterSeq}`;
