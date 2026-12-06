@@ -2,7 +2,7 @@
 
 - asset_id step 2 lay tu output step 1 (dependency nghiep vu that).
 - approval scope library; thieu approval -> APPROVAL_REQUIRED, khong doi state.
-- unknown tool -> UNSUPPORTED_INTENT; thieu library handler -> UNAVAILABLE.
+- unknown tool -> UNSUPPORTED_INTENT; thieu library handler -> HANDLER_MISSING.
 """
 from __future__ import annotations
 
@@ -69,6 +69,11 @@ def test_library_without_approval_blocked(tmp_path):
 
 
 def test_library_unavailable_honest(tmp_path):
+    """Thieu library backend -> HANDLER_MISSING trung thuc (contract chung).
+
+    Executor dung invoke_capability: approval pass nhung khong co handler
+    -> tu choi, khong bia ket qua, khong doi state.
+    """
     reg, perms, remote, _, _ = _stack(tmp_path)
     ex = AgentExecutor(reg, perms, remote, library=None)
     perms.grant("t", 0, "library", revision=3)
@@ -77,7 +82,7 @@ def test_library_unavailable_honest(tmp_path):
                  args={"path": "x", "expected_revision": 3})])
     with pytest.raises(PermissionError) as exc:
         ex.run("t", 0, plan)
-    assert exc.value.code == "UNAVAILABLE"
+    assert exc.value.code == "HANDLER_MISSING"
 
 
 def test_unknown_tool_still_fail_closed(tmp_path):

@@ -28,8 +28,9 @@ class SyncLlmAdapter(LLMProvider):
 
     name = "real"
 
-    def __init__(self, provider: LlmProvider):
+    def __init__(self, provider: LlmProvider, timeout_s: float = 60.0):
         self._provider = provider
+        self._timeout_s = float(timeout_s)
 
     def chat(self, messages: list[LLMMessage], **kwargs: Any) -> LLMResponse:
         prompt = "\n".join(
@@ -40,8 +41,18 @@ class SyncLlmAdapter(LLMProvider):
             max_tokens=int(kwargs.get("max_tokens", 800)),
             temperature=float(kwargs.get("temperature", 0.0)),
         )
+        import concurrent.futures as _fut
+        # BE-M3: timeout fail-closed — provider treo khong duoc ket loop.
+        # Khong retry o day (retry la viec cua caller khi loi xac dinh
+        # khong phai side-effect); loi tra ve trung thuc.
         try:
-            out = asyncio.run(self._provider.complete(req))
+            with _fut.ThreadPoolExecutor(max_workers=1) as _ex:
+                out = _ex.submit(
+                    asyncio.run, self._provider.complete(req)).result(
+                        timeout=self._timeout_s)
+        except _fut.TimeoutError as exc:
+            raise LLMProviderError("LLM_TIMEOUT",
+                                   f"Provider qua {self._timeout_s:g}s.") from exc
         except IntegrationError as exc:
             raise LLMProviderError(exc.code, exc.message) from exc
         text = str(out.get("text") or "").strip()

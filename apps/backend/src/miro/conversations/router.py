@@ -87,10 +87,54 @@ def _loop_provider(request: Request):
                             "Chua cau hinh AI Provider (Settings ΓåÆ AI Provider).")
 
 
+def _loop_executor(request: Request):
+    """BE-M2 production wiring: AgentLoop dispatch that qua contract chung.
+
+    Shared authorization boundary: dung CHUNG PermissionStore instance cua
+    Task Runtime (app.state.task_service.permissions) — khong tao store/DB
+    rieng. Grant/revoke mot noi, Agent Core va Workflow cung thay.
+    - task_id namespace: conversation_id (conv-*) — khong trung voi Task ID
+      cua Task Runtime (task-*) hay Workflow Run ID (run-*) trong cung store;
+      scope tach biet ("library" vs "edit"/"workflow").
+    - Test-inject: app.state.agent_executor (tests gan san).
+    - Chua grant approval -> contract fail-closed APPROVAL_REQUIRED;
+      khong auto-grant o day.
+    """
+    app = request.app
+    inj = getattr(app.state, "agent_executor", None)
+    if inj is not None:
+        return inj
+    cached = getattr(app.state, "agent_executor_prod", None)
+    if cached is not None:
+        return cached
+    try:
+        from ..agent import AgentExecutor, default_registry
+        from ..permissions.store import PermissionStore
+        perms = getattr(getattr(app.state, "task_service", None),
+                        "permissions", None)
+        if perms is None:
+            # Ngoai production app (unit tests): RAM-only, khong tao DB rieng.
+            perms = PermissionStore()
+        library = None
+        try:
+            library = app.state.threads_services[0]
+        except Exception:
+            library = None
+        ex = AgentExecutor(
+            default_registry(include_library=True),
+            perms,
+            library=library)
+        app.state.agent_executor_prod = ex
+        return ex
+    except Exception:
+        return None
+
+
 def _run_loop_sync(request: Request, conv_id: str, turn_id: str) -> dict:
     from ..agent.loop import AgentLoop
     store = request.app.state.conversation_manager._store
-    loop = AgentLoop(store, _loop_provider(request))
+    loop = AgentLoop(store, _loop_provider(request),
+                     executor=_loop_executor(request), task_id=conv_id)
     store.append_event(turn_id, "message.accepted",
                        {"conversation_id": conv_id, "turn_id": turn_id})
     return loop.run_turn(conv_id, turn_id)
@@ -106,6 +150,33 @@ def _schedule_loop(request: Request, conv_id: str, turn_id: str) -> None:
     if runner is None:
         return  # khong co background runner: client poll turn status
     runner(_run_loop_async(request.app, conv_id, turn_id))
+
+
+def _loop_executor_async(app) -> object | None:
+    # Shared authorization boundary: cung PermissionStore cua Task Runtime.
+    cached = getattr(app.state, "agent_executor_prod", None)
+    if cached is not None:
+        return cached
+    try:
+        from ..agent import AgentExecutor, default_registry
+        from ..permissions.store import PermissionStore
+        perms = getattr(getattr(app.state, "task_service", None),
+                        "permissions", None)
+        if perms is None:
+            perms = PermissionStore()
+        library = None
+        try:
+            library = app.state.threads_services[0]
+        except Exception:
+            library = None
+        ex = AgentExecutor(
+            default_registry(include_library=True),
+            perms,
+            library=library)
+        app.state.agent_executor_prod = ex
+        return ex
+    except Exception:
+        return None
 
 
 async def _run_loop_async(app, conv_id: str, turn_id: str) -> None:
@@ -124,7 +195,8 @@ async def _run_loop_async(app, conv_id: str, turn_id: str) -> None:
         store.append_event(turn_id, "turn.failed",
                            {"error": "PROVIDER_NOT_CONFIGURED"})
         return
-    AgentLoop(store, prov).run_turn(conv_id, turn_id)
+    AgentLoop(store, prov, executor=_loop_executor_async(app),
+              task_id=conv_id).run_turn(conv_id, turn_id)
 
 
 @router.get("/{conv_id}/turns/{turn_id}/stream")
@@ -152,6 +224,59 @@ async def get_turn(conv_id: str, turn_id: str, request: Request):
         return _mgr(request).get_turn(conv_id, turn_id)
     except ConversationError as exc:
         return _err(exc)
+
+
+@router.post("/{conv_id}/approve")
+async def approve_conversation(conv_id: str, body: dict, request: Request):
+    """Grant scope tren SHARED authorization boundary (TaskService store).
+
+    Namespace: conv_id (conv-*) — khong trung task-*/run-* nho prefix khac
+    nhau; scope rieng ('library' vs 'edit'/'workflow'). FE goi sau khi user
+    duyet de AgentLoop dispatch duoc tool mutating.
+    """
+    try:
+        _mgr(request).history(conv_id, 1)
+    except ConversationError as exc:
+        return _err(exc)
+    try:
+        perms = getattr(getattr(request.app.state, "task_service", None),
+                        "permissions", None)
+        if perms is None:
+            from ..permissions.store import PermissionStore
+            perms = PermissionStore()
+        b = body or {}
+        ap = perms.grant(conv_id, int(b.get("item", 0)),
+                         str(b.get("scope") or "library"),
+                         int(b.get("revision", 1)))
+        return ap.model_dump()
+    except Exception as exc:
+        from ..permissions.store import PermissionError as _PE
+        code = exc.code if isinstance(exc, _PE) else "APPROVAL_FAILED"
+        return JSONResponse(status_code=400,
+                            content={"detail": {"code": code,
+                                                "message": str(exc)}})
+
+
+@router.post("/{conv_id}/revoke")
+async def revoke_conversation(conv_id: str, body: dict, request: Request):
+    try:
+        _mgr(request).history(conv_id, 1)
+    except ConversationError as exc:
+        return _err(exc)
+    try:
+        perms = getattr(getattr(request.app.state, "task_service", None),
+                        "permissions", None)
+        if perms is None:
+            from ..permissions.store import PermissionError as _PE
+            raise _PE("APPROVAL_NOT_FOUND", "No approval to revoke.")
+        perms.revoke(conv_id, int((body or {}).get("item", 0)))
+        return {"revoked": True}
+    except Exception as exc:
+        from ..permissions.store import PermissionError as _PE
+        code = exc.code if isinstance(exc, _PE) else "REVOKE_FAILED"
+        return JSONResponse(status_code=400,
+                            content={"detail": {"code": code,
+                                                "message": str(exc)}})
 
 
 @router.post("/{conv_id}/follow-up")

@@ -48,14 +48,42 @@ class EditorRemote:
 
 class AgentExecutor:
     def __init__(self, registry: ToolRegistry, permissions: PermissionStore | None = None,
-                 remote: EditorRemote | None = None, library=None):
+                 remote: EditorRemote | None = None, library=None,
+                 stop_flag=None):
         self.registry = registry
         self.permissions = permissions or PermissionStore()
         self.remote = remote or EditorRemote()
         self.library = library
+        self.stop_flag = stop_flag
         self.receipts: list[dict] = []
 
-    def run(self, task_id: str, item: int, plan: Plan) -> list[StepResult]:
+    def _handler_for(self, tool: str):
+        """Handler ownership: mutating tool that co backend that.
+
+        - library.* -> LibraryService (inject).
+        - editor.* -> EditorRemote (voice/cut that qua revision).
+        - Khong co backend -> None (contract tra HANDLER_MISSING trung thuc).
+        """
+        if tool in ("library.import_asset", "library.tag_asset"):
+            if self.library is None:
+                return None
+            def _lib(_tool: str, _args: dict) -> dict:
+                return self._run_library(_tool, _args)
+            return _lib
+        if tool in ("editor.set_voice", "editor.cut", "web.search",
+                    "web.read", "report.synthesize", "editor.preview"):
+            # EditorRemote + honest-empty stubs thuoc executor (BE-M2).
+            def _local(_tool: str, _args: dict) -> dict:
+                if _tool in ("editor.set_voice", "editor.cut"):
+                    exp = int(_args.get("expected_revision", 0))
+                    return self._run_mutating(_tool, _args, exp)
+                return self._run_readonly(_tool, _args)
+            return _local
+        return None
+
+    def run(self, task_id: str, item: int, plan: Plan,
+            correlation_id: str = "") -> list[StepResult]:
+        from .capability import invoke_capability
         results: list[StepResult] = []
         for step in plan.steps:
             try:
@@ -74,15 +102,39 @@ class AgentExecutor:
                 results.append(StepResult(tool=step.tool, ok=True,
                                           revision=self.remote.revision, detail=detail))
                 self.receipts.append({"tool": step.tool, "approval": "auto",
-                                      "revision": self.remote.revision})
+                                      "revision": self.remote.revision,
+                                      "correlation_id": correlation_id})
                 continue
             expected = int(step.args.get("expected_revision", 0))
-            self.permissions.check(task_id, item, scope=spec.scope, revision=expected)
-            detail = self._run_mutating(step.tool, step.args, expected)
+            receipt = invoke_capability(
+                self.registry, self.permissions, step.tool, step.args,
+                task_id=task_id, item_index=item,
+                expected_revision=expected,
+                correlation_id=correlation_id or f"{task_id}/{item}",
+                stop_flag=self.stop_flag,
+                handler=self._handler_for(step.tool),
+            )
+            if not receipt.ok:
+                self.receipts.append({"tool": step.tool,
+                                      "approval": "denied",
+                                      "revision": None,
+                                      "correlation_id": receipt.correlation_id,
+                                      "error": receipt.error})
+                results.append(StepResult(tool=step.tool, ok=False,
+                                          detail={"error": receipt.error,
+                                                  "correlation_id":
+                                                  receipt.correlation_id}))
+                if receipt.error in ("UNSUPPORTED_INTENT",):
+                    raise PermissionError(receipt.error, step.tool)
+                raise PermissionError(receipt.error,
+                                        f"Tool '{step.tool}' bi tu choi: "
+                                        f"{receipt.error}.")
+            detail = dict(receipt.detail)
             results.append(StepResult(tool=step.tool, ok=True,
                                       revision=detail.get("revision"), detail=detail))
             self.receipts.append({"tool": step.tool, "approval": "granted",
-                                  "revision": detail.get("revision")})
+                                  "revision": detail.get("revision"),
+                                  "correlation_id": receipt.correlation_id})
         return results
 
     def _run_readonly(self, tool: str, args: dict) -> dict:
@@ -121,11 +173,10 @@ class AgentExecutor:
         library.import_asset(path, tags) -> {asset_id, sha256, duplicate}
         library.tag_asset(asset_id, tags) -> {asset_id, tags}
         asset_id cua step sau lay tu output step truoc (dependency nghiep vu).
-        Thieu library handler -> UNAVAILABLE trung thuc, khong bia ket qua.
+        Contract (invoke_capability) da chan HANDLER_MISSING khi self.library
+        la None — day chi con handlers that.
         """
-        if self.library is None:
-            raise PermissionError("UNAVAILABLE",
-                                  f"Tool '{tool}' chua co backend (library unavailable).")
+        assert self.library is not None, "contract guarantees handler"
         if tool == "library.import_asset":
             asset = self.library.import_asset(
                 str(args.get("path") or ""),

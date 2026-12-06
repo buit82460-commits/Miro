@@ -28,6 +28,23 @@ export type BeTurn = {
   [key: string]: unknown;
 };
 
+export type BeMessage = {
+  id: string;
+  conversation_id: string;
+  turn_id: string;
+  role: string;
+  body: string;
+  task_id?: string;
+  created_at?: string;
+  [key: string]: unknown;
+};
+
+export type BeConversationHistory = {
+  conversation: BeConversation;
+  messages: BeMessage[];
+  turns: BeTurn[];
+  [key: string]: unknown;
+};
 export type SseEvent = {
   seq: number;
   type: string;
@@ -41,8 +58,8 @@ export const ConversationsService = {
   create(input: { title?: string; account_id?: string }): Promise<BeConversation> {
     return api.post<BeConversation>(PREFIX, input);
   },
-  history(convId: string, limit = 200): Promise<unknown> {
-    return api.get<unknown>(`${PREFIX}/${encodeURIComponent(convId)}?limit=${limit}`);
+  history(convId: string, limit = 200): Promise<BeConversationHistory> {
+    return api.get<BeConversationHistory>(`${PREFIX}/${encodeURIComponent(convId)}?limit=${limit}`);
   },
   postMessage(convId: string, input: { message: string; account_id?: string; task_ref?: string }): Promise<BeMessageOut> {
     return api.post<BeMessageOut>(`${PREFIX}/${encodeURIComponent(convId)}/messages`, input);

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ConversationsService, type BeConversation } from "@/lib/services/conversations.service";
+import { ConversationsService, type BeConversation, type BeConversationHistory } from "@/lib/services/conversations.service";
 import { useTurnStream } from "@/hooks/data/useTurnStream";
 import {
   TactileButton,
@@ -17,6 +17,8 @@ export function BeConversationPanel() {
   const [convId, setConvId] = useState<string | null>(null);
   const [turnId, setTurnId] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const [followRef, setFollowRef] = useState<string>("");
+  const [hist, setHist] = useState<BeConversationHistory | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "sending" | "error">("idle");
   const [note, setNote] = useState("");
   const stream = useTurnStream(convId, turnId);
@@ -39,6 +41,33 @@ export function BeConversationPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Persisted history: nạp khi đổi conversation (reload-safe, BE-owned).
+  useEffect(() => {
+    if (!convId) {
+      setHist(null);
+      return;
+    }
+    let cancelled = false;
+    ConversationsService.history(convId, 200)
+      .then((h) => {
+        if (!cancelled) {
+          setHist(h);
+          const turns = Array.isArray(h.turns) ? h.turns : [];
+          const lastActive = turns.find(
+            (t) => !["completed", "failed", "cancelled", "stopped"].includes(String(t.status)),
+          );
+          if (lastActive) setTurnId(String(lastActive.turn_id ?? lastActive.id ?? ""));
+          else setTurnId(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setHist(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [convId]);
 
   const create = async () => {
     try {
@@ -65,6 +94,35 @@ export function BeConversationPanel() {
     } catch (e) {
       setState("idle");
       setNote(e instanceof Error ? e.message : "Gửi thất bại");
+    }
+  };
+
+  const followUp = async () => {
+    const msg = text.trim();
+    // ref_turn_id: ưu tiên turn user chọn, fallback turn SSE hiện tại.
+    const ref = followRef || turnId || "";
+    if (!msg || !convId || !ref || state === "sending") return;
+    setState("sending");
+    try {
+      const out = await ConversationsService.followUp(convId, { message: msg.slice(0, 4000), ref_turn_id: ref });
+      setTurnId(String(out.turn_id));
+      setText("");
+      setFollowRef("");
+      setState("idle");
+      setNote(`Đã nhận follow-up (turn ${String(out.turn_id).slice(0, 8)}…, ref ${ref.slice(0, 8)}…) — đang stream.`);
+    } catch (e) {
+      setState("idle");
+      setNote(e instanceof Error ? e.message : "Gửi follow-up thất bại");
+    }
+  };
+
+  const stopAll = async () => {
+    if (!convId) return;
+    try {
+      await ConversationsService.stopAll(convId);
+      setNote("Đã gửi stop-all turns.");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "Stop-all thất bại");
     }
   };
 
@@ -145,6 +203,53 @@ export function BeConversationPanel() {
 
       {note && state !== "error" && (
         <p className="text-[11.5px] font-bold text-[#4E4A40]">{note}</p>
+      )}
+
+      {/* Persisted history (BE-owned, reload-safe) */}
+      {hist && Array.isArray(hist.messages) && hist.messages.length > 0 && (
+        <div className="pt-1 border-t border-[#DED6C6] space-y-1.5">
+          <span className="text-[11px] font-extrabold uppercase text-[#6E582C]">
+            Lịch sử BE ({hist.messages.length} tin)
+          </span>
+          <div className="max-h-[220px] overflow-y-auto space-y-1">
+            {hist.messages.map((m) => (
+              <div
+                key={String(m.id)}
+                className="rounded-lg bg-white border border-[#DED6C6] px-2 py-1 text-[11.5px]"
+              >
+                <span
+                  className={`font-mono font-bold ${m.role === "user" ? "text-[#1D6F42]" : "text-[#6E582C]"}`}
+                >
+                  [{m.role}]
+                </span>{" "}
+                <span className="text-[#4E4A40]">{String(m.body ?? "").slice(0, 300)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Follow-up: gửi message tham chiếu turn trước */}
+      {convId && (
+        <div className="flex items-center gap-2">
+          <input
+            value={followRef}
+            onChange={(e) => setFollowRef(e.target.value)}
+            placeholder="ref_turn_id (để trống = dùng turn hiện tại)…"
+            className="w-[220px] rounded-lg border border-[#CFC4B0] bg-white px-2 py-1.5 text-[11.5px] font-mono"
+          />
+          <TactileButton
+            variant="tactile-pill"
+            size="xs"
+            disabled={!convId || !text.trim() || (!followRef && !turnId)}
+            onClick={() => void followUp()}
+          >
+            Follow-up
+          </TactileButton>
+          <TactileButton variant="tactile-pill" size="xs" onClick={() => void stopAll()}>
+            Stop all
+          </TactileButton>
+        </div>
       )}
 
       {turnId && (
