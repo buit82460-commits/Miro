@@ -217,3 +217,13 @@ Mỗi Agent chịu trách nhiệm bảo toàn toàn bộ thành quả thuộc nh
 - Không reset/clean/stash shared working tree; không merge/push khi chưa được phép.
 - Phân biệt dữ liệu Git (source/test/docs) với state động (DB runtime, lock,
   heartbeat, checkpoint tạm) — state động không commit máy móc.
+
+## Canonical Development Baseline (P0 2026-12-06)
+
+- Repository chính duy nhất: `C:/Miro`. Branch phát triển chính thức: `dev/p0-unified`.
+- Development baseline: `63bb182` (hội tụ FE Phase A + BE checkpoint + Workflow M1 + capability contract + test isolation + remediation; dev, NOT ACCEPTED).
+- Accepted release baseline giữ nguyên: `2fc46cf` (`batch00/convergence`). Development baseline KHÔNG đồng nghĩa ACCEPTED.
+- Mọi Agent bắt đầu task từ `dev/p0-unified` đã xác minh; feature branch ngắn hạn; không tạo worktree ngoài khi chưa được cấp quyền.
+- Task chưa hoàn thành nếu source chưa hội tụ + kiểm thử phù hợp. Không nhiều Agent đồng thời thay đổi Git index/branch/shared runtime.
+- PRESERVE_PENDING (bảo toàn bằng Git ref, không merge): B3 `ac59ea3`, Hotfix `be17908`/`fffce6a`. Preserve refs: `preserve/be-77547c3`, `preserve/fe-d034e9b`, `preserve/workflow-m1-69a8569`, `preserve/hotfix-fffce6a`.
+- LOCAL_ONLY — REMOTE_SYNC_PENDING (chưa có quyền push).
