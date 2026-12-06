@@ -69,6 +69,7 @@ def test_all_six_registered_tools_execute():
     from miro.agent import Plan, PlanStep
     reg, perms, remote = _stack()
     assert reg.names() == ["editor.cut", "editor.preview", "editor.set_voice",
+                           "library.import_asset", "library.tag_asset",
                            "report.synthesize", "web.read", "web.search"]
     perms.grant("t6", 0, "edit", revision=3)
     plan = Plan(

@@ -94,4 +94,22 @@ def default_registry() -> ToolRegistry:
         outputs=("final_answer", "sources"),
         mutating=False,
     ))
+    reg.register(ToolSpec(
+        name="library.import_asset",
+        capability="library_import",
+        description="Nhap asset vao Library (dedupe sha256, that qua SQLite).",
+        inputs=("path", "tags"),
+        outputs=("asset_id", "sha256", "duplicate"),
+        mutating=True,
+        scope="library",
+    ))
+    reg.register(ToolSpec(
+        name="library.tag_asset",
+        capability="library_tag",
+        description="Gan tag cho asset (asset_id tu step import truoc).",
+        inputs=("asset_id", "tags"),
+        outputs=("asset_id", "tags"),
+        mutating=True,
+        scope="library",
+    ))
     return reg

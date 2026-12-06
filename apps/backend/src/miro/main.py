@@ -296,6 +296,33 @@ app.include_router(connections_router.router)
 app.include_router(library_router.router)
 app.include_router(history_router)
 
+from miro.conversations.router import router as conversations_router
+from miro.conversations.router import settings_router as ai_settings_router
+
+
+def _init_conversation_state() -> None:
+    """Batch01 BE-M1: ConversationStore + Manager + AIProviderStore.
+
+    DB rieng conversations.db (khong transaction chung voi tasks.db).
+    Key chi o Backend (env/DPAPI/file canh bao), khong log tho.
+    """
+    import os as _os
+
+    from miro.conversations.manager import ConversationManager
+    from miro.conversations.provider import AIProviderStore
+    from miro.conversations.store import ConversationStore
+
+    var = Path(_os.environ.get("MIRO_BE_DB_DIR", r"C:\Miro\var"))
+    var.mkdir(parents=True, exist_ok=True)
+    app.state.conversation_manager = ConversationManager(
+        ConversationStore(var / "conversations.db"))
+    app.state.ai_provider = AIProviderStore(var / "ai_provider.json")
+
+
+_init_conversation_state()
+app.include_router(conversations_router)
+app.include_router(ai_settings_router)
+
 
 def _init_threads_state() -> None:
     """State M2: Library + Renders + Publications + Publisher + audit + dry-run browser."""
