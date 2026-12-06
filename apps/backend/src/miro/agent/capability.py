@@ -55,6 +55,11 @@ def invoke_capability(registry: ToolRegistry,
     - APPROVAL_REQUIRED/SCOPE_DENIED/STALE_REVISION: tu PermissionStore.
     - CANCELLED: stop_flag bao dung truoc/sau handler.
     - HANDLER_MISSING: tool that nhung chua co backend -> trung thuc, khong bia.
+    - Identity binding (finding 2): caller phai truyen task_id thuoc dung
+      namespace (Agent: conversation_id conv-*; Task Runtime: task-*;
+      Workflow: run_id chi duoc dung khi Workflow da tao Task that hoac
+      namespace duoc tach bang scope + item_index; correlation_id chi de
+      lien ket, khong thay admission). Contract khong tu merge namespace.
     """
     try:
         spec = registry.get(tool)

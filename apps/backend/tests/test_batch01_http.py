@@ -79,3 +79,19 @@ def test_http_settings_provider_honesty(tmp_path, monkeypatch):
     # capabilities that khi chua co key that: fake inject khong anh huong settings
     r = c.get("/settings/ai-provider/capabilities")
     assert r.status_code == 200
+
+
+def test_http_approve_uses_shared_store(tmp_path, monkeypatch):
+    """Approval tren shared boundary: grant qua conversation endpoint di vao
+    cung PermissionStore cua TaskService (finding 1)."""
+    c = _client(tmp_path, monkeypatch)
+    conv_id = c.post("/conversations", json={}).json()["id"]
+    r = c.post(f"/conversations/{conv_id}/approve",
+               json={"scope": "library", "revision": 1})
+    assert r.status_code == 200, r.text
+    assert r.json()["scope"] == "library"
+    r = c.post(f"/conversations/conv-nope/approve",
+               json={"scope": "library", "revision": 1})
+    assert r.status_code == 404
+    r = c.post(f"/conversations/{conv_id}/revoke", json={})
+    assert r.status_code == 200 and r.json()["revoked"] is True
