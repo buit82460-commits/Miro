@@ -21,6 +21,7 @@ from typing import Any
 from .models import (NodeRun, NodeRunStatus, RunStatus, WorkflowRun,
                      utc_now_iso)
 from .service import WorkflowError, WorkflowService
+from miro.agent.capability import invoke_capability
 
 _SENSITIVE_RE = re.compile(r"(key|token|secret|password|credential)", re.I)
 
@@ -59,11 +60,16 @@ def _render_template(text: str, context: dict) -> str:
 
 class Engine:
     def __init__(self, store, service: WorkflowService,
-                 permissions=None, tools=None):
+                 permissions=None, tools=None,
+                 capability_handlers: dict | None = None):
         self.store = store
         self.service = service
         self.permissions = permissions
         self.tools = tools
+        # Handler that cho native_tool, do caller inject (cung LibraryService
+        # instance voi production — khong tao runtime thu hai). None =
+        # chua wiring -> native that tra BLOCKED trung thuc.
+        self.capability_handlers = dict(capability_handlers or {})
 
     # ---- start ----
     def start(self, workflow_id: str, inputs: dict | None = None,
@@ -343,15 +349,10 @@ class Engine:
             except KeyError:
                 raise WorkflowError("UNKNOWN_TOOL",
                                     f"Tool '{tool}' chua dang ky.") from None
-            if spec.mutating:
+            if spec.mutating and self.permissions is None:
                 raise WorkflowError("MUTATING_DENIED_M1",
                                     f"Tool '{tool}' mutating: M1 deny, can approval flow M2.")
-            # P0 convergence remediation: shared execution contract (Batch01)
-            # chua san sang — khong goi capability that, khong tra stub
-            # fake-success. Run fail trung thuc voi BLOCKED.
-            raise WorkflowError("NATIVE_BLOCKED_NO_CONTRACT",
-                                f"Tool '{tool}' BLOCKED: shared execution contract"
-                                " chua san sang (Batch01). Khong thuc thi that.")
+            return self._invoke_native(run_id, snap, nid, tool, spec, cfg)
         if ntype == "schedule":
             raise WorkflowError("NOT_SUPPORTED_M1",
                                 "Schedule dispatch thuoc M2.")
@@ -360,7 +361,54 @@ class Engine:
                                 "Agent task doi contract Batch01.")
         raise WorkflowError("UNKNOWN_NODE_TYPE", f"Type '{ntype}' la.")
 
-    # ---- retry ----
+    def _invoke_native(self, run_id: str, snap: dict, nid: str,
+                       tool: str, spec, cfg: dict) -> dict:
+        """native_tool qua shared execution boundary (invoke_capability).
+
+        - Identity: run_id lam task_id, node_index lam item_index.
+        - Scope/revision tu ToolSpec binding; correlation_id run:node.
+        - Read-only khong can approval (giong AgentExecutor).
+        - Mutating doi PermissionStore.check — thieu grant -> APPROVAL_REQUIRED
+          hoac SCOPE_DENIED/STALE_REVISION, khong thuc thi.
+        - Handler None (chua wiring) -> NATIVE_BLOCKED_NO_CONTRACT trung thuc.
+        """
+        from miro.permissions.store import PermissionStore
+        perms = self.permissions
+        if perms is None and spec.mutating:
+            perms = PermissionStore()
+        args = {}
+        for f in spec.inputs:
+            if f in cfg:
+                args[f] = cfg[f]
+        handler = self.capability_handlers.get(tool)
+        expected = int(cfg.get("expected_revision", 0))
+        stop_flag = lambda: self._is_stopped(run_id)  # noqa: E731
+        if handler is None:
+            # Chua wiring handler that -> BLOCKED trung thuc, ca read-only
+            # (receipt "no handler" cua contract khong phai ket qua that).
+            raise WorkflowError("NATIVE_BLOCKED_NO_CONTRACT",
+                                f"Tool '{tool}' BLOCKED: chua co handler that.")
+        receipt = invoke_capability(
+            self.tools, perms or PermissionStore(), tool, args,
+            task_id=run_id, item_index=int(snap.get("node_index", 0)),
+            expected_revision=expected,
+            correlation_id=f"{run_id}:{nid}",
+            stop_flag=stop_flag, handler=handler)
+        if not receipt.ok:
+            raise WorkflowError(receipt.error or "NATIVE_FAILED",
+                                f"Tool '{tool}' bi tu choi: {receipt.error}.")
+        out = dict(receipt.detail or {})
+        out.setdefault("correlation_id", receipt.correlation_id)
+        out.setdefault("capability", receipt.capability)
+        return out
+
+    def _is_stopped(self, run_id: str) -> bool:
+        try:
+            got = self.store.get_run(run_id)
+            return bool(got) and got[0].get("status") in (
+                "stopped", "completed", "failed")
+        except Exception:
+            return False
     def retry_node(self, run_id: str, node_id: str) -> dict:
         got = self.store.get_run(run_id)
         if got is None:
