@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Bot, Globe, KeyRound, RefreshCw } from "lucide-react";
 import { useConnectionAccounts, usePlatforms } from "@/hooks/data/useConnections";
+import { AiProviderPanel } from "@/features/integrations/AiProviderPanel";
 import { useMiroScenario } from "@/lib/scenario/kans377-scenario";
 import {
   FourDimStateBar,
@@ -208,6 +209,9 @@ export function IntegrationsHubView({ initialTab = "overview" }: { initialTab?: 
         )}
 
         {/* AI Models & Providers Section */}
+        {(activeTab === "overview" || activeTab === "models" || activeTab === "providers") && (
+          <AiProviderPanel />
+        )}
         {(activeTab === "overview" || activeTab === "models" || activeTab === "providers") && (
           <div className="ds-tactile-card p-5 space-y-3">
             <h2 className="text-[16px] font-extrabold text-[#1D1C27] flex items-center gap-2">

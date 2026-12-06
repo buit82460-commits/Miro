@@ -1,0 +1,65 @@
+import { api } from "@/lib/api/http";
+
+// Service cho AI Workspace Slice 05: hội thoại BE thật qua BFF /api/conversations/*.
+// BE sở hữu state (conversations.db); FE chỉ đọc + gọi. Không lưu key/secret trên FE.
+const PREFIX = "/api/conversations";
+
+export type BeConversation = {
+  id: string;
+  title: string;
+  account_id?: string;
+  created_at?: string;
+  updated_at?: string;
+  [key: string]: unknown;
+};
+
+export type BeMessageOut = {
+  message_id?: string;
+  turn_id: string;
+  accepted?: boolean;
+  [key: string]: unknown;
+};
+
+export type BeTurn = {
+  turn_id?: string;
+  id?: string;
+  status: string;
+  error?: string | { code?: string; message?: string } | null;
+  [key: string]: unknown;
+};
+
+export type SseEvent = {
+  seq: number;
+  type: string;
+  data: Record<string, unknown>;
+};
+
+export const ConversationsService = {
+  list(limit = 20): Promise<BeConversation[]> {
+    return api.get<BeConversation[]>(`${PREFIX}?limit=${limit}`);
+  },
+  create(input: { title?: string; account_id?: string }): Promise<BeConversation> {
+    return api.post<BeConversation>(PREFIX, input);
+  },
+  history(convId: string, limit = 200): Promise<unknown> {
+    return api.get<unknown>(`${PREFIX}/${encodeURIComponent(convId)}?limit=${limit}`);
+  },
+  postMessage(convId: string, input: { message: string; account_id?: string; task_ref?: string }): Promise<BeMessageOut> {
+    return api.post<BeMessageOut>(`${PREFIX}/${encodeURIComponent(convId)}/messages`, input);
+  },
+  getTurn(convId: string, turnId: string): Promise<BeTurn> {
+    return api.get<BeTurn>(`${PREFIX}/${encodeURIComponent(convId)}/turns/${encodeURIComponent(turnId)}`);
+  },
+  followUp(convId: string, input: { message: string; ref_turn_id: string }): Promise<BeMessageOut> {
+    return api.post<BeMessageOut>(`${PREFIX}/${encodeURIComponent(convId)}/follow-up`, input);
+  },
+  stopTurn(convId: string, turnId: string): Promise<unknown> {
+    return api.post(`${PREFIX}/${encodeURIComponent(convId)}/turns/${encodeURIComponent(turnId)}/stop`, {});
+  },
+  stopAll(convId: string): Promise<unknown> {
+    return api.post(`${PREFIX}/${encodeURIComponent(convId)}/stop-all`, { confirm: true });
+  },
+  streamUrl(convId: string, turnId: string, afterSeq = 0): string {
+    return `${PREFIX}/${encodeURIComponent(convId)}/turns/${encodeURIComponent(turnId)}/stream?after_seq=${afterSeq}`;
+  },
+};

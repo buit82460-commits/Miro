@@ -35,6 +35,7 @@ import {
   useWorkspaceRuntime,
 } from '@/hooks/data/useWorkspaceRuntime';
 import { RuntimeService } from '@/lib/services/runtime.service';
+import { BeConversationPanel } from '@/features/ai-workspace/BeConversationPanel';
 import { useIdemKey } from '@/lib/api/idempotency';
 import {
   ExecutionStrategyCard,
@@ -787,6 +788,8 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
 
             {/* Conversation Timeline Stream */}
             <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+              {/* Slice 05 — hội thoại BE-thật (SSE replay after_seq). Demo/fixture cũ giữ bên dưới. */}
+              <BeConversationPanel />
               {/* Demo Mode banner — chỉ hiện khi demo bật tường minh.
                   Demo tắt (mặc định): timeline trống trung thực, không gắn nhãn demo sai. */}
               {isScenarioDemoEnabled() && (
