@@ -35,6 +35,7 @@ def _err(exc: WorkflowError):
 class StartBody(BaseModel):
     inputs: dict = {}
     trigger: str = "manual"
+    idempotency_key: str | None = None
 
 
 class ApproveBody(BaseModel):
@@ -94,7 +95,8 @@ def get_rev(wid: str, rev: int, request: Request):
 @router.post("/{wid}/runs", status_code=201)
 def start_run(wid: str, body: StartBody, request: Request):
     try:
-        return _eng(request).start(wid, body.inputs, body.trigger)
+        return _eng(request).start(wid, body.inputs, body.trigger,
+                                    body.idempotency_key)
     except WorkflowError as exc:
         return _err(exc)
 

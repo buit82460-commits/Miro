@@ -73,7 +73,8 @@ class Engine:
 
     # ---- start ----
     def start(self, workflow_id: str, inputs: dict | None = None,
-              trigger: str = "manual") -> dict:
+              trigger: str = "manual",
+              idempotency_key: str | None = None) -> dict:
         rec = self.service.get(workflow_id)
         rev = self.service.get_revision(workflow_id, rec["revision"])
         if not rec.get("active", True):
@@ -82,6 +83,13 @@ class Engine:
         if trigger == "manual" and "schedule" in trig_kinds:
             raise WorkflowError("TRIGGER_MISMATCH",
                                 "Workflow schedule-only, khong start manual.")
+        # Duplicate prevention: client_ref luu trong snapshot (ten field
+        # tranh regex scrub key/token/secret o store). Khong migration DB.
+        if idempotency_key:
+            dup = self._find_by_client_ref(workflow_id, rev["revision"],
+                                           idempotency_key)
+            if dup is not None:
+                return self.status(dup)
         rid = "wfr-" + uuid.uuid4().hex[:8]
         run = WorkflowRun(id=rid, workflow_id=workflow_id,
                           revision=rev["revision"], trigger=trigger,
@@ -92,9 +100,19 @@ class Engine:
                 "context": {"input": dict(inputs or {})},
                 "node_index": 0, "current": self._entry(rev),
                 "started_at": run.started_at}
+        if idempotency_key:
+            snap["client_ref"] = idempotency_key
         self.store.upsert_run(run.model_dump(mode="json"), snap)
         self._advance(rid)
         return self.status(rid)
+
+    def _find_by_client_ref(self, workflow_id: str, revision: int,
+                            ref: str) -> str | None:
+        for r in self.store.list_runs(workflow_id, limit=50):
+            if (r.get("revision") == revision
+                    and r.get("client_ref") == ref):
+                return r.get("id")
+        return None
 
     def _entry(self, rev: dict) -> str | None:
         nodes = rev.get("nodes", [])

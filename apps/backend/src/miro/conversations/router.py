@@ -230,24 +230,36 @@ async def get_turn(conv_id: str, turn_id: str, request: Request):
 async def approve_conversation(conv_id: str, body: dict, request: Request):
     """Grant scope tren SHARED authorization boundary (TaskService store).
 
-    Namespace: conv_id (conv-*) — khong trung task-*/run-* nho prefix khac
-    nhau; scope rieng ('library' vs 'edit'/'workflow'). FE goi sau khi user
-    duyet de AgentLoop dispatch duoc tool mutating.
+    Thắt chặt chống cấp quyền tùy ý từ FE (review finding):
+    - Namespace conv-* chỉ được grant scope 'library' (scope 'edit'/'workflow'
+      thuộc Task Runtime / Workflow — FE conversation không được cấp).
+    - item cố định 0 (AgentLoop dispatch luôn item 0 cho conversation path).
+    - revision phải là số nguyên dương (khớp expected_revision của execution
+      request; STALE_REVISION vẫn do contract kiểm tra lúc dispatch).
     """
     try:
         _mgr(request).history(conv_id, 1)
     except ConversationError as exc:
         return _err(exc)
     try:
+        b = body or {}
+        scope = str(b.get("scope") or "library")
+        if scope != "library":
+            return JSONResponse(status_code=403, content={
+                "detail": {"code": "SCOPE_FORBIDDEN",
+                           "message": f"Conversation namespace chi duoc grant"
+                           f" scope 'library', khong phai '{scope}'."}})
+        revision = int(b.get("revision", 1))
+        if revision <= 0:
+            return JSONResponse(status_code=400, content={
+                "detail": {"code": "INVALID_REVISION",
+                           "message": "revision phai la so nguyen duong."}})
         perms = getattr(getattr(request.app.state, "task_service", None),
                         "permissions", None)
         if perms is None:
             from ..permissions.store import PermissionStore
             perms = PermissionStore()
-        b = body or {}
-        ap = perms.grant(conv_id, int(b.get("item", 0)),
-                         str(b.get("scope") or "library"),
-                         int(b.get("revision", 1)))
+        ap = perms.grant(conv_id, 0, "library", revision)
         return ap.model_dump()
     except Exception as exc:
         from ..permissions.store import PermissionError as _PE

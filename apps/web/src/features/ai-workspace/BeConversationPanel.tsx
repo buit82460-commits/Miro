@@ -19,7 +19,6 @@ export function BeConversationPanel() {
   const [text, setText] = useState("");
   const [followRef, setFollowRef] = useState<string>("");
   const [hist, setHist] = useState<BeConversationHistory | null>(null);
-  const [apprItem, setApprItem] = useState("0");
   const [apprScope, setApprScope] = useState("library");
   const [state, setState] = useState<"idle" | "loading" | "sending" | "error">("idle");
   const [note, setNote] = useState("");
@@ -119,14 +118,15 @@ export function BeConversationPanel() {
   };
 
   const doApprove = async () => {
-    if (!convId) return;
+    // Gắn operation thật: BE grant theo conv namespace, revision=1.
+    if (!convId || !turnId) return;
     try {
       await ConversationsService.approve(convId, {
-        item: Number(apprItem) || 0,
+        item: 0,
         scope: apprScope || "library",
         revision: 1,
       });
-      setNote(`Đã duyệt (item ${apprItem}, scope ${apprScope}) — Agent Loop được dispatch tool mutating.`);
+      setNote(`Đã duyệt (turn ${turnId.slice(0, 8)}…, scope ${apprScope}) — Agent Loop được dispatch tool mutating.`);
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Duyệt thất bại");
     }
@@ -135,8 +135,8 @@ export function BeConversationPanel() {
   const doRevoke = async () => {
     if (!convId) return;
     try {
-      await ConversationsService.revoke(convId, Number(apprItem) || 0);
-      setNote(`Đã thu hồi approval (item ${apprItem}).`);
+      await ConversationsService.revoke(convId, 0);
+      setNote("Đã thu hồi approval.");
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Thu hồi thất bại");
     }
@@ -279,39 +279,45 @@ export function BeConversationPanel() {
       )}
 
       {/* Approval / Revoke: shared authorization boundary (TaskService store).
-          Phải duyệt trước khi Agent Loop dispatch tool mutating. */}
+          Phải duyệt trước khi Agent Loop dispatch tool mutating.
+          Approve gắn turn hiện tại (operation thật), không invent approval state. */}
       {convId && (
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#DED6C6]">
           <span className="text-[11px] font-extrabold uppercase text-[#6E582C]">Phê duyệt</span>
-          <input
-            value={apprItem}
-            onChange={(e) => setApprItem(e.target.value)}
-            placeholder="item"
-            inputMode="numeric"
-            className="w-[64px] rounded-lg border border-[#CFC4B0] bg-white px-2 py-1.5 text-[11.5px] font-mono"
-          />
+          <TactileButton
+            variant="warm-bronze"
+            size="xs"
+            disabled={!turnId}
+            title={turnId ? `Duyệt scope ${apprScope} cho turn ${turnId}` : "Chưa có turn để duyệt"}
+            onClick={() => void doApprove()}
+          >
+            Duyệt turn hiện tại
+          </TactileButton>
+          <TactileButton variant="tactile-pill" size="xs" onClick={() => void doRevoke()}>
+            Thu hồi
+          </TactileButton>
           <select
             value={apprScope}
             onChange={(e) => setApprScope(e.target.value)}
             className="rounded-lg border border-[#CFC4B0] bg-white px-2 py-1.5 text-[11.5px]"
+            title="Permission scope (BE: library/edit/workflow)"
           >
             <option value="library">library</option>
             <option value="edit">edit</option>
             <option value="workflow">workflow</option>
           </select>
-          <TactileButton variant="warm-bronze" size="xs" onClick={() => void doApprove()}>
-            Duyệt (Approve)
-          </TactileButton>
-          <TactileButton variant="tactile-pill" size="xs" onClick={() => void doRevoke()}>
-            Thu hồi (Revoke)
-          </TactileButton>
+          {turnId && (
+            <span className="text-[11px] text-[#4E4A40]">
+              turn <b className="font-mono">{turnId.slice(0, 8)}…</b> · BE tự gán item=turn index, revision=1
+            </span>
+          )}
         </div>
       )}
 
       {turnId && (
         <div className="pt-1 border-t border-[#DED6C6] space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold uppercase text-[#6E582C]">Turn stream</span>
+            <span className="text-[11px] font-extrabold uppercase text-[#6E582C]">Agent Execution Timeline</span>
             <TactileSemanticBadge tone={stream.status === "error" ? "warning" : "info"}>
               {stream.status} · seq {stream.lastSeq}
             </TactileSemanticBadge>
@@ -331,12 +337,31 @@ export function BeConversationPanel() {
             </TactileButton>
           </div>
           <div className="max-h-[180px] overflow-y-auto space-y-1">
-            {stream.events.map((ev) => (
-              <div key={ev.seq} className="rounded-lg bg-white border border-[#DED6C6] px-2 py-1 text-[11.5px]">
-                <span className="font-mono font-bold text-[#6E582C]">#{ev.seq} {ev.type}</span>
-                <span className="text-[#4E4A40]"> · {JSON.stringify(ev.data).slice(0, 200)}</span>
-              </div>
-            ))}
+            {stream.events.map((ev) => {
+              const d = (ev.data ?? {}) as Record<string, unknown>;
+              const isTool = /^tool\./.test(ev.type);
+              const tone =
+                ev.type === "tool.completed" ? "text-[#1D6F42]"
+                : /failed|denied|error/.test(ev.type) ? "text-[#B52E2E]"
+                : ev.type === "tool.cancelled" ? "text-[#8A6D1B]"
+                : "text-[#6E582C]";
+              return (
+                <div key={ev.seq} className="rounded-lg bg-white border border-[#DED6C6] px-2 py-1 text-[11.5px]">
+                  <span className={`font-mono font-bold ${tone}`}>#{ev.seq} {ev.type}</span>
+                  {isTool && (
+                    <span className="text-[#1D1C27]">
+                      {" "}· tool <b className="font-mono">{String(d.tool ?? "")}</b>
+                      {d.revision !== undefined && <> · rev <b className="font-mono">{String(d.revision)}</b></>}
+                      {d.asset_id ? <> · asset <b className="font-mono">{String(d.asset_id).slice(0, 12)}…</b></> : null}
+                      {d.error ? <> · <span className="text-[#B52E2E]">{String(d.error)}</span></> : null}
+                    </span>
+                  )}
+                  {!isTool && (
+                    <span className="text-[#4E4A40]"> · {JSON.stringify(ev.data).slice(0, 200)}</span>
+                  )}
+                </div>
+              );
+            })}
             {stream.events.length === 0 && (
               <p className="text-[11.5px] text-[#4E4A40]">Chờ event đầu tiên từ SSE… (replay từ after_seq=0)</p>
             )}

@@ -24,7 +24,15 @@ export type BeTurn = {
   turn_id?: string;
   id?: string;
   status: string;
+  tool?: string;
+  revision?: number;
+  asset_id?: string;
+  task_ids?: string[];
+  budget?: unknown;
+  synthesis?: Record<string, unknown>;
   error?: string | { code?: string; message?: string } | null;
+  created_at?: string;
+  updated_at?: string;
   [key: string]: unknown;
 };
 

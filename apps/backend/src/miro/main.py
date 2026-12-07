@@ -429,7 +429,8 @@ def _init_automation_state() -> None:
     except Exception:
         _cap_handlers = {}
     engine = _Engine(store, service, permissions=_perms,
-                     tools=_agent_tools(), capability_handlers=_cap_handlers)
+                     tools=_agent_tools(include_library=True),
+                     capability_handlers=_cap_handlers)
     app.state.workflow_store = store
     app.state.workflow_service = service
     app.state.workflow_engine = engine

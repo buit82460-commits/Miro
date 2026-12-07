@@ -95,3 +95,19 @@ def test_http_approve_uses_shared_store(tmp_path, monkeypatch):
     assert r.status_code == 404
     r = c.post(f"/conversations/{conv_id}/revoke", json={})
     assert r.status_code == 200 and r.json()["revoked"] is True
+
+
+def test_http_approve_rejects_foreign_scope(tmp_path, monkeypatch):
+    """Thắt chặt: conversation namespace KHONG duoc grant scope 'edit' hay
+    'workflow' (thuoc Task Runtime / Workflow). FE chi duoc cap 'library'."""
+    c = _client(tmp_path, monkeypatch)
+    conv_id = c.post("/conversations", json={}).json()["id"]
+    for bad in ("edit", "workflow", "admin"):
+        r = c.post(f"/conversations/{conv_id}/approve",
+                   json={"scope": bad, "revision": 1})
+        assert r.status_code == 403, (bad, r.text)
+        assert r.json()["detail"]["code"] == "SCOPE_FORBIDDEN"
+    r = c.post(f"/conversations/{conv_id}/approve",
+               json={"scope": "library", "revision": 0})
+    assert r.status_code == 400
+    assert r.json()["detail"]["code"] == "INVALID_REVISION"
