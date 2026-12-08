@@ -22,6 +22,8 @@ from miro.tasks.service import FakeRemote, TaskConflictError, TaskService
 from miro.research import service as research_service
 from miro.research.router import router as research_router
 from miro.connections import router as connections_router
+from miro.channels import router as channels_router
+from miro.hedra import router as hedra_router
 from miro.routers import library as library_router
 from miro.history.router import router as history_router
 from miro.automation.router import router as automation_router
@@ -294,6 +296,8 @@ app.include_router(desktop_router.router)
 app.include_router(schedule_router.router)
 app.include_router(research_router)
 app.include_router(connections_router.router)
+app.include_router(channels_router.router)
+app.include_router(hedra_router.router)
 app.include_router(library_router.router)
 app.include_router(history_router)
 app.include_router(automation_router)

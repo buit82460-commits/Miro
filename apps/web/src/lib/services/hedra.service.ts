@@ -1,0 +1,94 @@
+import { api } from "@/lib/api/http";
+
+// Hedra full-site BE — /api/hedra/* (schedules/inbox/ai/whatsapp/media/billing).
+const PREFIX = "/api/hedra";
+
+export const HedraService = {
+  // schedules
+  createSchedule(input: Record<string, unknown>) {
+    return api.post(`${PREFIX}/schedules`, input);
+  },
+  listSchedules<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/schedules`);
+  },
+  previewSchedule<T = unknown>(id: string): Promise<T> {
+    return api.get<T>(`${PREFIX}/schedules/${encodeURIComponent(id)}/preview`);
+  },
+  nextSlot<T = unknown>(id: string): Promise<T> {
+    return api.get<T>(`${PREFIX}/schedules/${encodeURIComponent(id)}/next-slot`);
+  },
+  // inbox
+  addThread(input: { channel: string; peer: string; kind?: string; snippet?: string }) {
+    return api.post(`${PREFIX}/inbox/threads`, input);
+  },
+  listThreads<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/inbox/threads`);
+  },
+  replyThread(id: string, text: string, byHuman = false) {
+    return api.post(`${PREFIX}/inbox/threads/${encodeURIComponent(id)}/reply`, {
+      text,
+      by_human: byHuman,
+    });
+  },
+  handoff(id: string, reason = "") {
+    return api.post(`${PREFIX}/inbox/threads/${encodeURIComponent(id)}/handoff`, { reason });
+  },
+  getBlocklist<T = { items: string[] }>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/inbox/blocklist`);
+  },
+  setBlocklist(items: string[]) {
+    return api.put(`${PREFIX}/inbox/blocklist`, { items });
+  },
+  // ai
+  getAiConfig<T = unknown>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/ai/config`);
+  },
+  putAiConfig(input: Record<string, unknown>) {
+    return api.put(`${PREFIX}/ai/config`, input);
+  },
+  testChat(input: { comment: string; name?: string }) {
+    return api.post(`${PREFIX}/ai/test-chat`, input);
+  },
+  // whatsapp
+  waStatus<T = unknown>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/whatsapp/status`);
+  },
+  waConnect(phone_number: string) {
+    return api.post(`${PREFIX}/whatsapp/connect`, { phone_number });
+  },
+  waTakeover(reason = "") {
+    return api.post(`${PREFIX}/whatsapp/takeover`, { reason });
+  },
+  waResume() {
+    return api.post(`${PREFIX}/whatsapp/resume`, {});
+  },
+  // media
+  mediaSources<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/media/sources`);
+  },
+  mediaCheck(input: { text: string; duration_s?: number; size_mb?: number }) {
+    return api.post(`${PREFIX}/media/check`, input);
+  },
+  mediaRegister(input: { filename: string; size_mb: number; plan?: string; source?: string }) {
+    return api.post(`${PREFIX}/media/register`, input);
+  },
+  // billing
+  plans<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/billing/plans`);
+  },
+  currentPlan<T = unknown>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/billing/current`);
+  },
+  choosePlan(plan_id: string) {
+    return api.post(`${PREFIX}/billing/choose`, { plan_id });
+  },
+  createKey(label = "") {
+    return api.post(`${PREFIX}/billing/keys`, { label });
+  },
+  listKeys<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/billing/keys`);
+  },
+  revokeKey(id: string) {
+    return api.post(`${PREFIX}/billing/keys/${encodeURIComponent(id)}/revoke`, {});
+  },
+};

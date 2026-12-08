@@ -243,6 +243,26 @@ export const IA_V02_NAV_ITEMS: NavTopLevelItem[] = [
     ],
   },
 
+  {
+    id: 'nav-hedra',
+    label: 'Kênh Hedra',
+    to: '/channels',
+    groupId: 'tools_creation',
+    moduleColor: 'pink',
+    topic: 'publishing',
+    illustrationTopic: 'publishing',
+    badge: 'Clone',
+    children: [
+      { id: 'hedra-channels', label: 'Kênh', to: '/channels' },
+      { id: 'hedra-schedules', label: 'Lịch tự động', to: '/auto-schedules' },
+      { id: 'hedra-inbox', label: 'Hộp thư', to: '/inbox' },
+      { id: 'hedra-ai', label: 'Trợ lý AI', to: '/ai' },
+      { id: 'hedra-wa', label: 'WhatsApp', to: '/whatsapp' },
+      { id: 'hedra-media', label: 'Media & Tools', to: '/media-tools' },
+      { id: 'hedra-billing', label: 'Bảng giá & API', to: '/billing' },
+    ],
+  },
+
   // GROUP 4: KNOWLEDGE & LEARNING
   {
     id: 'nav-knowledge',

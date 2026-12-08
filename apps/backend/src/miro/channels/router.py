@@ -1,0 +1,71 @@
+"""Channels router — nhom kenh + bai dang (Hedra-style)."""
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
+
+from miro.browser.errors import RegistryError
+from miro.channels import service
+from miro.channels.models import ApprovalIn, ChannelOut, PostCreate, PostOut
+
+router = APIRouter(prefix="/channels", tags=["channels"])
+
+
+class ChannelCreateBody(BaseModel):
+    name: str = Field(min_length=1)
+    platform: str = Field(min_length=1)
+    account_id: str = Field(min_length=1)
+    group: str = ""
+    profile_binding_id: str = ""
+    is_default: bool = False
+
+
+def _guard(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except RegistryError as exc:
+        message = str(exc)
+        code = 404 if message.startswith(("POST_NOT_FOUND", "POST_CHANNEL_UNKNOWN",
+                                          "CHANNEL_ACCOUNT_MISSING")) else 400
+        if "EXISTS" in message or "DUPLICATE" in message:
+            code = 409
+        raise HTTPException(status_code=code, detail=message) from None
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=ChannelOut)
+def create_channel(body: ChannelCreateBody) -> ChannelOut:
+    return _guard(service.create_channel, body.name, body.platform,
+                  body.account_id, body.group, body.profile_binding_id,
+                  body.is_default)
+
+
+@router.get("", response_model=list[ChannelOut])
+def list_channels(group: str = "") -> list[ChannelOut]:
+    return service.list_channels(group)
+
+
+class PublishBody(BaseModel):
+    allow_post: bool = False
+
+
+@router.post("/posts", status_code=status.HTTP_201_CREATED, response_model=PostOut)
+def create_post(body: PostCreate) -> PostOut:
+    return _guard(service.create_post, body)
+
+
+@router.get("/posts", response_model=list[PostOut])
+def list_posts(status: str = "") -> list[PostOut]:
+    return service.list_posts(status)
+
+
+@router.post("/posts/{post_id}/approve", response_model=PostOut)
+def approve_post(post_id: str, body: ApprovalIn) -> PostOut:
+    return _guard(service.approve_post, post_id, body)
+
+
+@router.post("/posts/{post_id}/publish", response_model=PostOut)
+def publish_post(post_id: str, body: PublishBody) -> PostOut:
+    return _guard(service.publish_post, post_id, body.allow_post)
+
+
+@router.post("/posts/{post_id}/reconcile", response_model=PostOut)
+def reconcile_post(post_id: str) -> PostOut:
+    return _guard(service.reconcile_post, post_id)

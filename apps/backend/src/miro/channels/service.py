@@ -1,0 +1,163 @@
+"""Channels service: nhom kenh + bai dang (Hedra-style).
+
+Quy uoc:
+- Channel phai gan platform co trong registry + account co trong
+  connections (khong tu che platform/account).
+- Post: guard chong trung theo fingerprint (text+kenh+media) + idempotency
+  key; UNKNOWN khong replay (chi reconcile read-only doi status).
+- Post that (allow_post=true): chi sau approval tuoi scope=channels_post,
+  fingerprint khop. Mac dinh dry-run.
+"""
+from __future__ import annotations
+
+import hashlib
+import uuid
+
+from miro.browser.errors import RegistryError
+from miro.channels import store as _store
+from miro.channels.models import ApprovalIn, ChannelOut, PostCreate, PostOut
+
+
+def _norm(v: str) -> str:
+    return (v or "").strip()
+
+
+def _channel_out(item: dict) -> ChannelOut:
+    return ChannelOut(**{k: item.get(k, "") if k != "is_default" else bool(item.get(k))
+                         for k in ("id", "name", "platform", "account_id",
+                                   "group", "profile_binding_id",
+                                   "is_default", "status")})
+
+
+def _post_out(item: dict) -> PostOut:
+    return PostOut(**item)
+
+
+def _check_platform(platform: str) -> None:
+    try:
+        from miro.platforms import store as _plats
+        live = _plats.list_platforms()
+        ids = {str(p.get("id", "")).lower() for p in live.get("platforms", [])}
+    except Exception:
+        ids = set()
+    if ids and platform.lower() not in ids:
+        raise RegistryError(f"CHANNEL_PLATFORM_UNKNOWN: platform '{platform}' khong co trong registry")
+
+
+def _check_account(account_id: str, platform: str) -> dict:
+    from miro.connections import store as _conn
+    item = _conn.get(account_id)
+    if item is None:
+        # thu tim theo platform:account_id
+        item = _conn.get(f"{platform}:{account_id}")
+    if item is None:
+        raise RegistryError(f"CHANNEL_ACCOUNT_MISSING: account '{account_id}' chua ket noi (connections)")
+    if str(item.get("platform", "")).lower() != platform.lower():
+        raise RegistryError("CHANNEL_ACCOUNT_PLATFORM_MISMATCH: account khac platform voi channel")
+    return item
+
+
+def create_channel(name: str, platform: str, account_id: str,
+                   group: str = "", profile_binding_id: str = "",
+                   is_default: bool = False) -> ChannelOut:
+    platform = _norm(platform).lower()
+    account_id = _norm(account_id)
+    name = _norm(name)
+    if not name or not platform or not account_id:
+        raise RegistryError("CHANNEL_ID_REQUIRED: thieu name/platform/account_id")
+    _check_platform(platform)
+    acct = _check_account(account_id, platform)
+    cid = f"ch-{hashlib.sha256(f'{platform}:{account_id}:{name}'.encode()).hexdigest()[:12]}"
+    if _store.get_channel(cid) is not None:
+        raise RegistryError("CHANNEL_EXISTS: kenh da ton tai")
+    item = {
+        "id": cid, "name": name, "platform": platform,
+        "account_id": acct.get("id", account_id),
+        "group": _norm(group),
+        "profile_binding_id": _norm(profile_binding_id) or str(acct.get("profile_binding_id", "")),
+        "is_default": bool(is_default), "status": "connected",
+    }
+    return _channel_out(_store.put_channel(item))
+
+
+def list_channels(group: str = "") -> list[ChannelOut]:
+    return [_channel_out(c) for c in _store.list_channels(_norm(group))]
+
+
+def create_post(body: PostCreate) -> PostOut:
+    text = (body.text or "").strip()
+    if not text:
+        raise RegistryError("POST_TEXT_REQUIRED")
+    channel_ids = [c for c in (body.channel_ids or []) if _norm(c)]
+    if not channel_ids:
+        raise RegistryError("POST_CHANNEL_REQUIRED")
+    channels = []
+    for cid in channel_ids:
+        ch = _store.get_channel(cid)
+        if ch is None:
+            raise RegistryError(f"POST_CHANNEL_UNKNOWN: kenh '{cid}' khong ton tai")
+        channels.append(ch)
+    fp = _store.fingerprint(text, sorted(channel_ids), body.media_sha or "")
+    idem = _norm(body.idempotency_key)
+    pid = f"post-{hashlib.sha256((idem or fp).encode()).hexdigest()[:12]}" if idem else f"post-{uuid.uuid4().hex[:12]}"
+    existing = _store.get_post(pid)
+    if existing is not None:
+        return _post_out(existing)
+    for p in _store.list_posts():
+        if p.get("fingerprint") == fp and p.get("status") in ("scheduled", "posting", "posted"):
+            raise RegistryError("POST_DUPLICATE: bai da co tren cung kenh (fingerprint trung)")
+    status = "scheduled" if (body.scheduled_at or 0) > 0 else "draft"
+    item = {
+        "id": pid, "text": text, "channel_ids": sorted(channel_ids),
+        "media_sha": _norm(body.media_sha or ""), "fingerprint": fp,
+        "status": status, "scheduled_at": body.scheduled_at or 0,
+        "created_at": _store.now(), "approval": {},
+    }
+    return _post_out(_store.put_post(item))
+
+
+def approve_post(post_id: str, approval: ApprovalIn) -> PostOut:
+    item = _store.get_post(_norm(post_id))
+    if item is None:
+        raise RegistryError("POST_NOT_FOUND")
+    if _norm(approval.scope) != "channels_post":
+        raise RegistryError("APPROVAL_SCOPE_MISMATCH: can scope=channels_post")
+    item["approval"] = {"scope": "channels_post", "revision": int(approval.revision or 0),
+                        "fingerprint": item["fingerprint"], "approved": True,
+                        "approved_at": _store.now()}
+    if item.get("status") == "draft":
+        item["status"] = "scheduled"
+    return _post_out(_store.put_post(item))
+
+
+def publish_post(post_id: str, allow_post: bool = False) -> PostOut:
+    item = _store.get_post(_norm(post_id))
+    if item is None:
+        raise RegistryError("POST_NOT_FOUND")
+    if item.get("status") == "posted":
+        return _post_out(item)
+    if not allow_post:
+        item["status"] = "scheduled" if item.get("status") != "draft" else "draft"
+        return _post_out(_store.put_post(item))
+    ap = item.get("approval") or {}
+    if not ap.get("approved") or ap.get("scope") != "channels_post":
+        raise RegistryError("POST_APPROVAL_REQUIRED: can approval tuoi scope=channels_post")
+    if str(ap.get("fingerprint") or "") != str(item.get("fingerprint") or ""):
+        raise RegistryError("FINGERPRINT_CONFLICT: noi dung doi sau duyet")
+    # Dry-run that theo tung kenh: chi danh dau posted khi adapter san sang.
+    # Hien tai chua bam Post that (cho duyet live) -> giu scheduled + note.
+    item["status"] = "scheduled"
+    item["publish_note"] = "APPROVAL_OK_PENDING_LIVE_ADAPTER"
+    return _post_out(_store.put_post(item))
+
+
+def reconcile_post(post_id: str) -> PostOut:
+    """Doi soat read-only: UNKNOWN khong replay, khong doi status tu y."""
+    item = _store.get_post(_norm(post_id))
+    if item is None:
+        raise RegistryError("POST_NOT_FOUND")
+    return _post_out(item)
+
+
+def list_posts(status: str = "") -> list[PostOut]:
+    return [_post_out(p) for p in _store.list_posts(_norm(status))]
