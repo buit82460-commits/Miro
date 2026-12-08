@@ -165,7 +165,9 @@ def create_post(body: PostCreate) -> PostOut:
             raise RegistryError("POST_PRIVACY_UNKNOWN: muc rieng tu khong hop le")
     item = {
         "id": pid, "text": text, "channel_ids": sorted(channel_ids),
-        "media_sha": _norm(body.media_sha or ""), "fingerprint": fp,
+        "media_sha": _norm(body.media_sha or ""),
+        "media_path": _norm(getattr(body, "media_path", "") or ""),
+        "fingerprint": fp,
         "status": status, "scheduled_at": body.scheduled_at or 0,
         "created_at": _store.now(), "approval": {},
         "mode": mode or ("schedule" if (body.scheduled_at or 0) > 0 else "draft"),
@@ -202,11 +204,47 @@ def publish_post(post_id: str, allow_post: bool = False) -> PostOut:
         raise RegistryError("POST_APPROVAL_REQUIRED: can approval tuoi scope=channels_post")
     if str(ap.get("fingerprint") or "") != str(item.get("fingerprint") or ""):
         raise RegistryError("FINGERPRINT_CONFLICT: noi dung doi sau duyet")
-    # Dry-run that theo tung kenh: chi danh dau posted khi adapter san sang.
-    # Hien tai chua bam Post that (cho duyet live) -> giu scheduled + note.
-    item["status"] = "scheduled"
-    item["publish_note"] = "APPROVAL_OK_PENDING_LIVE_ADAPTER"
-    return _post_out(_store.put_post(item))
+    # Noi adapter co san: YouTube Data API / browser that qua LivePage.
+    # Khong page that -> giu scheduled + note BROWSER_PENDING (dung lich chay sau).
+    from miro.channels import dispatch as _dispatch
+    ch = _store.get_channel((item.get("channel_ids") or [""])[0])
+    if ch is None:
+        raise RegistryError("POST_CHANNEL_UNKNOWN")
+    item["status"] = "posting"
+    _store.put_post(item)
+    updated = _dispatch.dispatch(dict(item), ch, allow_post=True, page=None)
+    return _post_out(_store.put_post(updated))
+
+
+def run_due_posts(now: float = 0) -> dict:
+    from miro.channels import dispatch as _dispatch
+    return _dispatch.run_due(now)
+
+
+def browser_live_post(post_id: str, tab_id: str = "",
+                      profile_binding_id: str = "") -> dict:
+    """Bam that 1 bai bang browser that.
+
+    Hien tai: chua co worker bridge-page inject truc tiep vao Channels
+    (page that thuoc TaskService/BrowserRuntime theo luat 1-owner).
+    Tra ve trang thai trung thuc de worker lich goi sau, khong tu mo web.
+    """
+    item = _store.get_post(_norm(post_id))
+    if item is None:
+        raise RegistryError("POST_NOT_FOUND")
+    ap = item.get("approval") or {}
+    if not ap.get("approved") or ap.get("scope") != "channels_post":
+        raise RegistryError("POST_APPROVAL_REQUIRED: can approval tuoi scope=channels_post")
+    if str(ap.get("fingerprint") or "") != str(item.get("fingerprint") or ""):
+        raise RegistryError("FINGERPRINT_CONFLICT: noi dung doi sau duyet")
+    ch = _store.get_channel((item.get("channel_ids") or [""])[0])
+    platform = str((ch or {}).get("platform", "")).lower() if ch else ""
+    if platform == "youtube":
+        from miro.channels import dispatch as _dispatch
+        updated = _dispatch.dispatch(dict(item), ch or {}, allow_post=True, page=None)
+        return _store.put_post(updated)
+    return {"post_id": item["id"], "status": item.get("status"),
+            "note": "BROWSER_PENDING: can worker bridge-page (tab_id=%s, profile=%s); dung /channels/run-due hoac TaskService de bam that" % (_norm(tab_id), _norm(profile_binding_id))}
 
 
 def reconcile_post(post_id: str) -> PostOut:

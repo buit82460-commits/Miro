@@ -148,3 +148,23 @@ def test_oauth_webhook_bulk_tools():
     r = c.post("/hedra/media/bulk", json={"filenames": [f"c{i}.mp4" for i in range(51)],
                                            "size_mb": 10, "channel_ids": [cid]})
     assert r.status_code == 409
+
+
+def test_dispatch_run_due_and_browser_live():
+    c = _client()
+    r = c.post("/channels", json={"name": "Kenh D", "platform": "tiktok",
+                                  "account_id": "kemkhongta"})
+    assert r.status_code == 201, r.text
+    cid = r.json()["id"]
+    r = c.post("/channels/posts", json={"text": "Bai dispatch",
+                                        "channel_ids": [cid]})
+    pid = r.json()["id"]
+    c.post(f"/channels/posts/{pid}/approve", json={"scope": "channels_post"})
+    r = c.post(f"/channels/posts/{pid}/publish", json={"allow_post": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "scheduled"
+    assert "BROWSER_PENDING" in (r.json().get("publish_note") or "")
+    r = c.post(f"/channels/posts/{pid}/browser-live", json={"post_id": pid})
+    assert r.status_code == 200 and "BROWSER_PENDING" in r.json()["note"]
+    r = c.post("/channels/run-due")
+    assert r.status_code == 200 and "ran" in r.json()

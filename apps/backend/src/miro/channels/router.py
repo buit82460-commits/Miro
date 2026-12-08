@@ -96,3 +96,27 @@ def publish_post(post_id: str, body: PublishBody) -> PostOut:
 @router.post("/posts/{post_id}/reconcile", response_model=PostOut)
 def reconcile_post(post_id: str) -> PostOut:
     return _guard(service.reconcile_post, post_id)
+
+
+@router.post("/run-due")
+def run_due() -> dict:
+    """Dung lich chay: quet posts scheduled den gio -> dispatch qua adapter.
+
+    YouTube co file that -> posted that qua Data API. Browser (tiktok/fb/ig/
+    threads) chua co page that -> giu scheduled + note BROWSER_PENDING de
+    worker browser chay sau (khong tu mo web lung tung tu endpoint).
+    """
+    return service.run_due_posts()
+
+
+class BrowserLiveBody(BaseModel):
+    post_id: str = Field(min_length=1)
+    tab_id: str = ""
+    profile_binding_id: str = ""
+
+
+@router.post("/posts/{post_id}/browser-live")
+def browser_live(post_id: str, body: BrowserLiveBody) -> dict:
+    """Bam that 1 bai bang browser that."""
+    return _guard(service.browser_live_post, post_id,
+                  body.tab_id, body.profile_binding_id)

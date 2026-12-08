@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useChannels, useChannelPosts, useCreateChannel, useCreateChannelPost, useApproveChannelPost, usePublishChannelPost } from "@/hooks/data/useChannels";
 import { useConnectionAccounts } from "@/hooks/data/useConnections";
+import { ChannelsService } from "@/lib/services/channels.service";
 import { HedraService } from "@/lib/services/hedra.service";
 import { TactileButton, TactilePageHeader } from "@/features/design-system/components/TactileCommonComponents";
 
@@ -89,13 +90,17 @@ export function ChannelsView() {
         </section>
         <section style={{ border: "1px solid #e5e5e5", borderRadius: 12, padding: 16 }}>
           <h3>Lịch đăng ({(posts as unknown[]).length})</h3>
-          {(posts as { id: string; text: string; status: string; channel_ids: string[] }[]).map((p) => (
+          <TactileButton onClick={() => ChannelsService.runDue().then(() => window.location.reload())}>
+            Chạy đúng lịch (quét scheduled đến giờ → đăng qua adapter)
+          </TactileButton>
+          {(posts as { id: string; text: string; status: string; channel_ids: string[]; publish_note?: string }[]).map((p) => (
             <div key={p.id} style={{ borderTop: "1px solid #eee", padding: "8px 0" }}>
               <div style={{ fontSize: 13 }}>{p.text.slice(0, 120)}</div>
-              <div style={{ fontSize: 12, color: "#666" }}>{p.status} · {p.channel_ids.join(", ")}</div>
+              <div style={{ fontSize: 12, color: "#666" }}>{p.status} · {p.channel_ids.join(", ")}{p.publish_note ? ` · ${p.publish_note}` : ""}</div>
               <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                 <TactileButton onClick={() => approve.mutate({ id: p.id })}>Duyệt</TactileButton>
                 <TactileButton onClick={() => publish.mutate({ id: p.id, allowPost: false })}>Dry-run</TactileButton>
+                <TactileButton onClick={() => publish.mutate({ id: p.id, allowPost: true })}>Đăng thật (adapter)</TactileButton>
               </div>
             </div>
           ))}

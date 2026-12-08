@@ -31,6 +31,7 @@ class PostCreate(BaseModel):
     text: str = Field(min_length=1, max_length=10000)
     channel_ids: list[str] = Field(min_length=1)
     media_sha: str = ""
+    media_path: str = ""
     scheduled_at: float = 0
     idempotency_key: str = ""
     mode: str = ""
@@ -47,6 +48,7 @@ class PostOut(BaseModel):
     text: str
     channel_ids: list[str]
     media_sha: str = ""
+    media_path: str = ""
     fingerprint: str
     status: str
     scheduled_at: float = 0
@@ -54,3 +56,7 @@ class PostOut(BaseModel):
     approval: dict = Field(default_factory=dict)
     mode: str = ""
     targets: list[dict] = Field(default_factory=list)
+    publish_note: str = ""
+    remote_id: str = ""
+    remote_url: str = ""
+    posted_at: float = 0

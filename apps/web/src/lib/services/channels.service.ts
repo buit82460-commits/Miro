@@ -40,7 +40,7 @@ export const ChannelsService = {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
     return api.get<ChannelPost[]>(`${PREFIX}/channels/posts${qs}`);
   },
-  createPost(input: { text: string; channel_ids: string[]; scheduled_at?: number; idempotency_key?: string }): Promise<ChannelPost> {
+  createPost(input: { text: string; channel_ids: string[]; scheduled_at?: number; idempotency_key?: string; media_path?: string; media_sha?: string; mode?: string; targets?: Record<string, unknown>[] }): Promise<ChannelPost> {
     return api.post<ChannelPost>(`${PREFIX}/channels/posts`, input);
   },
   approve(id: string, revision = 0): Promise<ChannelPost> {
@@ -56,5 +56,15 @@ export const ChannelsService = {
   },
   reconcile(id: string): Promise<ChannelPost> {
     return api.post<ChannelPost>(`${PREFIX}/channels/posts/${encodeURIComponent(id)}/reconcile`);
+  },
+  runDue(): Promise<{ ran: string[]; kept: string[]; at: number }> {
+    return api.post(`${PREFIX}/channels/run-due`, {});
+  },
+  browserLive(id: string, tabId = "", profileBindingId = ""): Promise<unknown> {
+    return api.post(`${PREFIX}/channels/posts/${encodeURIComponent(id)}/browser-live`, {
+      post_id: id,
+      tab_id: tabId,
+      profile_binding_id: profileBindingId,
+    });
   },
 };
