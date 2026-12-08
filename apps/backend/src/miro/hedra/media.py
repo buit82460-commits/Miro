@@ -5,17 +5,17 @@ import copy
 import hashlib
 
 PLATFORM_LIMITS = {
-    "tiktok": {"chars": 2200, "daily_api": 15, "note": "Toi da ~15 bai/24h qua API"},
-    "youtube": {"chars": 5000, "title": 100, "note": "Dong 1 = tieu de (<=100 ky tu)"},
-    "facebook": {"chars": 63206, "daily_api": 30, "note": "Reels API toi da 30 bai/24h"},
-    "instagram": {"chars": 2200, "daily_api": 50, "note": "Carousel <=10 muc - 50 bai API/24h"},
-    "threads": {"chars": 500, "daily_api": 250, "note": "Carousel <=20 muc - 250 bai/24h"},
-    "zalo": {"chars": 2000, "daily_api": 0, "note": "Tieu de dong 1"},
-    "shopee": {"chars": 3000, "daily_api": 0, "note": "Feed + video"},
-    "google": {"chars": 1500, "daily_api": 0, "note": "Danh gia / bai dia diem"},
+    "tiktok": {"chars": 2200, "daily_api": 15, "note": "0 / 2.200 ký tự · Tối đa ~15 bài/24h qua API"},
+    "youtube": {"chars": 5000, "title": 100, "note": "Tiêu đề 0/100 · Mô tả 0/5000 · Dòng 1 = tiêu đề (≤100 ký tự)"},
+    "facebook": {"chars": 63206, "daily_api": 30, "note": "0 / 63.206 ký tự · Reels API tối đa 30 bài/24h"},
+    "instagram": {"chars": 2200, "daily_api": 50, "note": "0 / 2.200 ký tự · Carousel ≤10 mục · 50 bài API/24h"},
+    "threads": {"chars": 500, "daily_api": 250, "note": "0 / 500 ký tự · Carousel ≤20 mục · 250 bài/24h"},
+    "zalo": {"chars": 300, "title": 150, "note": "Tiêu đề 0/150 · Mô tả 0/300 · Dòng 1 ≤150 · thân ≤300 · video ≤50 MB"},
+    "shopee": {"chars": 150, "daily_api": 0, "note": "0 / 150 ký tự · Chú thích ≤150 · video 4–180s (≤1 GB)"},
+    "google": {"chars": 1500, "daily_api": 0, "note": "0 / 1.500 ký tự · Bài cập nhật Maps ≤1.500 · ảnh ≤10 MB"},
 }
 
-PLAN_FILE_MB = {"free": 50, "creator": 500, "pro": 1024, "business": 2048, "agency": 5120}
+PLAN_FILE_MB = {"free": 50, "creator": 500, "pro": 1024, "business": 2048, "agency": 2048}
 
 
 def check_text(platform: str, text: str) -> dict:

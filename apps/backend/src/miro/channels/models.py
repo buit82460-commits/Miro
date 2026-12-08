@@ -33,6 +33,8 @@ class PostCreate(BaseModel):
     media_sha: str = ""
     scheduled_at: float = 0
     idempotency_key: str = ""
+    mode: str = ""
+    targets: list[dict] = Field(default_factory=list)
 
 
 class ApprovalIn(BaseModel):
@@ -50,3 +52,5 @@ class PostOut(BaseModel):
     scheduled_at: float = 0
     created_at: float
     approval: dict = Field(default_factory=dict)
+    mode: str = ""
+    targets: list[dict] = Field(default_factory=list)

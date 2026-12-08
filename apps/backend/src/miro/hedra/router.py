@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from miro.hedra import ai_assistant, billing, inbox, media, schedules, whatsapp
+from miro.hedra import ai_assistant, billing, bulk, free_tools, inbox, media, oauth, schedules, webhooks, whatsapp
 
 router = APIRouter(prefix="/hedra", tags=["hedra"])
 
@@ -194,6 +194,11 @@ def bil_plans():
     return billing.list_plans()
 
 
+@router.get("/billing/addons")
+def bil_addons():
+    return billing.list_addons()
+
+
 @router.get("/billing/current")
 def bil_current():
     return billing.current_plan()
@@ -223,3 +228,93 @@ def key_revoke(kid: str):
         return billing.revoke_key(kid)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
+
+
+@router.get("/billing/quota")
+def bil_quota():
+    return billing.quota_for()
+
+
+@router.post("/oauth/start", status_code=201)
+def oauth_start(body: dict):
+    try:
+        return oauth.start(str(body.get("platform", "")), str(body.get("redirect_uri", "")))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.post("/oauth/callback")
+def oauth_callback(body: dict):
+    try:
+        return oauth.callback(str(body.get("state", "")), str(body.get("code", "")),
+                              str(body.get("account_id", "")))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/oauth/links")
+def oauth_links():
+    return oauth.list_links()
+
+
+@router.post("/webhook/{provider}")
+def webhook_ingest(provider: str, body: dict):
+    token = ""
+    if isinstance(body, dict):
+        token = str(body.get("verify_token") or body.get("token") or "")
+        event = body.get("event", body)
+    else:
+        event = {}
+    if not webhooks.verify_token(token):
+        raise HTTPException(status_code=401, detail="WEBHOOK_TOKEN_INVALID")
+    try:
+        return webhooks.ingest(provider, event if isinstance(event, dict) else {})
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/webhook/events")
+def webhook_events(limit: int = 50):
+    return webhooks.list_events(limit)
+
+
+@router.post("/media/bulk", status_code=201)
+def media_bulk(body: dict):
+    try:
+        return bulk.bulk_register(body.get("filenames", []),
+                                  float(body.get("size_mb", 0) or 0),
+                                  str(body.get("plan", "") or ""),
+                                  body.get("channel_ids", []),
+                                  str(body.get("mode", "draft") or "draft"),
+                                  str(body.get("schedule_id", "") or ""))
+    except ValueError as exc:
+        msg = str(exc)
+        code = 409 if "QUOTA" in msg or "TOO_MANY" in msg else 400
+        raise HTTPException(status_code=code, detail=msg) from None
+
+
+@router.get("/tools/templates")
+def tools_templates():
+    return free_tools.templates()
+
+
+@router.post("/tools/chat-link")
+def tools_chat_link(body: dict):
+    try:
+        return free_tools.chat_link(str(body.get("kind", "")), str(body.get("handle", "")),
+                                    str(body.get("text", "")))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.post("/api-auth/verify")
+def api_auth_verify(body: dict):
+    key_id = str(body.get("key_id", "") or "").strip()
+    prefix = str(body.get("prefix", "") or "").strip()
+    keys = billing.list_keys()
+    hit = next((k for k in keys if k.get("id") == key_id), None)
+    if hit is None or hit.get("revoked"):
+        raise HTTPException(status_code=401, detail="API_KEY_INVALID_OR_REVOKED")
+    if prefix and hit.get("prefix") != prefix:
+        raise HTTPException(status_code=401, detail="API_KEY_PREFIX_MISMATCH")
+    return {"ok": True, "key_id": key_id, "label": hit.get("label", "")}

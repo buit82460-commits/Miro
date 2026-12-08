@@ -76,6 +76,9 @@ export const HedraService = {
   plans<T = unknown[]>(): Promise<T> {
     return api.get<T>(`${PREFIX}/billing/plans`);
   },
+  addons<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/billing/addons`);
+  },
   currentPlan<T = unknown>(): Promise<T> {
     return api.get<T>(`${PREFIX}/billing/current`);
   },
@@ -90,5 +93,32 @@ export const HedraService = {
   },
   revokeKey(id: string) {
     return api.post(`${PREFIX}/billing/keys/${encodeURIComponent(id)}/revoke`, {});
+  },
+  quota<T = unknown>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/billing/quota`);
+  },
+  oauthStart(platform: string, redirect_uri = "") {
+    return api.post(`${PREFIX}/oauth/start`, { platform, redirect_uri });
+  },
+  oauthCallback(input: { state: string; code: string; account_id?: string }) {
+    return api.post(`${PREFIX}/oauth/callback`, input);
+  },
+  oauthLinks<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/oauth/links`);
+  },
+  webhookEvents<T = unknown[]>(limit = 50): Promise<T> {
+    return api.get<T>(`${PREFIX}/webhook/events?limit=${limit}`);
+  },
+  bulkUpload(input: { filenames: string[]; size_mb: number; channel_ids: string[]; mode?: string; schedule_id?: string; plan?: string }) {
+    return api.post(`${PREFIX}/media/bulk`, input);
+  },
+  toolTemplates<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/tools/templates`);
+  },
+  chatLink(input: { kind: string; handle: string; text?: string }) {
+    return api.post(`${PREFIX}/tools/chat-link`, input);
+  },
+  verifyApiKey(input: { key_id: string; prefix?: string }) {
+    return api.post(`${PREFIX}/api-auth/verify`, input);
   },
 };

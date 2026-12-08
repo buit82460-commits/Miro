@@ -12,10 +12,11 @@ export function InboxView() {
   const [peer, setPeer] = useState("");
   const [channel, setChannel] = useState("messenger");
   const [reply, setReply] = useState("");
+  const events = useQuery({ queryKey: ["hedra", "events"], queryFn: () => HedraService.webhookEvents(20) });
   const add = useMutation({ mutationFn: () => HedraService.addThread({ channel, peer }), onSuccess: inv });
   return (
     <div style={{ padding: 24, display: "grid", gap: 16 }}>
-      <TactilePageHeader title="Hộp thư" subtitle="Đa kênh: messenger/instagram/whatsapp/zalo/shopee/review. Nhân viên gõ tay → AI tạm dừng." />
+      <TactilePageHeader topic="workflow" moduleColor="lavender" title="Hộp thư" subtitle="Đa kênh: messenger/instagram/whatsapp/zalo/shopee/review. Nhân viên gõ tay → AI tạm dừng." />
       <div style={{ display: "flex", gap: 8 }}>
         <select value={channel} onChange={(e) => setChannel(e.target.value)}>
           {["messenger", "instagram", "whatsapp", "zalo", "shopee", "google-review", "comment"].map((c) => <option key={c} value={c}>{c}</option>)}
@@ -24,6 +25,7 @@ export function InboxView() {
         <TactileButton onClick={() => add.mutate()} disabled={!peer}>Thêm hội thoại</TactileButton>
       </div>
       <div>Blocklist (không nhận): {(block.data as { items: string[] } | undefined)?.items?.join(", ") || "—"}</div>
+      <div style={{ fontSize: 12, color: "#666" }}>Webhook events live: {((events.data ?? []) as unknown[]).length}</div>
       {(threads.data as { id: string; peer: string; channel: string; status: string; messages: { from: string; text: string }[] }[] ?? []).map((t) => (
         <div key={t.id} style={{ border: "1px solid #e5e5e5", borderRadius: 12, padding: 12 }}>
           <b>{t.peer}</b> · {t.channel} · {t.status} · <code>{t.id}</code>

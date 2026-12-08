@@ -13,7 +13,7 @@ export function WhatsAppView() {
   const s = (st.data ?? {}) as { status: string; phone_number: string; ai_paused: boolean };
   return (
     <div style={{ padding: 24, display: "grid", gap: 16 }}>
-      <TactilePageHeader title="WhatsApp Coexistence" subtitle="Giữ app trên điện thoại + Cloud API. Nhân viên nhắn tay → AI tạm dừng ngay." />
+      <TactilePageHeader topic="desktop" moduleColor="sand" title="WhatsApp Coexistence" subtitle="Giữ app trên điện thoại + Cloud API. Nhân viên nhắn tay → AI tạm dừng ngay." />
       <div>Trạng thái: <b>{s.status}</b> · {s.phone_number} · AI {s.ai_paused ? "TẠM DỪNG" : "đang trực"}</div>
       <div style={{ display: "flex", gap: 8 }}>
         <input placeholder="Số điện thoại" value={phone} onChange={(e) => setPhone(e.target.value)} />

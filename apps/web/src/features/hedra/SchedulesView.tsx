@@ -16,7 +16,7 @@ export function SchedulesView() {
   });
   return (
     <div style={{ padding: 24, display: "grid", gap: 16 }}>
-      <TactilePageHeader title="Lịch tự động" subtitle="Khung giờ cố định theo kênh/nhóm — xem trước 7 ngày, xếp vào ô trống kế tiếp." />
+      <TactilePageHeader topic="automation" moduleColor="apricot" title="Lịch tự động" subtitle="Khung giờ cố định theo kênh/nhóm — xem trước 7 ngày, xếp vào ô trống kế tiếp." />
       <div style={{ display: "flex", gap: 8 }}>
         <input placeholder="Tên lịch" value={name} onChange={(e) => setName(e.target.value)} />
         <input placeholder="09:00,19:00" value={slots} onChange={(e) => setSlots(e.target.value)} style={{ width: 220 }} />

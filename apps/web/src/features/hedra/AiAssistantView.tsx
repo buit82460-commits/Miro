@@ -14,7 +14,7 @@ export function AiAssistantView() {
   const c = (cfg.data ?? {}) as { shop_info?: string; products?: string; prompts?: { cmt: string; ibx: string } };
   return (
     <div style={{ padding: 24, display: "grid", gap: 16 }}>
-      <TactilePageHeader title="Trợ lý AI" subtitle="Chăm sóc khách: trả lời bình luận giấu giá + tin nhắn riêng kéo vào Hộp thư." />
+      <TactilePageHeader topic="ai-workspace" moduleColor="mint" title="Trợ lý AI" subtitle="Chăm sóc khách: trả lời bình luận giấu giá + tin nhắn riêng kéo vào Hộp thư." />
       <section style={{ border: "1px solid #e5e5e5", borderRadius: 12, padding: 16 }}>
         <h3>Thông tin shop / Bảng sản phẩm</h3>
         <textarea value={products} onChange={(e) => setProducts(e.target.value)} rows={4} style={{ width: "100%" }} placeholder={c.products || "Nhập danh mục, chính sách, FAQ…"} />

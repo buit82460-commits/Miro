@@ -67,6 +67,18 @@ def create_channel(name: str, platform: str, account_id: str,
         raise RegistryError("CHANNEL_ID_REQUIRED: thieu name/platform/account_id")
     _check_platform(platform)
     acct = _check_account(account_id, platform)
+    try:
+        from miro.hedra import billing as _billing
+        _billing.check_channel_quota(len(_store.list_channels()))
+    except RegistryError:
+        raise
+    except Exception:
+        pass
+    try:
+        from miro.hedra import billing as _billing
+        _billing.check_channel_quota(len(_store.list_channels()))
+    except ValueError as exc:
+        raise RegistryError(str(exc)) from None
     cid = f"ch-{hashlib.sha256(f'{platform}:{account_id}:{name}'.encode()).hexdigest()[:12]}"
     if _store.get_channel(cid) is not None:
         raise RegistryError("CHANNEL_EXISTS: kenh da ton tai")
@@ -82,6 +94,32 @@ def create_channel(name: str, platform: str, account_id: str,
 
 def list_channels(group: str = "") -> list[ChannelOut]:
     return [_channel_out(c) for c in _store.list_channels(_norm(group))]
+
+
+def list_groups() -> list[dict]:
+    return _store.list_groups()
+
+
+def set_channel_group(cid: str, group: str, color: str = "",
+                      emoji: str = "") -> dict:
+    item = _store.set_channel_group(_norm(cid), group, color, emoji)
+    if item is None:
+        raise RegistryError("CHANNEL_NOT_FOUND")
+    return item
+
+
+def disconnect_channel(cid: str) -> ChannelOut:
+    item = _store.get_channel(_norm(cid))
+    if item is None:
+        raise RegistryError("CHANNEL_NOT_FOUND")
+    item["status"] = "disconnected"
+    return _channel_out(_store.put_channel(item))
+
+
+def delete_channel(cid: str) -> dict:
+    if not _store.delete_channel(_norm(cid)):
+        raise RegistryError("CHANNEL_NOT_FOUND")
+    return {"deleted": _norm(cid)}
 
 
 def create_post(body: PostCreate) -> PostOut:
@@ -107,11 +145,31 @@ def create_post(body: PostCreate) -> PostOut:
         if p.get("fingerprint") == fp and p.get("status") in ("scheduled", "posting", "posted"):
             raise RegistryError("POST_DUPLICATE: bai da co tren cung kenh (fingerprint trung)")
     status = "scheduled" if (body.scheduled_at or 0) > 0 else "draft"
+    mode = (body.mode or "").strip()
+    if mode and mode not in ("draft", "schedule", "publish_now"):
+        raise RegistryError("POST_MODE_UNKNOWN: mode phai la draft/schedule/publish_now")
+    if mode == "schedule" and not (body.scheduled_at or 0) > 0:
+        raise RegistryError("POST_SCHEDULE_REQUIRED: schedule can scheduled_at")
+    if mode == "publish_now" and (body.scheduled_at or 0) > 0:
+        raise RegistryError("POST_SCHEDULE_CONFLICT: publish_now khong kem scheduled_at")
+    if mode == "publish_now":
+        status = "scheduled"
+    for t in (body.targets or []):
+        opts = (t.get("options") or {}) if isinstance(t, dict) else {}
+        priv = str(opts.get("privacy_level") or opts.get("privacyStatus") or "")
+        if t.get("channel_id") and "tiktok" in str(t.get("channel_id", "")).lower():
+            pass
+        if priv and priv not in ("PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS",
+                                 "FOLLOWER_OF_CREATOR", "SELF_ONLY",
+                                 "public", "unlisted", "private"):
+            raise RegistryError("POST_PRIVACY_UNKNOWN: muc rieng tu khong hop le")
     item = {
         "id": pid, "text": text, "channel_ids": sorted(channel_ids),
         "media_sha": _norm(body.media_sha or ""), "fingerprint": fp,
         "status": status, "scheduled_at": body.scheduled_at or 0,
         "created_at": _store.now(), "approval": {},
+        "mode": mode or ("schedule" if (body.scheduled_at or 0) > 0 else "draft"),
+        "targets": list(body.targets or []),
     }
     return _post_out(_store.put_post(item))
 

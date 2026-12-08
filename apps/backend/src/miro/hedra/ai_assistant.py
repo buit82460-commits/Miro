@@ -104,6 +104,38 @@ def update_config(patch: dict) -> dict:
     return copy.deepcopy(_CONFIG)
 
 
+def _llm_complete(prompt: str) -> str:
+    """Goi LLM that neu co MIRO_AI_API_URL (OpenAI-compatible /chat/completions)."""
+    import os as _os
+    url = (_os.environ.get("MIRO_AI_API_URL", "") or "").strip()
+    if not url:
+        return ""
+    try:
+        import json as _json
+        import urllib.request as _req
+        body = _json.dumps({
+            "model": _os.environ.get("MIRO_AI_MODEL", "gpt-4o-mini"),
+            "messages": [{"role": "user", "content": prompt[:4000]}],
+            "max_tokens": 300,
+        }).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        api_key = _os.environ.get("MIRO_AI_API_KEY", "")
+        if api_key:
+            headers["Authorization"] = "Bearer " + api_key
+        request = _req.Request(url, data=body, headers=headers, method="POST")
+        with _req.urlopen(request, timeout=20) as resp:
+            data = _json.loads(resp.read().decode("utf-8", "replace"))
+        choices = data.get("choices") or []
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            text = str(msg.get("content") or "").strip()
+            if text:
+                return text[:2000]
+    except Exception as exc:  # noqa: BLE001 - fallback rule
+        _log.warning("llm call failed, fallback rule: %s", exc)
+    return ""
+
+
 def draft_comment_reply(comment: str, name: str = "") -> dict:
     """Soan cau cong khai: ngoai danh muc -> tu choi, khong moi inbox."""
     from miro.hedra.inbox import is_blocked
@@ -112,9 +144,14 @@ def draft_comment_reply(comment: str, name: str = "") -> dict:
         text = (f"Cam on ban da quan tam. Mon '{blocked}' hien shop chua nhan, "
                 "ban tham khao cac mon khac trong danh muc giúp shop nhe.")
         return {"public_reply": text, "send_private": False, "reason": "blocklist"}
-    text = ("Shop co san mon nay ban nhe, ban kiem tra tin nhan cho giúp shop "
-            "de shop bao chi tiet.")
-    return {"public_reply": text, "send_private": True, "reason": "in-scope"}
+    llm = ""
+    if _CONFIG.get("mode") == "auto":
+        prompt = (_CONFIG.get("prompts", {}).get("cmt", "") + "\nBinh luan: " + (comment or ""))[:4000]
+        llm = _llm_complete(prompt)
+    text = llm or ("Shop co san mon nay ban nhe, ban kiem tra tin nhan cho giúp shop "
+                   "de shop bao chi tiet.")
+    return {"public_reply": text, "send_private": True,
+            "reason": "llm" if llm else "in-scope"}
 
 
 def draft_private_message(name: str, last_content: str) -> dict:

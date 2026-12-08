@@ -25,7 +25,7 @@ def _guard(fn, *args, **kwargs):
         message = str(exc)
         code = 404 if message.startswith(("POST_NOT_FOUND", "POST_CHANNEL_UNKNOWN",
                                           "CHANNEL_ACCOUNT_MISSING")) else 400
-        if "EXISTS" in message or "DUPLICATE" in message:
+        if "EXISTS" in message or "DUPLICATE" in message or "PLAN_QUOTA" in message:
             code = 409
         raise HTTPException(status_code=code, detail=message) from None
 
@@ -40,6 +40,33 @@ def create_channel(body: ChannelCreateBody) -> ChannelOut:
 @router.get("", response_model=list[ChannelOut])
 def list_channels(group: str = "") -> list[ChannelOut]:
     return service.list_channels(group)
+
+
+@router.get("/groups")
+def list_groups() -> list[dict]:
+    return service.list_groups()
+
+
+class GroupBody(BaseModel):
+    group: str = ""
+    color: str = ""
+    emoji: str = ""
+
+
+@router.post("/{cid}/group")
+def set_group(cid: str, body: GroupBody) -> dict:
+    return _guard(service.set_channel_group, cid, body.group,
+                  body.color, body.emoji)
+
+
+@router.post("/{cid}/disconnect", response_model=ChannelOut)
+def disconnect_channel(cid: str) -> ChannelOut:
+    return _guard(service.disconnect_channel, cid)
+
+
+@router.delete("/{cid}")
+def delete_channel(cid: str) -> dict:
+    return _guard(service.delete_channel, cid)
 
 
 class PublishBody(BaseModel):

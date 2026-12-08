@@ -95,6 +95,49 @@ def list_channels(group: str = "") -> list[dict]:
     return copy.deepcopy(sorted(items, key=lambda c: c["id"]))
 
 
+def list_groups() -> list[dict]:
+    seen: dict[str, dict] = {}
+    for c in _CHANNELS.values():
+        g = (c.get("group") or "").strip()
+        if not g:
+            continue
+        info = seen.setdefault(g, {"name": g, "color": "", "emoji": "",
+                                   "channels": []})
+        info["channels"].append(c["id"])
+        if not info["color"] and c.get("group_color"):
+            info["color"] = c["group_color"]
+        if not info["emoji"] and c.get("group_emoji"):
+            info["emoji"] = c["group_emoji"]
+    return copy.deepcopy(sorted(seen.values(), key=lambda g: g["name"]))
+
+
+def set_channel_group(cid: str, group: str, color: str = "",
+                      emoji: str = "") -> dict | None:
+    item = _CHANNELS.get(cid)
+    if item is None:
+        return None
+    item["group"] = (group or "").strip()[:60]
+    if color:
+        item["group_color"] = color[:20]
+    if emoji:
+        item["group_emoji"] = emoji[:8]
+    _persist()
+    return copy.deepcopy(item)
+
+
+def delete_channel(cid: str) -> bool:
+    if cid not in _CHANNELS:
+        return False
+    del _CHANNELS[cid]
+    for p in _POSTS.values():
+        if cid in (p.get("channel_ids") or []) and p.get("status") in ("draft", "scheduled"):
+            p["channel_ids"] = [c for c in p["channel_ids"] if c != cid]
+            if not p["channel_ids"]:
+                p["status"] = "cancelled"
+    _persist()
+    return True
+
+
 def put_post(item: dict) -> dict:
     _POSTS[item["id"]] = copy.deepcopy(item)
     _persist()

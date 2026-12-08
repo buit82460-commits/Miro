@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useChannels, useChannelPosts, useCreateChannel, useCreateChannelPost, useApproveChannelPost, usePublishChannelPost } from "@/hooks/data/useChannels";
 import { useConnectionAccounts } from "@/hooks/data/useConnections";
+import { HedraService } from "@/lib/services/hedra.service";
 import { TactileButton, TactilePageHeader } from "@/features/design-system/components/TactileCommonComponents";
 
 export function ChannelsView() {
@@ -21,10 +23,19 @@ export function ChannelsView() {
 
   const accounts = (acc.data ?? []) as { account_id: string; platform: string }[];
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const oauthLinks = useQuery({ queryKey: ["hedra", "oauth"], queryFn: () => HedraService.oauthLinks() });
+  const quota = useQuery({ queryKey: ["hedra", "quota"], queryFn: () => HedraService.quota() });
+  const [bulkFiles, setBulkFiles] = useState("");
+  const [bulkOut, setBulkOut] = useState<unknown>(null);
+  const doOauth = async () => {
+    const r = (await HedraService.oauthStart(platform)) as { auth_url: string; state: string; client_configured: boolean };
+    alert(`OAuth ${platform}: ${r.auth_url} (state=${r.state}, client=${r.client_configured ? "da cau hinh" : "chua co client-id"})`);
+    oauthLinks.refetch();
+  };
 
   return (
     <div style={{ padding: 24, display: "grid", gap: 16 }}>
-      <TactilePageHeader title="Kênh" subtitle="Nhóm kênh + soạn/lịch đăng (Hedra-style). Post thật qua adapter duy nhất của platform." />
+      <TactilePageHeader topic="publishing" moduleColor="blue" title="Kênh" subtitle="Nhóm kênh + soạn/lịch đăng (Hedra-style). Post thật qua adapter duy nhất của platform." />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr 1fr", gap: 16 }}>
         <section style={{ border: "1px solid #e5e5e5", borderRadius: 12, padding: 16 }}>
           <h3>Thêm kênh</h3>
@@ -43,6 +54,12 @@ export function ChannelsView() {
           <TactileButton onClick={() => createCh.mutate({ name, platform, account_id: accountId })} disabled={!name || !accountId}>
             Thêm kênh
           </TactileButton>
+          <div style={{ marginTop: 8 }}>
+            <TactileButton onClick={doOauth}>Kết nối OAuth {platform}</TactileButton>
+            <div style={{ fontSize: 12, color: "#666" }}>
+              Quota gói: {JSON.stringify(quota.data ?? {})} · OAuth links: {((oauthLinks.data ?? []) as unknown[]).length}
+            </div>
+          </div>
           <h3 style={{ marginTop: 16 }}>Danh sách ({loadingCh ? "…" : channels.length})</h3>
           {(channels as { id: string; name: string; platform: string }[]).map((c) => (
             <label key={c.id} style={{ display: "flex", gap: 8, padding: "4px 0" }}>
@@ -60,6 +77,15 @@ export function ChannelsView() {
             </TactileButton>
           </div>
           <p style={{ color: "#666", fontSize: 12 }}>Mặc định dry-run. Post thật cần duyệt (scope=channels_post) + adapter platform.</p>
+          <h3 style={{ marginTop: 12 }}>Bulk tối đa 50 video</h3>
+          <input placeholder="file1.mp4,file2.mp4…" value={bulkFiles} onChange={(e) => setBulkFiles(e.target.value)} style={{ width: "100%", marginBottom: 8 }} />
+          <TactileButton
+            onClick={() => HedraService.bulkUpload({ filenames: bulkFiles.split(",").map((s) => s.trim()).filter(Boolean), size_mb: 10, channel_ids: sel, mode: "draft" }).then(setBulkOut)}
+            disabled={!bulkFiles || sel.length === 0}
+          >
+            Đăng ký bulk (draft)
+          </TactileButton>
+          {bulkOut ? <pre style={{ fontSize: 11, overflow: "auto" }}>{JSON.stringify(bulkOut, null, 2)}</pre> : null}
         </section>
         <section style={{ border: "1px solid #e5e5e5", borderRadius: 12, padding: 16 }}>
           <h3>Lịch đăng ({(posts as unknown[]).length})</h3>
