@@ -56,7 +56,7 @@ def _dispatch_youtube(post: dict, channel: dict, allow_post: bool) -> dict:
             return post
         out = asyncio.run(upload_video(
             media, post.get("text") or "",
-            account=str(channel.get("account_id") or "")))
+            account=str(channel.get("account_id") or "").rsplit(":", 1)[-1]))
         post["status"] = "posted"
         post["remote_id"] = out.get("videoId", "")
         post["remote_url"] = out.get("url", "")
