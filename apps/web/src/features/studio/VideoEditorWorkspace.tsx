@@ -194,6 +194,7 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
   const [editorMsg, setEditorMsg] = useState<string>(
     'Sẵn sàng trên Timeline rev-4 · Mọi lệnh chỉnh sửa được gắn Expected Revision Guard (rev-4).'
   );
+  const [editorSourceUrl, setEditorSourceUrl] = useState<string>('');
   const [extraClips, setExtraClips] = useState<StudioTimelineClip[]>([]);
   // UX-C: calm layout state — inspector gọn mặc định, panel phụ mở khi cần
   const [leftCollapsed, setLeftCollapsed] = useState<boolean>(false);
@@ -412,6 +413,32 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
     })();
   };
 
+  const handleResolveSource = () => {
+    const source = editorSourceUrl.trim();
+    if (!source) { setEditorMsg('Cần nhập Source URL trước khi Resolve.'); return; }
+    void (async () => {
+      try {
+        const data = await StudioService.resolve(source);
+        setEditorMsg(`BE resolve: ${JSON.stringify(data)}`);
+      } catch (e) {
+        setEditorMsg(`Resolve BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handlePlatformSource = () => {
+    const source = editorSourceUrl.trim();
+    if (!source) { setEditorMsg('Cần nhập Source URL trước khi kiểm tra Platform.'); return; }
+    void (async () => {
+      try {
+        const data = await StudioService.platform(source);
+        setEditorMsg(`BE platform: ${JSON.stringify(data)}`);
+      } catch (e) {
+        setEditorMsg(`Platform BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
   const handlePreviewFrame = (t: number) => {
     void (async () => {
       try {
@@ -473,6 +500,33 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
             onClick={handleTimelineOpen}
           >
             Mở Multitrack (BE)
+          </TactileButton>
+          <div className="w-56">
+            <TactileInput
+              value={editorSourceUrl}
+              onChange={(e) => setEditorSourceUrl(e.target.value)}
+              placeholder="Source URL (resolve/platform)..."
+            />
+          </div>
+          <TactileButton
+            variant="tactile-pill"
+            size="xs"
+            data-testid="studio-resolve"
+            disabled={!editorSourceUrl.trim()}
+            title={!editorSourceUrl.trim() ? 'Nhập Source URL trước' : 'GET /studio/resolve'}
+            onClick={handleResolveSource}
+          >
+            Resolve (BE)
+          </TactileButton>
+          <TactileButton
+            variant="tactile-pill"
+            size="xs"
+            data-testid="studio-platform"
+            disabled={!editorSourceUrl.trim()}
+            title={!editorSourceUrl.trim() ? 'Nhập Source URL trước' : 'GET /studio/platform'}
+            onClick={handlePlatformSource}
+          >
+            Platform (BE)
           </TactileButton>
 
           <div className="flex items-center gap-2">

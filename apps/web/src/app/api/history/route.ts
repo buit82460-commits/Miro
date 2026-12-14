@@ -8,3 +8,12 @@ export async function GET(req: Request) {
   if (!be.ok) return beUnavailable();
   return beForward(be.status, be.body);
 }
+
+// POST /api/history — claim forward BE POST /history/claim (body? task_id/holder/...).
+// 409 UNRECONCILED_ATTEMPT từ BE được forward nguyên status+body.
+export async function POST(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const be = await beFetch("/history/claim", { method: "POST", body: JSON.stringify(body) });
+  if (!be.ok) return beUnavailable();
+  return beForward(be.status, be.body);
+}

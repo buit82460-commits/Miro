@@ -31,6 +31,8 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
+import { useQuery } from '@tanstack/react-query';
+import { EditorService } from '@/lib/services/miro.service';
 import {
   FourDimStateBar,
   JOURNEY_11_STEPS,
@@ -98,6 +100,19 @@ export function ProjectsPage({
       setViewMode('detail');
     }
   }, [initialProjectId, projects, setActiveProjectId]);
+
+  // BE-first: GET /projects/{id} (routers/projects.py, chi co GET-by-id, khong co
+  // list endpoint) qua EditorService. BE co project tuong ung -> ghi nhan nguon BE
+  // o thong bao duoi header; list van tu scenario/BE tasks hien co, khong bia endpoint.
+  const beProjectQuery = useQuery({
+    queryKey: ['editor-project', initialProjectId],
+    queryFn: () => EditorService.get(initialProjectId!),
+    enabled: !!initialProjectId,
+    retry: false,
+  });
+  const beProjectTitle = beProjectQuery.isSuccess
+    ? String(beProjectQuery.data.title ?? initialProjectId)
+    : null;
 
   const currentProject =
     (initialProjectId ? projects.find((p) => p.id === initialProjectId) : undefined) ??
@@ -189,6 +204,16 @@ export function ProjectsPage({
       <ProjectContextBar showJourneyStepper />
 
       {/* 3. Page Header Banner */}
+      {beProjectTitle && (
+        <p className="rounded-[12px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-3 py-2 text-[12px] font-semibold text-[var(--ds-ink-secondary)]">
+          BE Studio Project (GET /projects/{initialProjectId}): {beProjectTitle} — đây là studio video project của BE; Campaign Project chưa có API thật (BE chưa có campaign-project/list endpoint).
+        </p>
+      )}
+      {beProjectQuery.isError && initialProjectId && (
+        <p className="rounded-[12px] bg-[#FDF6E3] border border-[#C9A227] px-3 py-2 text-[12px] font-semibold text-[#6E582C]">
+          BE không có Studio Project {initialProjectId} (GET /projects/{initialProjectId} lỗi/404) — chưa có dữ liệu thật cho project này.
+        </p>
+      )}
       <TactilePageHeader
         topic="ai-workspace"
         moduleColor={currentProject.moduleColor}

@@ -35,8 +35,7 @@ export function LibraryPage({
     archivedAssetIds,
     archiveAsset,
   } = scenario;
-  // BE library that (routers/library.py qua /api/library/**). BE loi/down ->
-  // fallback scenario + thong bao ro o duoi, khong gia vo BE that.
+  // TRUNG THUC: chi dung BE that. BE loi/down -> rong + thong bao chua co, KHONG fallback scenario.
   const beAssetsQuery = useLibraryAssets();
   const beCollectionsQuery = useLibraryCollections();
   const usingBeLibrary = beAssetsQuery.isSuccess;
@@ -57,7 +56,7 @@ export function LibraryPage({
         createdAt: '',
         previewSummary: a.missing ? 'BE danh dau missing file.' : 'Asset BE that (GET /library/assets).',
       }))
-    : scenario.assets;
+    : [];
   const collections = usingBeLibrary
     ? beCollections.map((c) => ({
         id: c.id,
@@ -67,7 +66,7 @@ export function LibraryPage({
         assetCount: c.asset_ids?.length ?? 0,
         updatedAt: '',
       }))
-    : scenario.collections;
+    : [];
 
   const [query, setQuery] = useState('');
   const [activeCollection, setActiveCollection] = useState<string>(initialCollectionId ?? 'all');
@@ -79,7 +78,7 @@ export function LibraryPage({
   const [notice, setNotice] = useState('');
   const isLoading = beAssetsQuery.isPending;
   const loadError = beAssetsQuery.isError
-    ? 'BE library chưa khả dụng (GET /library/assets lỗi/down) — đang hiển thị scenario fallback, không phải dữ liệu BE thật.'
+    ? 'BE library chưa khả dụng (GET /library/assets lỗi/down) — chưa có dữ liệu thật.'
     : null;
   // FE-INT-D: render_id BE thật do user nhập (GET /threads/history cần cả
   // publication_id + render_id hợp lệ). Hook đặt sau `current` để phone đúng thứ tự.

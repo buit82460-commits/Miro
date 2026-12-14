@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/miro-layout/AppShell';
 import { useMiroScenario, type ExecutionStrategyId } from '@/lib/scenario/kans377-scenario';
+import { useBeTasks, useRuntimeStatus } from '@/hooks/data/useRuntime';
 import {
   FourDimStateBar,
   ProjectContextBar,
@@ -147,7 +148,7 @@ export function OverviewPage() {
   const navigate = useNavigate();
   const {
     activeProject,
-    tasks,
+    tasks: scenarioTasks,
     approvals,
     researchSessions,
     assets,
@@ -166,6 +167,42 @@ export function OverviewPage() {
     setEvidenceInspectorOpen,
     setRemoteCompanionOpen,
   } = useMiroScenario();
+
+  // BE-first: GET /tasks/recent + GET /tasks/runtime/status la nguon chinh.
+  // TRUNG THUC: chi dung BE that. BE down/trong -> rong + thong bao chua co, KHONG fallback scenario.
+  const beTasksQuery = useBeTasks(20, 5000);
+  const beRuntimeQuery = useRuntimeStatus(5000);
+  const usingBeTasks = beTasksQuery.isSuccess && (beTasksQuery.data?.length ?? 0) > 0;
+  const tasks = usingBeTasks
+    ? (beTasksQuery.data ?? []).map((bt) => ({
+        id: String(bt.id),
+        projectId: '',
+        title: typeof bt.request === 'object' && bt.request !== null
+          ? String((bt.request as { message?: string }).message ?? bt.request_id ?? '')
+          : String(bt.request_id ?? bt.id),
+        goal: '',
+        status: (String(bt.status) === 'completed' ? 'completed'
+          : String(bt.status) === 'running' || String(bt.status) === 'queued' ? 'running'
+          : String(bt.status) === 'awaiting_approval' || String(bt.status) === 'awaiting_review' ? 'awaiting_approval'
+          : String(bt.status) === 'cancel_requested' ? 'cancel_requested'
+          : String(bt.status) === 'failed' ? 'failed' : 'partial') as typeof scenarioTasks[number]['status'],
+        priority: 'normal' as const,
+        moduleColor: 'apricot' as const,
+        progress: 0,
+        progressLabel: String(bt.status),
+        currentStepLabel: String(bt.status),
+        targetResource: '',
+        actorAccount: '',
+        createdAt: bt.created_at ?? '',
+        updatedAt: bt.updated_at ?? '',
+        runs: [],
+      }))
+    : [];
+  const beRuntimeNote = beRuntimeQuery.isError
+    ? 'BE runtime unreachable (GET /tasks/runtime/status lỗi) — chưa có dữ liệu thật, không dùng scenario.'
+    : beRuntimeQuery.isSuccess
+      ? `BE runtime: ${beRuntimeQuery.data.be.status} · wiring ${beRuntimeQuery.data.wiring.ok ? 'ok' : beRuntimeQuery.data.wiring.wiring} · ${beRuntimeQuery.data.tasks.count} BE tasks · ${beRuntimeQuery.data.bridge.count} bridge tabs.`
+      : null;
 
   const [quickPrompt, setQuickPrompt] = useState(
     'Tổng hợp tiến độ chiến dịch KANS 377 hôm nay, đối soát bài Threads @kemkhongta và chuẩn bị duyệt đăng TikTok @haodaojrk5'
@@ -217,6 +254,12 @@ export function OverviewPage() {
         {/* AREA 1: ProjectContextBar & FourDimStateBar + Edge State Explicit Blocks */}
         <div className="space-y-3">
           <ProjectContextBar showJourneyStepper />
+          {beRuntimeNote && (
+            <p className={`rounded-[12px] border px-3 py-2 text-[12px] font-semibold ${beRuntimeQuery.isError ? 'bg-[#FDF6E3] border-[#C9A227] text-[#6E582C]' : 'bg-[var(--ds-surface-clean)] border-[var(--ds-border-standard)] text-[var(--ds-ink-secondary)]'}`}>
+              {beRuntimeNote}
+              {beTasksQuery.isError && !beRuntimeQuery.isError ? ' BE tasks unreachable — chưa có dữ liệu thật.' : usingBeTasks ? ' Task gần đây từ BE (GET /tasks/recent).' : beTasksQuery.isSuccess ? ' BE chưa có task nào.' : ''}
+            </p>
+          )}
           <FourDimStateBar
             screenTitle="Dashboard Điều hành Tổng quan (/overview)"
             maturity="Verified"

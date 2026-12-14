@@ -20,7 +20,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useMiroScenario, type ScenarioSkillOrKnowledge } from '@/lib/scenario/kans377-scenario';
+import { useMiroScenario, isScenarioDemoEnabled, type ScenarioSkillOrKnowledge } from '@/lib/scenario/kans377-scenario';
 import {
   FourDimStateBar,
   ProjectContextBar,
@@ -118,6 +118,7 @@ export function KnowledgePage({
   initialItemId,
 }: KnowledgePageProps) {
   const navigate = useNavigate();
+  const demoOn = isScenarioDemoEnabled();
   const {
     knowledgeItems,
     promoteCandidateSkill,
@@ -184,6 +185,12 @@ export function KnowledgePage({
         maturity="Prototype Interactive"
         track="Track B"
       />
+
+      {!demoOn && (
+        <p className="rounded-[12px] bg-[#FDF6E3] border border-[#C9A227] px-3 py-2 text-[12px] font-semibold text-[#6E582C]">
+          Chưa có nguồn BE: BE chưa có router knowledge/skills nên trang trống trung thực khi demo tắt — không phát minh endpoint. Bật Demo (?demo=1) để xem dữ liệu mẫu cũ.
+        </p>
+      )}
 
       <TactilePageHeader
         topic="knowledge"

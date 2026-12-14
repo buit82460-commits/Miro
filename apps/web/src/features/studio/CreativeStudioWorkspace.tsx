@@ -33,6 +33,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Subtitles,
+  Unlock,
   UserCheck,
   Video,
   Volume2,
@@ -327,6 +328,8 @@ export function CreativeStudioWorkspace({
   // Legacy Backend bridge state for /media compatibility
   const [beVideoId, setBeVideoId] = useState<string>(assetIdFromRoute ?? 'stu-kans-review-01');
   const [beProbeStatus, setBeProbeStatus] = useState<string | null>(null);
+  const [beSourceUrl, setBeSourceUrl] = useState<string>('');
+  const [handoffTranscript, setHandoffTranscript] = useState<string>('');
 
   const currentProject = useMemo(() => {
     if (projectIdFromRoute) {
@@ -465,6 +468,69 @@ export function CreativeStudioWorkspace({
         navigate('/publishing/compose');
       } catch (e) {
         setActionToast(`Submit BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handleResolveSource = () => {
+    const source = beSourceUrl.trim();
+    if (!source) { setActionToast('Cần nhập Source URL trước khi Resolve.'); return; }
+    setActionToast(`Đang gọi BE GET /studio/resolve?source=… (${source})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.resolve(source);
+        setActionToast(`BE resolve: ${JSON.stringify(data)}`);
+      } catch (e) {
+        setActionToast(`Resolve BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handlePlatformSource = () => {
+    const source = beSourceUrl.trim();
+    if (!source) { setActionToast('Cần nhập Source URL trước khi kiểm tra Platform.'); return; }
+    setActionToast(`Đang gọi BE GET /studio/platform?source=… (${source})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.platform(source);
+        setActionToast(`BE platform: ${JSON.stringify(data)}`);
+      } catch (e) {
+        setActionToast(`Platform BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handlePipelineUnblock = () => {
+    const videoId = beVideoId.trim() || currentProject.id;
+    setActionToast(`Đang gọi BE POST /studio/pipeline/unblock (${videoId})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.pipelineUnblock(videoId);
+        setActionToast(`BE pipeline/unblock: ${data.message ?? data.status ?? 'ok'} — ${JSON.stringify(data).slice(0, 160)}`);
+      } catch (e) {
+        setActionToast(`Pipeline unblock BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handleHandoff = () => {
+    const videoId = beVideoId.trim();
+    const transcript = handoffTranscript.trim();
+    if (!videoId) { setActionToast('Cần video_id BE thật (ô video_id ở thanh Backend Studio) trước khi Handoff.'); return; }
+    if (!transcript) { setActionToast('Chưa có transcript/segments thật — không gọi BE Handoff với dữ liệu giả.'); return; }
+    setActionToast(`Đang gọi BE POST /studio/handoff (${videoId})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.handoff(videoId, {
+          title: currentProject.title,
+          description: currentProject.fingerprint,
+          tags: 'kans377',
+          transcript,
+          language: 'vi',
+        });
+        setActionToast(`BE handoff: ${data.message ?? data.status ?? 'ok'} — ${JSON.stringify(data).slice(0, 160)}`);
+      } catch (e) {
+        setActionToast(`Handoff BE thất bại: ${friendlyBeError(e)}`);
       }
     })();
   };
@@ -1807,6 +1873,17 @@ export function CreativeStudioWorkspace({
                               </TactileButton>
                               {(rq.status === 'rendering' || rq.status === 'queued') && (
                                 <TactileButton
+                                  variant="warm-bronze"
+                                  size="xs"
+                                  icon={<Unlock className="size-3.5" />}
+                                  title="POST /studio/pipeline/unblock (mở khoá pipeline khi contamination)"
+                                  onClick={handlePipelineUnblock}
+                                >
+                                  Mở khoá pipeline
+                                </TactileButton>
+                              )}
+                              {(rq.status === 'rendering' || rq.status === 'queued') && (
+                                <TactileButton
                                   variant="destructive"
                                   size="xs"
                                   icon={<XCircle className="size-3.5" />}
@@ -1838,6 +1915,7 @@ export function CreativeStudioWorkspace({
                     09. Bàn Giao Render Artifact (`ast-kans-render-v2`) Sang Trung Tâm Xuất Bản.
                   </h3>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
                 <TactileButton
                   variant="warm-bronze"
                   size="sm"
@@ -1846,6 +1924,16 @@ export function CreativeStudioWorkspace({
                 >
                   Chuyển sang Soạn Bài Xuất Bản (/publishing/compose)
                 </TactileButton>
+                <TactileButton
+                  variant="primary-ink"
+                  size="sm"
+                  disabled={!handoffTranscript.trim()}
+                  title={!handoffTranscript.trim() ? 'Chưa có transcript/segments thật — nhập transcript thật bên dưới trước khi Handoff (không gọi BE với dữ liệu giả)' : 'POST /studio/handoff với transcript thật'}
+                  onClick={handleHandoff}
+                >
+                  Handoff (BE)
+                </TactileButton>
+                </div>
               </div>
 
               <div className="rounded-[18px] bg-[#FAF5EC] border-[1.5px] border-[#8B713E] p-5 space-y-4">
@@ -1870,6 +1958,14 @@ export function CreativeStudioWorkspace({
                     Kiểm tra Artifact trước khi bàn giao
                   </TactileButton>
                 </div>
+
+                <TactileFormField label="Transcript / segments thật cho Handoff (bắt buộc — trống thì nút Handoff disable, không gọi BE bằng dữ liệu giả)">
+                  <TactileInput
+                    value={handoffTranscript}
+                    onChange={(e) => setHandoffTranscript(e.target.value)}
+                    placeholder="Dán transcript/segments thật từ BE/media intel..."
+                  />
+                </TactileFormField>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12.5px]">
                   <div className="rounded-xl bg-[#FEFDFA] border border-[#DED6C6] p-3">
@@ -1943,6 +2039,19 @@ export function CreativeStudioWorkspace({
           </div>
           <TactileButton variant="tactile-pill" size="sm" onClick={() => void probeBackendStudioProject()}>
             Đồng bộ BE
+          </TactileButton>
+          <div className="w-64">
+            <TactileInput
+              value={beSourceUrl}
+              onChange={(e) => setBeSourceUrl(e.target.value)}
+              placeholder="Source URL (resolve/platform)..."
+            />
+          </div>
+          <TactileButton variant="tactile-pill" size="sm" disabled={!beSourceUrl.trim()} title={!beSourceUrl.trim() ? 'Nhập Source URL trước' : 'GET /studio/resolve'} onClick={handleResolveSource}>
+            Resolve
+          </TactileButton>
+          <TactileButton variant="tactile-pill" size="sm" disabled={!beSourceUrl.trim()} title={!beSourceUrl.trim() ? 'Nhập Source URL trước' : 'GET /studio/platform'} onClick={handlePlatformSource}>
+            Platform
           </TactileButton>
         </div>
       </div>

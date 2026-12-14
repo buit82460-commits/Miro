@@ -23,6 +23,19 @@ import {
   Video,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DesktopService } from '@/lib/services/desktop.service';
+
+// Lỗi BE nguyên văn: giữ status HTTP (409/503...) + message từ MiroApiError.
+function desktopBeError(e: unknown): string {
+  if (e && typeof e === 'object') {
+    const err = e as { status?: number; message?: string; body?: { detail?: unknown } };
+    const detail = err.body?.detail;
+    const msg =
+      typeof detail === 'string' ? detail : (err.message ?? (detail ? JSON.stringify(detail) : ''));
+    if (msg) return err.status ? `BE ${err.status}: ${msg}` : msg;
+  }
+  return String(e);
+}
 import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
 import {
   FourDimStateBar,
@@ -81,6 +94,25 @@ export function BrowserPage({
   const [demoCapturing, setDemoCapturing] = useState(false);
   const [demoParamTag, setDemoParamTag] = useState('#377901');
   const [demoResolution, setDemoResolution] = useState('1080x1920 (9:16)');
+  // Desktop BE thật (DesktopService init/act/transfer qua BFF /api/desktop/*)
+  const [desktopJobId, setDesktopJobId] = useState('');
+  const [desktopWorker, setDesktopWorker] = useState('');
+  const [desktopWorkerEpoch, setDesktopWorkerEpoch] = useState('1');
+  const [desktopDoc, setDesktopDoc] = useState('');
+  const [desktopAction, setDesktopAction] = useState('');
+  const [desktopText, setDesktopText] = useState('');
+  const [desktopNewHolder, setDesktopNewHolder] = useState('');
+  const [desktopResult, setDesktopResult] = useState<string>('');
+
+  const runDesktopCall = async (label: string, call: () => Promise<unknown>) => {
+    setDesktopResult(`${label}: đang gọi BE…`);
+    try {
+      const data = await call();
+      setDesktopResult(`${label} BE: ${JSON.stringify(data)}`);
+    } catch (e) {
+      setDesktopResult(`${label} thất bại: ${desktopBeError(e)}`);
+    }
+  };
 
   const activeProfile = useMemo(
     () => browserProfiles.find((p) => p.id === selectedProfileId) ?? browserProfiles[0],
@@ -134,6 +166,10 @@ export function BrowserPage({
         maturity="Prototype Interactive"
         track="Track A"
       />
+
+      <p className="rounded-[12px] bg-[#FDF6E3] border border-[#C9A227] px-3 py-2 text-[12px] font-semibold text-[#6E582C]">
+        Giới hạn BE: routers/desktop.py chỉ có POST /desktop/init|act|transfer (Notepad pilot), chưa có endpoint liệt kê browser profile/window — danh sách profile/cửa sổ bên dưới vẫn là scenario demo, không bịa API. Chỉ gỡ scenario khi BE có endpoint list thật.
+      </p>
 
       <TactilePageHeader
         topic={mode === 'browser' ? 'browser' : 'desktop'}
@@ -661,6 +697,78 @@ export function BrowserPage({
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Desktop BE thật: Init / Act / Transfer qua DesktopService (BFF /api/desktop/*) */}
+          <div className="ds-tactile-card p-5 bg-[#FEFDFA] space-y-3">
+            <h2 className="text-[18px] font-extrabold text-[#1D1C27]">
+              Điều khiển Desktop BE thật (init / act / transfer).
+            </h2>
+            <p className="text-[12.5px] text-[#4E4A40]">
+              Gọi trực tiếp <code>DesktopService</code>; kết quả/lỗi BE hiện nguyên văn kể cả 409/503 (fail-closed, không giả thành công).
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <TactileInput value={desktopJobId} onChange={(e) => setDesktopJobId(e.target.value)} placeholder="job_id" />
+              <TactileInput value={desktopWorker} onChange={(e) => setDesktopWorker(e.target.value)} placeholder="worker (holder khi Init)" />
+              <TactileInput value={desktopWorkerEpoch} onChange={(e) => setDesktopWorkerEpoch(e.target.value)} placeholder="worker_epoch" inputMode="numeric" />
+              <TactileInput value={desktopDoc} onChange={(e) => setDesktopDoc(e.target.value)} placeholder="doc" />
+              <TactileInput value={desktopAction} onChange={(e) => setDesktopAction(e.target.value)} placeholder="action" />
+              <TactileInput value={desktopText} onChange={(e) => setDesktopText(e.target.value)} placeholder="text" />
+              <TactileInput value={desktopNewHolder} onChange={(e) => setDesktopNewHolder(e.target.value)} placeholder="new_holder" />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <TactileButton
+                variant="primary-ink"
+                size="sm"
+                onClick={() =>
+                  void runDesktopCall('Init', () =>
+                    DesktopService.init({
+                      job_id: desktopJobId.trim(),
+                      holder: desktopWorker.trim() || undefined,
+                    }),
+                  )
+                }
+              >
+                Init
+              </TactileButton>
+              <TactileButton
+                variant="tactile-pill"
+                size="sm"
+                onClick={() =>
+                  void runDesktopCall('Act', () =>
+                    DesktopService.act({
+                      job_id: desktopJobId.trim(),
+                      worker: desktopWorker.trim(),
+                      worker_epoch: Number(desktopWorkerEpoch) || undefined,
+                      doc: desktopDoc.trim(),
+                      action: desktopAction.trim() || undefined,
+                      text: desktopText || undefined,
+                    }),
+                  )
+                }
+              >
+                Act
+              </TactileButton>
+              <TactileButton
+                variant="warm-bronze"
+                size="sm"
+                onClick={() =>
+                  void runDesktopCall('Transfer', () =>
+                    DesktopService.transfer({
+                      job_id: desktopJobId.trim(),
+                      new_holder: desktopNewHolder.trim(),
+                    }),
+                  )
+                }
+              >
+                Transfer
+              </TactileButton>
+            </div>
+            {desktopResult && (
+              <p className="rounded-[14px] bg-[#1D1C27] text-[#F1ECE0] p-3.5 font-mono text-[11.5px] break-words">
+                {desktopResult}
+              </p>
+            )}
           </div>
 
           {/* Demonstration Capture & Review Workspace (C05 / J12) */}

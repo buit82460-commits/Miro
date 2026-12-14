@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@/lib/router-compat';
 import { Activity, Blocks, Plug2, Stethoscope } from 'lucide-react';
-import { useMiroScenario } from '@/lib/scenario/kans377-scenario';
+import { useMiroScenario, type ScenarioCapabilityGroup, type ScenarioCompositeCapability } from '@/lib/scenario/kans377-scenario';
+import { useQuery } from '@tanstack/react-query';
+import { PlatformsService } from '@/lib/services/platforms.service';
 import {
   FourDimStateBar,
   ProjectContextBar,
@@ -19,12 +21,46 @@ import {
 
 export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?: 'capabilities' | 'evaluation' }) {
   const navigate = useNavigate();
-  const { capabilityGroups, compositeCapabilities } = useMiroScenario();
+  const { compositeCapabilities: scenarioComposite } = useMiroScenario();
+  void scenarioComposite; // khong dung seed: BE chua co composite endpoint
+  // BE-first: GET /platforms (PlatformsService) lam nguon chinh cho capability groups.
+  // BE co platforms -> map capabilities BE vao dung shape UI hien co.
+  // BE down/trong -> rong trung thuc (khong nap seed vo dieu kien); composite C01-C13
+  // BE chua co endpoint rieng nen chi giu scenario khi BE khong phuc vu platforms.
+  const platformsQuery = useQuery({
+    queryKey: ['platforms'],
+    queryFn: () => PlatformsService.list(),
+    retry: false,
+  });
+  const beCapabilityGroups: ScenarioCapabilityGroup[] = platformsQuery.isSuccess
+    ? platformsQuery.data.platforms.flatMap((p) =>
+        Object.entries(p.capabilities ?? {}).map(([key, cap], i) => ({
+          id: `${p.id}:${key}`,
+          code: `${p.id.toUpperCase()}-${i + 1}`,
+          title: `${p.name || p.id} · ${key}`,
+          category: p.id,
+          status: (cap.status === 'Available' || cap.status === 'Conditional' || cap.status === 'Partial' || cap.status === 'Blocked' || cap.status === 'Unverified' || cap.status === 'Planned'
+            ? cap.status
+            : cap.status?.toLowerCase() === 'available' ? 'Available'
+            : cap.status?.toLowerCase() === 'partial' ? 'Partial'
+            : cap.status?.toLowerCase() === 'blocked' ? 'Blocked'
+            : 'Unverified') as ScenarioCapabilityGroup['status'],
+          adapterPath: cap.runtime || p.runtime || '',
+          doctorCheck: [cap.runtime, cap.evidence].filter(Boolean).join(' · ') || `${p.name || p.id} (BE GET /platforms)`,
+          gapNote: cap.status && cap.status !== 'Available' ? `BE status: ${cap.status}` : undefined,
+        })),
+      )
+    : [];
+  const usingBeCapabilities = platformsQuery.isSuccess && beCapabilityGroups.length > 0;
+  const capabilityGroups: ScenarioCapabilityGroup[] = usingBeCapabilities ? beCapabilityGroups : [];
+  const compositeCapabilities: ScenarioCompositeCapability[] = []; // TRUNG THUC: BE chua co composite endpoint - khong dung seed
   const [tab, setTab] = useState<'capabilities' | 'evaluation'>(initialTab);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [selectedComposite, setSelectedComposite] = useState<string | null>(null);
-  const [isLoading] = useState(false);
-  const [loadError] = useState<string | null>(null);
+  const isLoading = platformsQuery.isPending;
+  const loadError = platformsQuery.isError
+    ? 'BE platforms chưa khả dụng (GET /platforms lỗi/down) — hiển thị rỗng trung thực, không dùng seed capability.'
+    : null;
 
   // FE-B: tab ↔ URL sync (giữ backward-compat khi vào trực tiếp URL).
   // Route /capabilities truyền initialTab="capabilities",
@@ -88,7 +124,7 @@ export function CapabilitiesPage({ initialTab = 'capabilities' }: { initialTab?:
         )}
         {!isLoading && !loadError && capabilityGroups.length === 0 && compositeCapabilities.length === 0 && (
           <div className="rounded-[14px] bg-[var(--ds-surface-clean)] border border-[var(--ds-border-standard)] px-4 py-6 text-center text-[12.5px] font-bold text-[var(--ds-ink-muted)]">
-            Chưa có capability nào được đăng ký trong scenario.
+            {usingBeCapabilities ? 'BE chưa trả capability chi tiết nào trong GET /platforms.' : 'BE chưa có capability nào (GET /platforms rỗng/down) — chưa có nguồn BE capability chi tiết, hiển thị rỗng trung thực thay vì seed.'}
           </div>
         )}
 
