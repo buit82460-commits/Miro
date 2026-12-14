@@ -138,6 +138,51 @@ def test_no_credentials_in_history(tmp_path):
     assert "ok" in blob
 
 
+def test_start_idempotency_duplicate_prevention(tmp_path):
+    """Cung idempotency_key -> tra ve run cu, khong tao run moi."""
+    _, svc, eng = _svc(tmp_path)
+    svc.create(_wf([
+        {"id": "n1", "type": "manual", "title": "S", "next": ["n2"]},
+        {"id": "n2", "type": "output", "title": "O"},
+    ]))
+    st1 = eng.start("wf-t1", {}, idempotency_key="k-dup")
+    st2 = eng.start("wf-t1", {}, idempotency_key="k-dup")
+    assert st2["id"] == st1["id"]
+    assert len(eng.store.list_runs("wf-t1")) == 1
+    st3 = eng.start("wf-t1", {}, idempotency_key="k-other")
+    assert st3["id"] != st1["id"]
+
+
+def test_native_output_chain_propagation(tmp_path):
+    """Output native node N2 truyen sang transform N3 va output N5."""
+    _, svc, eng = _svc(tmp_path)
+    eng.capability_handlers = {
+        "web.search": lambda t, a: {"q": a.get("query")},
+        "report.synthesize": lambda t, a: {"items": 2},
+    }
+    svc.create(_wf([
+        {"id": "n1", "type": "manual", "title": "S", "next": ["n2"]},
+        {"id": "n2", "type": "native_tool", "title": "Search",
+         "config": {"tool": "web.search", "query": "miro", "as": "s"},
+         "next": ["n3"]},
+        {"id": "n3", "type": "transform", "title": "T",
+         "config": {"template": {"found": "{{s.q}}"}, "as": "t"},
+         "next": ["n4"]},
+        {"id": "n4", "type": "native_tool", "title": "Syn",
+         "config": {"tool": "report.synthesize", "collected": "x"},
+         "next": ["n5"]},
+        {"id": "n5", "type": "output", "title": "O",
+         "config": {"keep": ["s", "t"]}},
+    ]))
+    st = eng.start("wf-t1", {})
+    assert st["status"] == "completed"
+    assert [n["status"] for n in st["node_runs"]] == ["succeeded"] * 5
+    n5 = st["node_runs"][4]["output"]
+    assert n5["s"]["q"] == "miro"
+    assert n5["t"] == {"found": "miro"}
+    assert "correlation_id" in st["node_runs"][1]["output"]
+
+
 def test_native_namespace_binding_and_approval(tmp_path):
     """Namespace `wf-run:<run_id>` — contract cam merge voi task-*/conv-*.
 

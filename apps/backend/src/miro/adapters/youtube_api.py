@@ -20,6 +20,7 @@ ACCOUNTS_PATH = Path(
                    r"C:\dubtool\integrations\youtube-agent\config\youtube-accounts.json"))
 DEFAULT_CHANNEL = "UCrUkQHY9OUP-Z_5muDDR6Bg"
 API_BASE = "https://www.googleapis.com/youtube/v3"
+UPLOAD_BASE = "https://www.googleapis.com/upload/youtube/v3"
 
 
 def _load_accounts() -> dict:
@@ -30,16 +31,34 @@ def _load_accounts() -> dict:
                               before_submit=True) from None
 
 
+def _flatten(ch: dict) -> dict:
+    if not isinstance(ch, dict):
+        return {}
+    creds = ch.get("credentials") or {}
+    toks = ch.get("tokens") or {}
+    flat = dict(ch)
+    flat.setdefault("client_id", creds.get("client_id"))
+    flat.setdefault("client_secret", creds.get("client_secret"))
+    flat.setdefault("refresh_token", toks.get("refresh_token"))
+    flat.setdefault("access_token", toks.get("access_token"))
+    flat.setdefault("channelId", ch.get("channelId") or ch.get("id"))
+    return flat
+
+
 def resolve_channel(account: str = "") -> dict:
     data = _load_accounts()
-    channels = data.get("channels") or data.get("accounts") or []
+    raw = data.get("channels") or data.get("accounts") or []
+    channels = list(raw.values()) if isinstance(raw, dict) else list(raw)
     want = str(account or "").strip() or DEFAULT_CHANNEL
+    want = want.rsplit(":", 1)[-1]
     for ch in channels:
-        if ch.get("channelId") == want or ch.get("id") == want:
-            return ch
+        flat = _flatten(ch)
+        if flat.get("channelId") == want or flat.get("id") == want:
+            return flat
     for ch in channels:
-        if ch.get("channelId") == DEFAULT_CHANNEL:
-            return ch
+        flat = _flatten(ch)
+        if flat.get("channelId") == DEFAULT_CHANNEL or flat.get("id") == DEFAULT_CHANNEL:
+            return flat
     raise LiveChromeError(f"Unknown YouTube channel: {want}",
                           before_submit=True)
 
@@ -74,6 +93,13 @@ def refresh_access_token(entry: dict) -> str:
 def _token_for(account: str = "") -> tuple[str, dict]:
     entry = resolve_channel(account)
     token = entry.get("access_token") or entry.get("accessToken") or ""
+    if token:
+        try:
+            check_channel_match(token, entry.get("channelId")
+                                or entry.get("id") or "")
+            return token, entry
+        except Exception:
+            token = ""
     if not token:
         token = refresh_access_token(entry)
     return token, entry
@@ -232,7 +258,7 @@ async def upload_video(path: str, text: str, account: str = "",
             "status": {"privacyStatus": visibility}}
     body = json.dumps(meta).encode("utf-8")
     req = urllib.request.Request(
-        API_BASE + "/videos?uploadType=resumable&part=snippet,status",
+        UPLOAD_BASE + "/videos?uploadType=resumable&part=snippet,status",
         data=body, method="POST",
         headers={"Authorization": f"Bearer {token}",
                  "Content-Type": "application/json; charset=UTF-8",
@@ -240,12 +266,11 @@ async def upload_video(path: str, text: str, account: str = "",
                  "X-Upload-Content-Length": str(p.stat().st_size)})
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
-            session = json.loads(resp.read().decode("utf-8", "ignore"))
+            session_uri = (resp.headers.get("Location") or "").strip()
     except Exception as exc:
         raise LiveChromeError(
             f"YouTube session loi ({type(exc).__name__}); "
             f"reconcile read-only", before_submit=False) from None
-    session_uri = session.get("sessionUri", "") if isinstance(session, dict) else ""
     if not session_uri:
         raise LiveChromeError("YouTube khong tao duoc upload session.",
                               before_submit=False)

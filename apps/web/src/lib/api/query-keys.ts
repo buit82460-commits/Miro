@@ -20,4 +20,5 @@ export const QUERY_KEYS = {
   connectionDefault: (platform: string) => [...QUERY_KEYS.connections, "default", platform] as const,
   platforms: ["settings", "platforms"] as const,
   platformsHistory: () => [...QUERY_KEYS.platforms, "history"] as const,
+  channels: ["channels"] as const,
 } as const;

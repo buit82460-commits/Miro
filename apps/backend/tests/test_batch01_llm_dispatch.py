@@ -311,3 +311,75 @@ def test_no_auto_retry_on_unknown_failure():
         task_id="t", correlation_id="c", handler=flaky)
     assert not receipt.ok
     assert calls["n"] == 1  # chi goi 1 lan, khong tu retry
+
+
+def test_workflow_registry_has_library_no_unknown_tool(tmp_path, monkeypatch):
+    """Blocker Reviewer: production engine registry phai expose Library tools.
+
+    Truoc fix: main goi _agent_tools() thieu include_library=True ->
+    native_tool library.* tra UNKNOWN_TOOL. Sau fix: registry du 8 tools,
+    invoke qua contract + grant that -> ok + receipt (khong phai unit-only).
+    """
+    import shutil
+
+    from miro.agent.capability import invoke_capability
+
+    d = tmp_path / "bedb"
+    if d.exists():
+        shutil.rmtree(d)
+    monkeypatch.setenv("MIRO_BE_DB_DIR", str(d))
+    import importlib
+
+    import miro.main as main
+    importlib.reload(main)
+    eng = main.app.state.workflow_engine
+
+    lib = getattr(main.app.state.threads_services, "__getitem__",
+                   lambda _: None)(0)
+    assert lib is not None, "production LibraryService chua init"
+
+    p = tmp_path / "wf-asset.mp4"
+    p.write_bytes(b"wf-e2e-bytes")
+    tool = "library.import_asset"
+    assert tool in eng.tools._tools, "registry thieu library tool"
+
+    # Chua grant -> deny trung thuc (APPROVAL_REQUIRED, khong UNKNOWN_TOOL)
+    r0 = invoke_capability(
+        eng.tools, eng.permissions, tool, {"path": str(p), "tags": ["t"]},
+        task_id="wf-run:proof", item_index=0, expected_revision=1,
+        correlation_id="proof:n1",
+        handler=eng.capability_handlers[tool])
+    assert r0.error == "APPROVAL_REQUIRED", r0
+
+    # Grant dung scope -> ok + receipt co asset_id (output propagation that)
+    eng.permissions.grant("wf-run:proof", 0, scope="library", revision=1)
+    r1 = invoke_capability(
+        eng.tools, eng.permissions, tool, {"path": str(p), "tags": ["t"]},
+        task_id="wf-run:proof", item_index=0, expected_revision=1,
+        correlation_id="proof:n1",
+        handler=eng.capability_handlers[tool])
+    assert r1.ok, r1
+    assert r1.detail.get("asset_id"), r1.detail
+
+    # tag tiep bang asset_id vua nhan (propagation end-to-end)
+    # grant rieng item 1: admission theo (task_id, item) — grant item 0
+    # khong lan sang item 1 (dung, chong cap quyen lan).
+    eng.permissions.grant("wf-run:proof", 1, scope="library", revision=1)
+    r2 = invoke_capability(
+        eng.tools, eng.permissions, "library.tag_asset",
+        {"asset_id": r1.detail["asset_id"], "tags": ["review"]},
+        task_id="wf-run:proof", item_index=1, expected_revision=1,
+        correlation_id="proof:n2",
+        handler=eng.capability_handlers["library.tag_asset"])
+    assert r2.ok, r2
+    stored = lib.store.get_by_id(r1.detail["asset_id"])
+    assert sorted(stored["tags"]) == ["review", "t"]
+
+    # Stale revision -> tu choi (khong thuc thi lech revision)
+    r3 = invoke_capability(
+        eng.tools, eng.permissions, "library.tag_asset",
+        {"asset_id": r1.detail["asset_id"], "tags": ["stale"]},
+        task_id="wf-run:proof", item_index=1, expected_revision=999,
+        correlation_id="proof:n3",
+        handler=eng.capability_handlers["library.tag_asset"])
+    assert not r3.ok and r3.error == "STALE_REVISION", r3

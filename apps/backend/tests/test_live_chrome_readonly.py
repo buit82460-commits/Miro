@@ -73,7 +73,7 @@ def _fake_env(tmp_path):
     user_data.mkdir()
     (user_data / "DevToolsActivePort").write_text(
         "9222\n/devtools/browser/fake-route\n", encoding="utf-8")
-    profile_dir = user_data / "Profile 20"
+    profile_dir = user_data / live_chrome.PROFILE_DIRECTORY
     profile_dir.mkdir()
     version_page = FakePage("chrome://version",
                             profile_path=str(profile_dir.resolve()))
