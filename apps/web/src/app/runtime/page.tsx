@@ -100,7 +100,7 @@ export default function RuntimePage() {
             <div className="rounded-[16px] bg-[#FCF0D8] border-[1.5px] border-[#E2B86B] p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[13.5px] font-extrabold text-[#7A4B0A]">
-                  Chưa nối được BE (kiểm tra BE :8770). Đang hiển thị trạng thái chẩn đoán cục bộ & KANS 377 Scenario.
+                  Chưa nối được BE (kiểm tra BE :8770). Chưa có dữ liệu thật từ BE.
                 </p>
                 <p className="text-[12px] font-medium text-[#7A4B0A] mt-0.5">
                   Liveness ≠ Readiness: Khi BE :8770 chưa bật, mọi thao tác WRITE đều khóa fail-closed.

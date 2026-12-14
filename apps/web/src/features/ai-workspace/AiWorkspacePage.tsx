@@ -797,7 +797,7 @@ export function AiWorkspacePage({ initialConversationId }: AiWorkspacePageProps 
                 role="note"
                 className="px-3 py-2 rounded-xl bg-[var(--sem-warning-bg)] border border-[var(--sem-warning-border)] text-[12px] text-[var(--sem-warning-fg)]"
               >
-                Chế độ Demo — hội thoại KANS 377 là kịch bản mẫu (fixture local). Backend chưa có
+                Chưa có hội thoại thật từ BE cho phiên này.
                 Conversation API nên timeline chưa phản ánh execution thật. Runtime thật (BE
                 online/offline, platforms, tasks) hiển thị ở banner phía trên.
               </div>

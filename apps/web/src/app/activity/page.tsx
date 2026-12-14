@@ -102,8 +102,7 @@ export default function ActivityPageRoute() {
   );
 
   const filteredEvents = useMemo(() => {
-    // Batch 00.1 — Data Honesty: KANS audit fixture chỉ khi demo bật tường minh.
-    // Mặc định TẮT → timeline rỗng trung thực (BE thật ở panel dưới, không trộn fixture).
+    // TRUNG THUC: khong con fixture KANS. Timeline audit chi co` khi BE co endpoint rieng; hien chua co -> rong trung thuc.
     if (!isScenarioDemoEnabled()) return [];
     return KANS_AUDIT_EVENTS.filter((ev) => {
       if (streamFilter !== "all" && ev.stream !== streamFilter) return false;
@@ -149,7 +148,7 @@ export default function ActivityPageRoute() {
               <span className="text-[12px] font-medium text-[#7C7465]">Recent 50 từ Backend :8770</span>
             </div>
             <div className="ds-tactile-card p-4">
-              <span className="text-[11px] font-extrabold uppercase text-[#7C7465]">Luồng thực thi KANS 377</span>
+              <span className="text-[11px] font-extrabold uppercase text-[#7C7465]">Luồng thực thi (BE)</span>
               <p className="text-[22px] font-extrabold text-[#1D1C27] mt-1">{tasks.length}</p>
               <span className="text-[12px] font-medium text-[#7C7465]">Đầy đủ 4 cấp Task → Run → Attempt → Step</span>
             </div>
@@ -204,7 +203,7 @@ export default function ActivityPageRoute() {
                 <Activity className="size-4 text-[#6E582C]" /> Dòng thời gian Sự kiện & Kiểm toán ({filteredEvents.length})
               </h2>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-[#7C7465] border border-dashed border-[#CFC4B0] rounded-full px-2 py-0.5">Demo fixture — không phải dữ liệu người dùng</span>
+                <span className="text-[11px] font-bold text-[#7C7465] border border-dashed border-[#CFC4B0] rounded-full px-2 py-0.5">Chưa có dữ liệu audit từ BE</span>
                 <TactileButton
                   variant="tactile-pill"
                   size="xs"

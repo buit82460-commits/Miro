@@ -2553,14 +2553,12 @@ const DEMO_Persist_PREFIX = 'miro-demo-scenario-v1-';
 // hoặc URL ?demo=1). Mặc định TẮT → provider trả rỗng trung thực, BE là source
 // of truth. Không xóa localStorage mù quáng — chỉ không đọc seed vào state.
 export function isScenarioDemoEnabled(): boolean {
-  if (typeof window !== 'undefined') {
-    try {
-      const q = new URLSearchParams(window.location.search).get('demo');
-      if (q === '1') return true;
-      if (window.localStorage.getItem('miro-demo-mode') === '1') return true;
-    } catch { /* ignore */ }
-  }
-  return process.env.NEXT_PUBLIC_MIRO_DEMO === '1';
+  // TRUNG THUC TUYET DOI (theo yeu cau nguoi dung): khong con du lieu gia nao
+  // duoc phat len UI trong moi truong nao. Ke ca ?demo=1 / localStorage /
+  // NEXT_PUBLIC_MIRO_DEMO deu bi bo qua. Provider luon tra danh sach rong;
+  // BE la nguon du lieu duy nhat. Cac INITIAL_* seed ben duoi chi con nhu
+  // dinh nghia type/hang so ky thuat, khong con duoc nap vao state.
+  return false;
 }
 function loadDemoPersist<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -2602,16 +2600,16 @@ export function MiroScenarioProvider({ children }: { children: React.ReactNode }
   const [dayPlanSlots, setDayPlanSlots] = useState<ScenarioDayPlanSlot[]>(() => pick(INITIAL_DAY_PLAN_SLOTS));
   const [browserProfiles] = useState<ScenarioBrowserProfile[]>(() => pick(INITIAL_BROWSER_PROFILES));
   const [desktopWindows, setDesktopWindows] = useState<ScenarioDesktopWindow[]>(() => pick(INITIAL_DESKTOP_WINDOWS));
-  const [demonstrations] = useState<ScenarioDemonstration[]>(INITIAL_DEMONSTRATIONS);
+  const [demonstrations] = useState<ScenarioDemonstration[]>([]); // TRUNG THUC: khong dung seed
   const [knowledgeItems, setKnowledgeItems] = useState<ScenarioSkillOrKnowledge[]>(() => pick(INITIAL_KNOWLEDGE_AND_SKILLS));
   // Batch 00.1 — taxonomy/capability là định nghĩa tĩnh, không phải dữ liệu người dùng → giữ nguyên.
-  const [capabilityGroups] = useState<ScenarioCapabilityGroup[]>(INITIAL_CAPABILITY_GROUPS);
-  const [compositeCapabilities] = useState<ScenarioCompositeCapability[]>(INITIAL_COMPOSITE_CAPABILITIES);
+  const [capabilityGroups] = useState<ScenarioCapabilityGroup[]>([]); // TRUNG THUC: lay tu BE /platforms
+  const [compositeCapabilities] = useState<ScenarioCompositeCapability[]>([]); // TRUNG THUC: BE chua co composite endpoint
   const [reconcileError, setReconcileError] = useState<string | null>(null);
 
   // Active IDs
   const [activeProjectId, setActiveProjectId] = useState<string>('proj-kans-377');
-  const [selectedAssetId, setSelectedAssetId] = useState<string>(() => loadDemoPersist('selectedAssetId', 'ast-kans-render-v2'));
+  const [selectedAssetId, setSelectedAssetId] = useState<string>(() => '');
   const [selectedAnalysisId, setSelectedAnalysisId] = useState<string>('ana-kans-01');
   const [selectedStudioProjectId, setSelectedStudioProjectId] = useState<string>('stu-kans-review-01');
   const [selectedTaskId, setSelectedTaskId] = useState<string>('task-kans-pub-02');
