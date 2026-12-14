@@ -43,15 +43,12 @@ export const TasksService = {
   },
 };
 
-export const LibraryService = {
-  // Repair Slice 04: BE khong co /library rieng; Thu vien hien doc qua
-  // threads history (BE so huu state). Trang hien thi unavailable ro rang
-  // thay vi gia hoat dong khi BE mat ket noi.
-  list(): Promise<FullProject[]> {
-    return api.get<FullProject[]>(`${PREFIX}/library`);
-  },
-  // FE-INT-D: trace asset<->render<->post qua BE threads store (SQLite persistent).
-  // Can ca publication_id + render_id hop le; id gia -> BE 500 (endpoint ton tai).
+// Library that nam o library.service.ts (routers/library.py, 7 GET).
+// Giu re-export de caller cu (hooks/data/useMiro) khong vo import.
+export { LibraryService } from "@/lib/services/library.service";
+
+export const LibraryCompat = {
+  // FE-INT-D cu: trace qua threads/history (publication_id + render_id).
   traceHistory(publicationId: string, renderId: string): Promise<FullProject> {
     return api.get<FullProject>(
       `${PREFIX}/threads/history?publication_id=${encodeURIComponent(publicationId)}&render_id=${encodeURIComponent(renderId)}`,

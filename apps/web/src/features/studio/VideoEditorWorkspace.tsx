@@ -46,6 +46,20 @@ import {
   useMiroScenario,
   type StudioTimelineClip,
 } from '@/lib/scenario/kans377-scenario';
+import { StudioService } from '@/lib/services/studio.service';
+
+// Chuẩn hoá lỗi BE/BFF thành message đọc được (envelope FastAPI hoặc MiroApiError).
+function friendlyBeError(e: unknown): string {
+  if (e && typeof e === 'object') {
+    const err = e as { message?: string; body?: { detail?: unknown; error?: { message?: string } } };
+    const detail = err.body?.detail;
+    if (typeof detail === 'string') return detail;
+    if (detail && typeof detail === 'object') return JSON.stringify(detail).slice(0, 160);
+    const em = err.body?.error?.message ?? err.message;
+    if (em) return String(em).slice(0, 160);
+  }
+  return 'Không nối được BE :8770';
+}
 
 /* ============================================================================
    1. PERSISTENT EDITOR SESSION STATE (Preserves selection across /library <-> /editor)
@@ -380,6 +394,37 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
     setEditorMsg(`Đã cắt đôi clip "${selectedClipProps.label}" tại mốc ${playheadSec.toFixed(1)}s.`);
   };
 
+  // video_id BE cho các lệnh studio thật (timeline-open/preview-frame/...):
+  // ưu tiên ?project= trên URL (project BE dạng project-*), fallback id project local.
+  const beVideoId = projectIdFromQuery ?? currentProject.id;
+
+  const handleTimelineOpen = () => {
+    setEditorMsg(`Đang mở multitrack qua BE POST /studio/timeline/open (${beVideoId})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.timelineOpen(beVideoId);
+        setEditorMsg(
+          `BE timeline/open: ${data.message ?? data.status ?? 'ok'} — ${JSON.stringify(data).slice(0, 140)}`,
+        );
+      } catch (e) {
+        setEditorMsg(`BE timeline/open thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handlePreviewFrame = (t: number) => {
+    void (async () => {
+      try {
+        const data = await StudioService.previewFrame(beVideoId, { t });
+        setEditorMsg(
+          `BE preview/frame @${t}s: ${data.message ?? data.status ?? 'ok'} — ${JSON.stringify(data).slice(0, 140)}`,
+        );
+      } catch (e) {
+        setEditorMsg(`BE preview/frame thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
   const primaryAnalysis = mediaAnalyses.find((a) => a.id === 'ana-kans-01') ?? mediaAnalyses[0];
   const timelineRef = useRef<HTMLDivElement | null>(null);
 
@@ -419,6 +464,15 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
             onClick={() => navigate(`/studio/projects/${currentProject.id}`)}
           >
             ← Quay lại Studio (Giữ State)
+          </TactileButton>
+          <TactileButton
+            variant="tactile-pill"
+            size="xs"
+            icon={<Layers className="size-3.5" />}
+            data-testid="studio-timeline-open"
+            onClick={handleTimelineOpen}
+          >
+            Mở Multitrack (BE)
           </TactileButton>
 
           <div className="flex items-center gap-2">
@@ -501,7 +555,7 @@ export function VideoEditorWorkspace({ projectIdFromQuery }: { projectIdFromQuer
             data-testid="render-preview"
             onClick={() => {
               setIsPlaying((p) => !p);
-              setEditorMsg('Đang chạy Live Preview 9:16 với lớp phụ đề INCI.');
+              handlePreviewFrame(playheadSec);
             }}
           >
             {isPlaying ? 'Tạm dừng' : 'Preview'}

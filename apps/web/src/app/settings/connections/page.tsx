@@ -3,7 +3,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { YoucareShell } from "@/components/youcare/YoucareShell";
+import { AppShell } from "@/components/miro-layout/AppShell";
+import {
+  TactileButton,
+  TactilePageHeader,
+  TactileSemanticBadge,
+  type SemanticBadgeTone,
+} from "@/features/design-system/components/TactileCommonComponents";
+
+const INPUT_CLS =
+  "h-10 rounded-[12px] border-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-surface-clean)] px-3.5 text-[14px] text-[var(--ds-ink-primary)] placeholder:text-[#9E9585] focus:border-[var(--ds-bronze-base)] focus:outline-none";
+const SELECT_CLS =
+  "h-10 rounded-[12px] border-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-surface-clean)] px-2 text-[14px] text-[var(--ds-ink-primary)] focus:border-[var(--ds-bronze-base)] focus:outline-none";
+const ERR_CLS = "font-bold text-[#8A1C1C]";
+const CARD_CLS = "ds-tactile-card my-4 p-4";
 import { MiroApiError } from "@/lib/api/http";
 import { isCredentialRef } from "@/lib/services/connections.service";
 import {
@@ -46,15 +59,15 @@ function errMsg(e: unknown): string {
 }
 
 function statusBadge(status: string) {
-  const style =
+  const tone: SemanticBadgeTone =
     status === "connected"
-      ? { background: "#e6f4ea", color: "#137333" }
+      ? "success"
       : status === "paused" || status === "pending"
-        ? { background: "#fef7e0", color: "#b06000" }
+        ? "warning"
         : status === "revoked"
-          ? { background: "#fce8e6", color: "#a50e0e" }
-          : { background: "#f1f3f4", color: "#5f6368" };
-  return <span style={{ borderRadius: 12, padding: "2px 10px", fontSize: 12, ...style }}>{status}</span>;
+          ? "error"
+          : "neutral";
+  return <TactileSemanticBadge tone={tone}>{status}</TactileSemanticBadge>;
 }
 
 export default function ConnectionsPage() {
@@ -126,103 +139,103 @@ export default function ConnectionsPage() {
   };
 
   return (
-    <YoucareShell title="Kết nối" subtitle="Accounts CRUD thật qua BE — verify bằng evidence từ tab thật.">
-      <h1 data-testid="connections-title" style={{ display: "none" }}>Cài đặt → Kết nối</h1>
+    <AppShell>
+      <div className="mx-auto w-full max-w-[1100px] space-y-4 p-4 sm:p-6">
+        <TactilePageHeader
+          topic="system-management"
+          moduleColor="sand"
+          title="Kết nối"
+          subtitle="Accounts CRUD thật qua BE — verify bằng evidence từ tab thật."
+        />
+      <h1 data-testid="connections-title" className="hidden">Cài đặt → Kết nối</h1>
       {isLoading ? <p>Đang tải danh sách tài khoản…</p> : null}
-      {isError ? <p style={{ color: "#B52E2E" }}>Chưa nối được BE (kiểm tra BE :8770 / NEXT_PUBLIC_API_BASE).</p> : null}
+      {isError ? <p className={ERR_CLS}>Chưa nối được BE (kiểm tra BE :8770 / NEXT_PUBLIC_API_BASE).</p> : null}
       {msg ? <p data-testid="connections-msg">{msg}</p> : null}
 
-      <section style={{ display: "flex", gap: 8, margin: "16px 0", alignItems: "center" }}>
+      <section className="my-4 flex items-center gap-2">
         <label>
           Lọc platform{" "}
-          <input
+          <input className={INPUT_CLS + " w-[140px]"}
             data-testid="connections-filter-platform"
             value={platformFilter}
             onChange={(e) => setPlatformFilter(e.target.value)}
             placeholder="tiktok"
-            style={{ width: 140 }}
           />
         </label>
         <label>
           Lọc status{" "}
-          <input
+          <input className={INPUT_CLS + " w-[140px]"}
             data-testid="connections-filter-status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             placeholder="connected"
-            style={{ width: 140 }}
           />
         </label>
-        <button data-testid="connections-refresh" onClick={() => refetch()}>
+        <TactileButton size="sm" data-testid="connections-refresh" onClick={() => refetch()}>
           Tải lại
-        </button>
+        </TactileButton>
       </section>
 
-      <section
-        data-testid="connections-form-section"
-        style={{ margin: "16px 0", padding: 16, border: "1px solid #dadce0", borderRadius: 8 }}
-      >
+      <section data-testid="connections-form-section" className={CARD_CLS}>
         <h2>Thêm tài khoản (credential = tham chiếu, không secret thật)</h2>
         <form
           data-testid="connections-form"
           onSubmit={createForm.handleSubmit(onCreate)}
-          style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 720 }}
+          className="flex max-w-[720px] flex-col gap-2"
         >
           <label>
             Platform{" "}
-            <input data-testid="connections-platform" {...createForm.register("platform")} placeholder="tiktok" />
+            <input className={INPUT_CLS} data-testid="connections-platform" {...createForm.register("platform")} placeholder="tiktok" />
           </label>
           {createForm.formState.errors.platform ? (
-            <p style={{ color: "#B52E2E" }}>{createForm.formState.errors.platform.message}</p>
+            <p className={ERR_CLS}>{createForm.formState.errors.platform.message}</p>
           ) : null}
           <label>
             Account id{" "}
-            <input data-testid="connections-account-id" {...createForm.register("account_id")} placeholder="kemkhongta" />
+            <input className={INPUT_CLS} data-testid="connections-account-id" {...createForm.register("account_id")} placeholder="kemkhongta" />
           </label>
           {createForm.formState.errors.account_id ? (
-            <p style={{ color: "#B52E2E" }}>{createForm.formState.errors.account_id.message}</p>
+            <p className={ERR_CLS}>{createForm.formState.errors.account_id.message}</p>
           ) : null}
           <label>
             Tên hiển thị{" "}
-            <input data-testid="connections-display-name" {...createForm.register("display_name")} placeholder="Kênh TikTok" />
+            <input className={INPUT_CLS} data-testid="connections-display-name" {...createForm.register("display_name")} placeholder="Kênh TikTok" />
           </label>
           <label>
             Credential ref{" "}
-            <input
+            <input className={INPUT_CLS + " min-w-[320px]"}
               data-testid="connections-credential-ref"
               {...createForm.register("credential_ref")}
               placeholder="vault:miro/tiktok/kemkhongta"
-              style={{ minWidth: 320 }}
             />
           </label>
           {createForm.formState.errors.credential_ref ? (
-            <p style={{ color: "#B52E2E" }}>{createForm.formState.errors.credential_ref.message}</p>
+            <p className={ERR_CLS}>{createForm.formState.errors.credential_ref.message}</p>
           ) : null}
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-2">
             <label>
               Profile binding{" "}
-              <input data-testid="connections-profile-binding" {...createForm.register("profile_binding_id")} placeholder="prof-1" />
+              <input className={INPUT_CLS} data-testid="connections-profile-binding" {...createForm.register("profile_binding_id")} placeholder="prof-1" />
             </label>
             <label>
               Browser instance{" "}
-              <input data-testid="connections-browser-instance" {...createForm.register("browser_instance_id")} placeholder="inst-1" />
+              <input className={INPUT_CLS} data-testid="connections-browser-instance" {...createForm.register("browser_instance_id")} placeholder="inst-1" />
             </label>
           </div>
-          <button data-testid="connections-submit" type="submit" disabled={create.isPending}>
+          <TactileButton size="sm" variant="warm-bronze" data-testid="connections-submit" type="submit" disabled={create.isPending}>
             {create.isPending ? "Đang thêm…" : "Thêm tài khoản"}
-          </button>
+          </TactileButton>
         </form>
       </section>
 
-      <section style={{ margin: "16px 0" }}>
+      <section className="my-4">
         <h2>Default theo platform</h2>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input
+        <div className="flex items-center gap-2">
+          <input className={INPUT_CLS + " w-[160px]"}
             data-testid="connections-default-platform"
             value={defaultPlatform}
             onChange={(e) => setDefaultPlatform(e.target.value)}
             placeholder="tiktok"
-            style={{ width: 160 }}
           />
           <span data-testid="connections-default-result">
             {defaultRes
@@ -232,21 +245,21 @@ export default function ConnectionsPage() {
         </div>
       </section>
 
-      <section style={{ margin: "16px 0" }}>
+      <section className="my-4">
         <h2>Danh sách ({(data ?? []).length})</h2>
-        <ul data-testid="connections-list" style={{ listStyle: "none", padding: 0 }}>
+        <ul data-testid="connections-list" className="list-none p-0">
           {(data ?? []).map((a) => (
             <li
               key={a.id}
               data-testid={`connection-${a.id}`}
-              style={{ border: "1px solid #ddd", borderRadius: 10, padding: 12, marginBottom: 8, background: "#fff" }}
+              className="ds-tactile-card mb-2 p-3"
             >
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <div className="flex flex-wrap items-center gap-2">
                 <b>{a.id}</b>
                 {statusBadge(a.status)}
                 {a.is_default ? <span data-testid={`connection-default-${a.id}`}>· default</span> : null}
               </div>
-              <p style={{ color: "#5f6368", margin: "4px 0" }}>
+              <p className="my-1 text-[var(--ds-ink-muted)]">
                 credential_ref:{" "}
                 <code data-testid={`connection-cred-${a.id}`}>
                   {a.credential_ref
@@ -259,8 +272,8 @@ export default function ConnectionsPage() {
                 {" · "}verified: {a.verified_at ? new Date(a.verified_at * 1000).toISOString() : "chưa"}
                 {a.evidence_sha ? ` · evidence ${a.evidence_sha.slice(0, 12)}…` : ""}
               </p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
+              <div className="flex flex-wrap gap-2">
+                <TactileButton size="sm"
                   data-testid={`connection-verify-${a.id}`}
                   onClick={() => {
                     setEvidenceFor(`verify:${a.id}`);
@@ -279,8 +292,8 @@ export default function ConnectionsPage() {
                   }}
                 >
                   Verify (tab thật)
-                </button>
-                <button
+                </TactileButton>
+                <TactileButton size="sm"
                   data-testid={`connection-reconnect-${a.id}`}
                   onClick={() => {
                     setEvidenceFor(`reconnect:${a.id}`);
@@ -299,8 +312,8 @@ export default function ConnectionsPage() {
                   }}
                 >
                   Kết nối lại
-                </button>
-                <button
+                </TactileButton>
+                <TactileButton size="sm"
                   data-testid={`connection-pause-${a.id}`}
                   onClick={() =>
                     pause.mutate(a.id, {
@@ -310,8 +323,8 @@ export default function ConnectionsPage() {
                   }
                 >
                   Tạm dừng
-                </button>
-                <button
+                </TactileButton>
+                <TactileButton size="sm"
                   data-testid={`connection-set-default-${a.id}`}
                   onClick={() =>
                     setDefault.mutate(a.id, {
@@ -321,9 +334,9 @@ export default function ConnectionsPage() {
                   }
                 >
                   Đặt default
-                </button>
-                <button
-                  data-testid={`connection-revoke-${a.id}`}
+                </TactileButton>
+                <TactileButton size="sm"
+                  variant="destructive" data-testid={`connection-revoke-${a.id}`}
                   onClick={() => {
                     if (!window.confirm(`Thu hồi ${a.id}? Credential ref sẽ bị xóa.`)) return;
                     revoke.mutate(a.id, {
@@ -333,7 +346,7 @@ export default function ConnectionsPage() {
                   }}
                 >
                   Thu hồi
-                </button>
+                </TactileButton>
               </div>
               {evidenceFor === `verify:${a.id}` || evidenceFor === `reconnect:${a.id}` ? (
                 <form
@@ -341,33 +354,33 @@ export default function ConnectionsPage() {
                   onSubmit={evidenceForm.handleSubmit((v) =>
                     runVerify(a.id, v, evidenceFor.startsWith("verify") ? "verify" : "reconnect"),
                   )}
-                  style={{ marginTop: 8, padding: 8, border: "1px solid #eee", borderRadius: 8, display: "flex", flexDirection: "column", gap: 6, maxWidth: 640 }}
+                  className="mt-2 flex max-w-[640px] flex-col gap-1.5 rounded-[var(--ds-radius-md)] border-[1.5px] border-[var(--ds-border-hairline)] bg-[var(--ds-surface-cream)] p-2"
                 >
                   <b>VerifyEvidence từ tab thật đang mở ({a.platform})</b>
                   <label>
-                    tab_id <input data-testid={`evidence-tab-${a.id}`} {...evidenceForm.register("tab_id")} />
+                    tab_id <input className={INPUT_CLS} data-testid={`evidence-tab-${a.id}`} {...evidenceForm.register("tab_id")} />
                   </label>
                   <label>
                     observed_account_id (đọc từ tab){" "}
-                    <input data-testid={`evidence-observed-${a.id}`} {...evidenceForm.register("observed_account_id")} />
+                    <input className={INPUT_CLS} data-testid={`evidence-observed-${a.id}`} {...evidenceForm.register("observed_account_id")} />
                   </label>
                   <label>
-                    target_id <input {...evidenceForm.register("target_id")} />
+                    target_id <input className={INPUT_CLS} {...evidenceForm.register("target_id")} />
                   </label>
                   {evidenceForm.formState.errors.tab_id || evidenceForm.formState.errors.observed_account_id ? (
-                    <p style={{ color: "#B52E2E" }}>Nhập tab_id + observed_account_id khớp account.</p>
+                    <p className={ERR_CLS}>Nhập tab_id + observed_account_id khớp account.</p>
                   ) : null}
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
+                  <div className="flex gap-2">
+                    <TactileButton size="sm"
                       data-testid={`evidence-submit-${a.id}`}
                       type="submit"
                       disabled={verify.isPending || reconnect.isPending}
                     >
                       {evidenceFor.startsWith("verify") ? "Gửi verify" : "Gửi kết nối lại"}
-                    </button>
-                    <button type="button" onClick={() => setEvidenceFor(null)}>
+                    </TactileButton>
+                    <TactileButton size="sm" type="button" onClick={() => setEvidenceFor(null)}>
                       Hủy
-                    </button>
+                    </TactileButton>
                   </div>
                 </form>
               ) : null}
@@ -375,6 +388,7 @@ export default function ConnectionsPage() {
           ))}
         </ul>
       </section>
-    </YoucareShell>
+          </div>
+    </AppShell>
   );
 }

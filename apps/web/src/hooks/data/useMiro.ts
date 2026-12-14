@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEYS } from "@/lib/api/query-keys";
 import {
   EditorService,
+  LibraryCompat,
   LibraryService,
   MediaIntelService,
   PublishService,
@@ -63,15 +64,33 @@ export const useStopTask = () => {
 };
 
 // ---- Khu vực Thư viện ----
-export const useLibrary = () =>
-  useQuery({ queryKey: QUERY_KEYS.libraryList(), queryFn: () => LibraryService.list() });
+export const useLibraryAssets = (limit = 50) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "assets", limit] as const, queryFn: () => LibraryService.listAssets(limit) });
 
-// FE-INT-D: trace asset<->render<->post that tu BE threads store.
+export const useLibraryCollections = () =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "collections"] as const, queryFn: () => LibraryService.listCollections() });
+
+export const useLibraryAsset = (id?: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "asset", id ?? ""] as const, queryFn: () => LibraryService.getAsset(id!), enabled: !!id });
+
+export const useLibraryAssetTrace = (id?: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "asset-trace", id ?? ""] as const, queryFn: () => LibraryService.traceAsset(id!), enabled: !!id });
+
+export const useLibraryCollection = (id?: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "collection", id ?? ""] as const, queryFn: () => LibraryService.getCollection(id!), enabled: !!id });
+
+export const useLibraryRenderTrace = (id?: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "trace-render", id ?? ""] as const, queryFn: () => LibraryService.traceRender(id!), enabled: !!id });
+
+export const useLibraryPostTrace = (id?: string) =>
+  useQuery({ queryKey: [...QUERY_KEYS.libraryList(), "trace-post", id ?? ""] as const, queryFn: () => LibraryService.tracePost(id!), enabled: !!id });
+
+// FE-INT-D: trace asset<->render<->post that tu BE threads store (ban cu, giu nguyen).
 // BE 404/500 = id chua co / khong hop le -> FE hien empty state trung thuc.
 export const useLibraryTrace = (publicationId?: string, renderId?: string) =>
   useQuery({
     queryKey: QUERY_KEYS.libraryTrace(publicationId ?? "", renderId ?? ""),
-    queryFn: () => LibraryService.traceHistory(publicationId!, renderId!),
+    queryFn: () => LibraryCompat.traceHistory(publicationId!, renderId!),
     enabled: !!publicationId && !!renderId,
   });
 

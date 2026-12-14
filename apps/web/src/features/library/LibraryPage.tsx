@@ -9,7 +9,8 @@ import {
   ProjectContextBar,
 } from '@/features/design-system/components/SharedWorkspaceComponents';
 import { BeReadinessNote } from '@/features/design-system/components/BeReadinessNote';
-import { useLibraryTrace, useStudioMediaProbe, useStudioProjectProbe } from '@/hooks/data/useMiro';
+import { useLibraryAssets, useLibraryCollections, useLibraryTrace, useStudioMediaProbe, useStudioProjectProbe } from '@/hooks/data/useMiro';
+import type { LibraryAsset as BeLibraryAsset } from '@/lib/services/library.service';
 import {
   TactileButton,
   TactileInput,
@@ -27,14 +28,46 @@ export function LibraryPage({
   initialAssetId?: string;
 }) {
   const navigate = useNavigate();
+  const scenario = useMiroScenario();
   const {
-    assets,
-    collections,
     setArtifactViewerOpen,
     relinkMissingAsset,
     archivedAssetIds,
     archiveAsset,
-  } = useMiroScenario();
+  } = scenario;
+  // BE library that (routers/library.py qua /api/library/**). BE loi/down ->
+  // fallback scenario + thong bao ro o duoi, khong gia vo BE that.
+  const beAssetsQuery = useLibraryAssets();
+  const beCollectionsQuery = useLibraryCollections();
+  const usingBeLibrary = beAssetsQuery.isSuccess;
+  const beAssets: BeLibraryAsset[] = beAssetsQuery.data?.assets ?? [];
+  const beCollections = beCollectionsQuery.data?.collections ?? [];
+  const assets: typeof scenario.assets = usingBeLibrary
+    ? beAssets.map((a) => ({
+        id: a.id,
+        projectId: '',
+        collectionId: (a.collections as string[] | undefined)?.[0] ?? '',
+        title: a.name ?? a.file_name ?? a.id,
+        filename: a.file_name ?? a.name ?? '',
+        kind: ((a.kind as string) === 'audio' || a.kind === 'document' || a.kind === 'image' || a.kind === 'render_artifact' ? a.kind : 'video') as typeof scenario.assets[number]['kind'],
+        sizeLabel: a.size != null ? `${a.size} B` : '',
+        sha256: a.sha256 ?? '',
+        status: (a.missing ? 'missing_file' : 'verified') as typeof scenario.assets[number]['status'],
+        tags: a.tags ?? [],
+        createdAt: '',
+        previewSummary: a.missing ? 'BE danh dau missing file.' : 'Asset BE that (GET /library/assets).',
+      }))
+    : scenario.assets;
+  const collections = usingBeLibrary
+    ? beCollections.map((c) => ({
+        id: c.id,
+        projectId: '',
+        title: c.name ?? c.id,
+        description: '',
+        assetCount: c.asset_ids?.length ?? 0,
+        updatedAt: '',
+      }))
+    : scenario.collections;
 
   const [query, setQuery] = useState('');
   const [activeCollection, setActiveCollection] = useState<string>(initialCollectionId ?? 'all');
@@ -44,8 +77,10 @@ export function LibraryPage({
       : assets[0]?.id ?? '',
   );
   const [notice, setNotice] = useState('');
-  const [isLoading] = useState(false);
-  const [loadError] = useState<string | null>(null);
+  const isLoading = beAssetsQuery.isPending;
+  const loadError = beAssetsQuery.isError
+    ? 'BE library chưa khả dụng (GET /library/assets lỗi/down) — đang hiển thị scenario fallback, không phải dữ liệu BE thật.'
+    : null;
   // FE-INT-D: render_id BE thật do user nhập (GET /threads/history cần cả
   // publication_id + render_id hợp lệ). Hook đặt sau `current` để phone đúng thứ tự.
   const [traceRenderId, setTraceRenderId] = useState('');

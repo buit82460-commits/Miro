@@ -36,6 +36,18 @@ export const ChannelsService = {
   create(input: { name: string; platform: string; account_id: string; group?: string }): Promise<Channel> {
     return api.post<Channel>(`${PREFIX}/channels`, input);
   },
+  listGroups<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/channels/groups`);
+  },
+  remove(id: string): Promise<unknown> {
+    return api.delete(`${PREFIX}/channels/${encodeURIComponent(id)}`);
+  },
+  disconnect(id: string): Promise<Channel> {
+    return api.post<Channel>(`${PREFIX}/channels/${encodeURIComponent(id)}/disconnect`, {});
+  },
+  setGroup(id: string, group: string, color = "", emoji = ""): Promise<unknown> {
+    return api.post(`${PREFIX}/channels/${encodeURIComponent(id)}/group`, { group, color, emoji });
+  },
   listPosts(status = ""): Promise<ChannelPost[]> {
     const qs = status ? `?status=${encodeURIComponent(status)}` : "";
     return api.get<ChannelPost[]>(`${PREFIX}/channels/posts${qs}`);

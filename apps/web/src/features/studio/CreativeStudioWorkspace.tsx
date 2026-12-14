@@ -396,26 +396,77 @@ export function CreativeStudioWorkspace({
   };
 
   const handleQueueNewRender = () => {
-    // G-STUDIO-01: BE chưa có project thật nào — hàng đợi là Demo local,
-    // sha256/demo status gắn nhãn rõ, KHÔNG giả receipt render BE.
-    const newId = `rnd-demo-0${renderQueue.length + 1}`;
-    setCustomRenderQueue((prev) => [
-      {
-        id: newId,
-        version: `v3 · ${currentProject.revision} (Demo local — chưa submit BE)`,
-        resolution: '1080x1920 · MP4 H.264 (60fps)',
-        status: 'queued-demo',
-        sha256: 'demo-local — chưa render qua POST /studio/render',
-        outputAssetId: 'ast-kans-render-v2',
-      },
-      ...prev,
-    ]);
-    setActionToast(`Đã đưa bản dựng Demo ${newId} vào hàng đợi local. Muốn render thật: tạo project qua BE POST /studio/download hoặc /studio/submit trước.`);
+    // Submit thật qua BE POST /studio/render (video_id từ ô "Nhập video_id..."/project
+    // BE vừa tạo). BE chưa có render.done cho video này → lỗi BE hiện nguyên văn (fail-closed),
+    // không queue bản demo giả.
+    const videoId = beVideoId.trim();
+    if (!videoId) {
+      setActionToast('Cần video_id BE thật (ô "Nhập video_id..." ở thanh Backend Studio) trước khi render.');
+      return;
+    }
+    setActionToast(`Đang submit render thật qua BE POST /studio/render (${videoId})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.render(videoId);
+        const newId = data.render_id ?? `render-${videoId}`;
+        setCustomRenderQueue((prev) => [
+          {
+            id: newId,
+            version: `v3 · ${currentProject.revision} (BE POST /studio/render)`,
+            resolution: '1080x1920 · MP4 H.264 (60fps)',
+            status: data.status === 'completed' ? 'completed' : 'rendering',
+            sha256: data.output ?? 'BE render — chưa có sha256 trong response',
+            outputAssetId: 'ast-kans-render-v2',
+          },
+          ...prev,
+        ]);
+        setActionToast(
+          `BE render ${newId}: ${data.status}${data.message ? ` — ${data.message}` : ''}`,
+        );
+      } catch (e) {
+        setActionToast(`Render BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
   };
 
   const handleCancelRender = (renderId: string) => {
     setCanceledRenderIds((prev) => [...prev, renderId]);
-    setActionToast(`Đã hủy tiến trình Render ${renderId} an toàn.`);
+    // Hủy pipeline BE cho video_id hiện tại (POST /studio/cancel); lỗi BE hiện nguyên văn,
+    // hàng đợi local vẫn đánh dấu canceled như trước nhưng không giả vờ BE đã xác nhận.
+    void (async () => {
+      try {
+        await StudioService.cancel(beVideoId.trim() || currentProject.id);
+        setActionToast(`Đã gửi BE POST /studio/cancel — hủy tiến trình Render ${renderId} an toàn.`);
+      } catch (e) {
+        setActionToast(`Đã đánh dấu hủy local ${renderId}; BE cancel báo lỗi: ${friendlyBeError(e)}`);
+      }
+    })();
+  };
+
+  const handleStage09Handoff = () => {
+    // Stage 09 "Publishing Handoff": submit thật qua BE POST /studio/submit trước khi
+    // chuyển sang Publishing Compose; BE chưa có render.done → lỗi BE hiện nguyên văn, giữ nguyên UI (không navigate).
+    const videoId = beVideoId.trim();
+    if (!videoId) {
+      setActionToast('Cần video_id BE thật (ô "Nhập video_id..." ở thanh Backend Studio) trước khi bàn giao.');
+      return;
+    }
+    setActionToast(`Đang submit bàn giao qua BE POST /studio/submit (${videoId})…`);
+    void (async () => {
+      try {
+        const data = await StudioService.submit(videoId, {
+          title: currentProject.title,
+          description: currentProject.fingerprint,
+          tags: 'kans377',
+        });
+        setActionToast(
+          `Đã submit BE: ${data.message ?? data.status ?? 'awaiting_review'} — chuyển sang Publishing Compose.`,
+        );
+        navigate('/publishing/compose');
+      } catch (e) {
+        setActionToast(`Submit BE thất bại: ${friendlyBeError(e)}`);
+      }
+    })();
   };
 
   const probeBackendStudioProject = async () => {
@@ -1791,7 +1842,7 @@ export function CreativeStudioWorkspace({
                   variant="warm-bronze"
                   size="sm"
                   icon={<Send className="size-4" />}
-                  onClick={() => navigate('/publishing/compose')}
+                  onClick={handleStage09Handoff}
                 >
                   Chuyển sang Soạn Bài Xuất Bản (/publishing/compose)
                 </TactileButton>

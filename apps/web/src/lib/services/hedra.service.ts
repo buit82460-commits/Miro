@@ -17,6 +17,9 @@ export const HedraService = {
   nextSlot<T = unknown>(id: string): Promise<T> {
     return api.get<T>(`${PREFIX}/schedules/${encodeURIComponent(id)}/next-slot`);
   },
+  enableSchedule(id: string, enabled = true) {
+    return api.post(`${PREFIX}/schedules/${encodeURIComponent(id)}/enable`, { enabled });
+  },
   // inbox
   addThread(input: { channel: string; peer: string; kind?: string; snippet?: string }) {
     return api.post(`${PREFIX}/inbox/threads`, input);
@@ -48,6 +51,9 @@ export const HedraService = {
   },
   testChat(input: { comment: string; name?: string }) {
     return api.post(`${PREFIX}/ai/test-chat`, input);
+  },
+  listAiTests<T = unknown[]>(): Promise<T> {
+    return api.get<T>(`${PREFIX}/ai/tests`);
   },
   // whatsapp
   waStatus<T = unknown>(): Promise<T> {

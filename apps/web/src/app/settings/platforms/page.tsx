@@ -3,7 +3,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
-import { YoucareShell } from "@/components/youcare/YoucareShell";
+import { AppShell } from "@/components/miro-layout/AppShell";
+import {
+  TactileButton,
+  TactilePageHeader,
+  TactileSemanticBadge,
+  type SemanticBadgeTone,
+} from "@/features/design-system/components/TactileCommonComponents";
+
+const INPUT_CLS =
+  "h-10 rounded-[12px] border-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-surface-clean)] px-3.5 text-[14px] text-[var(--ds-ink-primary)] placeholder:text-[#9E9585] focus:border-[var(--ds-bronze-base)] focus:outline-none";
+const SELECT_CLS =
+  "h-10 rounded-[12px] border-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-surface-clean)] px-2 text-[14px] text-[var(--ds-ink-primary)] focus:border-[var(--ds-bronze-base)] focus:outline-none";
+const ERR_CLS = "font-bold text-[#8A1C1C]";
+const CARD_CLS = "ds-tactile-card my-4 p-4";
 import {
   useClonePlatform,
   usePatchCapability,
@@ -24,17 +37,17 @@ const READ_CAPS = ["list", "download", "reconcile", "watch"];
 const PUB_CAPS = ["draft", "publish"];
 
 function badge(s: string) {
-  const style =
+  const tone: SemanticBadgeTone =
     s === "SUPPORTED" || s === "READY"
-      ? { background: "#e6f4ea", color: "#137333" }
+      ? "success"
       : s === "PARTIAL" || s === "DEGRADED"
-        ? { background: "#fef7e0", color: "#b06000" }
+        ? "warning"
         : s === "BLOCKED"
-          ? { background: "#fce8e6", color: "#a50e0e" }
+          ? "blocked"
           : s === "UNSUPPORTED" || s === "UNAVAILABLE"
-            ? { background: "#e8eaed", color: "#3c4043" }
-            : { background: "#f1f3f4", color: "#5f6368" };
-  return <span style={{ borderRadius: 12, padding: "2px 10px", fontSize: 12, ...style }}>{s}</span>;
+            ? "neutral"
+            : "unknown";
+  return <TactileSemanticBadge tone={tone}>{s}</TactileSemanticBadge>;
 }
 
 const CAP_KEY_OPTIONS = ["list", "download", "draft", "publish", "reconcile", "watch"] as const;
@@ -98,8 +111,15 @@ export default function PlatformsPage() {
   };
 
   return (
-    <YoucareShell title="Nền tảng" subtitle="Registry versioned từ BE — update + rollback giữ task cũ.">
-      <h1 data-testid="platforms-title" style={{ display: "none" }}>Cài đặt → Nền tảng</h1>
+    <AppShell>
+      <div className="mx-auto w-full max-w-[1100px] space-y-4 p-4 sm:p-6">
+        <TactilePageHeader
+          topic="system-management"
+          moduleColor="sand"
+          title="Nền tảng"
+          subtitle="Registry versioned từ BE — update + rollback giữ task cũ."
+        />
+      <h1 data-testid="platforms-title" className="hidden">Cài đặt → Nền tảng</h1>
       <p>Registry version <b data-testid="registry-version">{(data as any)?.version ?? "…"}</b> · đọc
         (list/download/reconcile/watch) và đăng (draft/publish) tách riêng · update + rollback giữ
         task cũ (task pin version).
@@ -110,56 +130,52 @@ export default function PlatformsPage() {
         ) : null}
       </p>
       {isLoading ? <p>Đang tải registry nền tảng…</p> : null}
-      {isError ? <p style={{ color: "#B52E2E" }}>Chưa nối được BE.</p> : null}
+      {isError ? <p className={ERR_CLS}>Chưa nối được BE.</p> : null}
       {msg ? <p data-testid="platforms-msg">{msg}</p> : null}
 
-      <section
-        data-testid="platform-form-section"
-        style={{ margin: "16px 0", padding: 16, border: "1px solid #dadce0", borderRadius: 8 }}
-      >
+      <section data-testid="platform-form-section" className={CARD_CLS}>
         <h2>Thêm / cập nhật platform (form phức tạp)</h2>
         <form
           data-testid="platform-form"
           onSubmit={form.handleSubmit(onUpsert)}
-          style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 720 }}
+          className="flex max-w-[720px] flex-col gap-2"
         >
           <label>
             id (vd: zalo){" "}
-            <input data-testid="platform-id" {...form.register("id")} placeholder="threads" />
+            <input className={INPUT_CLS} data-testid="platform-id" {...form.register("id")} placeholder="threads" />
           </label>
           {form.formState.errors.id ? (
-            <p style={{ color: "#B52E2E" }}>{form.formState.errors.id.message}</p>
+            <p className={ERR_CLS}>{form.formState.errors.id.message}</p>
           ) : null}
           <label>
             Tên hiển thị{" "}
-            <input data-testid="platform-name" {...form.register("name")} placeholder="Threads" />
+            <input className={INPUT_CLS} data-testid="platform-name" {...form.register("name")} placeholder="Threads" />
           </label>
           {form.formState.errors.name ? (
-            <p style={{ color: "#B52E2E" }}>{form.formState.errors.name.message}</p>
+            <p className={ERR_CLS}>{form.formState.errors.name.message}</p>
           ) : null}
           <label>
             Runtime (adapter… ){" "}
-            <input
+            <input className={INPUT_CLS + " min-w-[320px]"}
               data-testid="platform-runtime"
               {...form.register("runtime")}
               placeholder="adapter threads v1"
-              style={{ minWidth: 320 }}
             />
           </label>
           {form.formState.errors.runtime ? (
-            <p style={{ color: "#B52E2E" }}>{form.formState.errors.runtime.message}</p>
+            <p className={ERR_CLS}>{form.formState.errors.runtime.message}</p>
           ) : null}
 
           <div>
             <b>Tài khoản ({accountList.length}/20)</b>
-            <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-              <input
+            <div className="mt-1 flex gap-2">
+              <input className={INPUT_CLS}
                 data-testid="platform-account-draft"
                 value={accountDraft}
                 onChange={(e) => setAccountDraft(e.target.value)}
                 placeholder="@miro.demo"
               />
-              <button
+              <TactileButton size="sm"
                 type="button"
                 data-testid="platform-account-add"
                 onClick={() => {
@@ -171,13 +187,13 @@ export default function PlatformsPage() {
                 }}
               >
                 Thêm tài khoản
-              </button>
+              </TactileButton>
             </div>
             <ul data-testid="platform-accounts">
               {accountList.map((a, i) => (
                 <li key={`${a}-${i}`} data-testid={`platform-account-${i}`}>
-                  <input {...form.register(`accounts.${i}` as const)} />
-                  <button
+                  <input className={INPUT_CLS} {...form.register(`accounts.${i}` as const)} />
+                  <TactileButton size="sm"
                     type="button"
                     onClick={() =>
                       form.setValue(
@@ -188,19 +204,19 @@ export default function PlatformsPage() {
                     }
                   >
                     Xóa
-                  </button>
+                  </TactileButton>
                 </li>
               ))}
             </ul>
             {form.formState.errors.accounts ? (
-              <p style={{ color: "#B52E2E" }}>Danh sách tài khoản chưa hợp lệ</p>
+              <p className={ERR_CLS}>Danh sách tài khoản chưa hợp lệ</p>
             ) : null}
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex gap-2">
             <label>
               Track đọc{" "}
-              <select data-testid="platform-track-read" {...form.register("track_read")}>
+              <select className={SELECT_CLS} data-testid="platform-track-read" {...form.register("track_read")}>
                 <option value="READY">READY</option>
                 <option value="DEGRADED">DEGRADED</option>
                 <option value="UNKNOWN">UNKNOWN</option>
@@ -208,7 +224,7 @@ export default function PlatformsPage() {
             </label>
             <label>
               Track đăng{" "}
-              <select data-testid="platform-track-publish" {...form.register("track_publish")}>
+              <select className={SELECT_CLS} data-testid="platform-track-publish" {...form.register("track_publish")}>
                 <option value="READY">READY</option>
                 <option value="DEGRADED">DEGRADED</option>
                 <option value="BLOCKED">BLOCKED</option>
@@ -219,7 +235,7 @@ export default function PlatformsPage() {
 
           <div>
             <b>Capabilities ({capsField.fields.length}/6)</b>{" "}
-            <button
+            <TactileButton size="sm"
               type="button"
               data-testid="platform-cap-add"
               onClick={() =>
@@ -234,41 +250,41 @@ export default function PlatformsPage() {
               }
             >
               Thêm capability
-            </button>
+            </TactileButton>
             {capsField.fields.map((f, i) => (
               <div
                 key={f.id}
                 data-testid={`platform-cap-${i}`}
-                style={{ border: "1px solid #eee", borderRadius: 8, padding: 8, marginTop: 8 }}
+                className="mt-2 rounded-[var(--ds-radius-md)] border-[1.5px] border-[var(--ds-border-hairline)] bg-[var(--ds-surface-cream)] p-2"
               >
-                <select {...form.register(`capabilities.${i}.key` as const)}>
+                <select className={SELECT_CLS} {...form.register(`capabilities.${i}.key` as const)}>
                   {CAP_KEY_OPTIONS.map((k) => (
                     <option key={k} value={k}>
                       {k}
                     </option>
                   ))}
                 </select>{" "}
-                <select {...form.register(`capabilities.${i}.status` as const)}>
+                <select className={SELECT_CLS} {...form.register(`capabilities.${i}.status` as const)}>
                   {CAP_STATUS_OPTIONS.map((k) => (
                     <option key={k} value={k}>
                       {k}
                     </option>
                   ))}
                 </select>{" "}
-                <button type="button" onClick={() => capsField.remove(i)}>
+                <TactileButton size="sm" type="button" onClick={() => capsField.remove(i)}>
                   Xóa
-                </button>
+                </TactileButton>
                 <br />
-                <input
+                <input className={INPUT_CLS}
                   {...form.register(`capabilities.${i}.runtime` as const)}
                   placeholder="runtime"
                 />{" "}
-                <input {...form.register(`capabilities.${i}.input` as const)} placeholder="input" />{" "}
-                <input
+                <input className={INPUT_CLS} {...form.register(`capabilities.${i}.input` as const)} placeholder="input" />{" "}
+                <input className={INPUT_CLS}
                   {...form.register(`capabilities.${i}.output` as const)}
                   placeholder="output"
                 />{" "}
-                <input
+                <input className={INPUT_CLS}
                   {...form.register(`capabilities.${i}.evidence` as const)}
                   placeholder="evidence"
                 />
@@ -276,9 +292,9 @@ export default function PlatformsPage() {
             ))}
           </div>
 
-          <button data-testid="platform-submit" type="submit" disabled={upsert.isPending}>
+          <TactileButton size="sm" variant="warm-bronze" data-testid="platform-submit" type="submit" disabled={upsert.isPending}>
             {upsert.isPending ? "Đang lưu…" : "Đăng ký mới / Cập nhật"}
-          </button>
+          </TactileButton>
         </form>
 
         <form
@@ -303,17 +319,17 @@ export default function PlatformsPage() {
               },
             );
           }}
-          style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}
+          className="mt-3 flex items-center gap-2"
         >
-          <input
+          <input className={INPUT_CLS}
             data-testid="clone-new-id"
             placeholder="new_id nhân bản (để trống = auto)"
             value={cloneId}
             onChange={(e) => setCloneId(e.target.value)}
           />
-          <button data-testid="clone-submit" type="submit">
+          <TactileButton size="sm" variant="warm-bronze" data-testid="clone-submit" type="submit">
             Nhân bản platform đầu tiên
-          </button>
+          </TactileButton>
         </form>
 
         <form
@@ -324,20 +340,19 @@ export default function PlatformsPage() {
               onError: (e) => setMsg(`Rollback thất bại: ${(e as Error).message}`),
             }),
           )}
-          style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}
+          className="mt-3 flex items-center gap-2"
         >
-          <input
+          <input className={INPUT_CLS + " w-[200px]"}
             data-testid="rollback-version"
             type="number"
             {...rollbackForm.register("version")}
-            style={{ width: 200 }}
           />
-          <button data-testid="rollback-submit" type="submit">
+          <TactileButton size="sm" variant="warm-bronze" data-testid="rollback-submit" type="submit">
             Rollback (giữ task cũ)
-          </button>
+          </TactileButton>
         </form>
         {rollbackForm.formState.errors.version ? (
-          <p style={{ color: "#B52E2E" }}>{rollbackForm.formState.errors.version.message}</p>
+          <p className={ERR_CLS}>{rollbackForm.formState.errors.version.message}</p>
         ) : null}
 
         <form
@@ -363,17 +378,17 @@ export default function PlatformsPage() {
               },
             );
           }}
-          style={{ marginTop: 16, padding: 12, border: "1px solid #eee", borderRadius: 8 }}
+          className="ds-tactile-card mt-4 p-3"
         >
           <b>PATCH capability (all-optional)</b>
-          <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <input
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <input className={INPUT_CLS}
               data-testid="cap-patch-platform"
               placeholder="platform id (vd: shopee)"
               value={patchPlatform}
               onChange={(e) => setPatchPlatform(e.target.value)}
             />
-            <select
+            <select className={SELECT_CLS}
               data-testid="cap-patch-name"
               value={patchCapName}
               onChange={(e) => setPatchCapName(e.target.value)}
@@ -382,7 +397,7 @@ export default function PlatformsPage() {
                 <option key={k} value={k}>{k}</option>
               ))}
             </select>
-            <select
+            <select className={SELECT_CLS}
               data-testid="cap-patch-status"
               value={patchStatus}
               onChange={(e) => setPatchStatus(e.target.value)}
@@ -392,16 +407,15 @@ export default function PlatformsPage() {
                 <option key={k} value={k}>{k}</option>
               ))}
             </select>
-            <input
+            <input className={INPUT_CLS + " min-w-[220px]"}
               data-testid="cap-patch-evidence"
               placeholder="evidence"
               value={patchEvidence}
               onChange={(e) => setPatchEvidence(e.target.value)}
-              style={{ minWidth: 220 }}
             />
-            <button data-testid="cap-patch-submit" type="submit" disabled={patchCap.isPending}>
+            <TactileButton size="sm" variant="warm-bronze" data-testid="cap-patch-submit" type="submit" disabled={patchCap.isPending}>
               {patchCap.isPending ? "Đang PATCH…" : "PATCH capability"}
-            </button>
+            </TactileButton>
           </div>
         </form>
       </section>
@@ -410,32 +424,32 @@ export default function PlatformsPage() {
         <section
           key={String(p.id)}
           data-testid={`platform-${String(p.id)}`}
-          style={{ margin: "16px 0", padding: 16, border: "1px solid #dadce0", borderRadius: 8 }}
+          className={CARD_CLS}
         >
           <h2>
             {String(p.name)} <small>({String(p.id)} · v{String(p.version)})</small>
           </h2>
-          <p style={{ display: "flex", gap: 16 }}>
+          <p className="flex gap-4">
             <span>Đọc: {badge(String(p.tracks.read))}</span>
             <span>Đăng: {badge(String(p.tracks.publish))}</span>
           </p>
-          <p style={{ color: "#5f6368" }}>{String(p.runtime)}</p>
+          <p className="text-[var(--ds-ink-muted)]">{String(p.runtime)}</p>
           <p>Tài khoản: {(p.accounts ?? []).join(" · ") || "—"}</p>
 
           <h3>Đọc (read-only)</h3>
-          <table cellPadding={6} style={{ borderCollapse: "collapse", width: "100%" }}>
+          <table cellPadding={6} className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
-                <th>Capability</th>
-                <th>Trạng thái</th>
-                <th>Runtime</th>
-                <th>In/Out</th>
-                <th>Bằng chứng</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Capability</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Trạng thái</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Runtime</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">In/Out</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Bằng chứng</th>
               </tr>
             </thead>
             <tbody>
               {READ_CAPS.map((c) => (
-                <tr key={c} style={{ borderTop: "1px solid #eee" }}>
+                <tr key={c} className="border-t border-[var(--ds-border-hairline)]">
                   <td>
                     <b>{c}</b>
                   </td>
@@ -454,19 +468,19 @@ export default function PlatformsPage() {
           </table>
 
           <h3>Đăng (side-effect)</h3>
-          <table cellPadding={6} style={{ borderCollapse: "collapse", width: "100%" }}>
+          <table cellPadding={6} className="w-full border-collapse text-[13px]">
             <thead>
               <tr>
-                <th>Capability</th>
-                <th>Trạng thái</th>
-                <th>Runtime</th>
-                <th>In/Out</th>
-                <th>Bằng chứng</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Capability</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Trạng thái</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Runtime</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">In/Out</th>
+                <th className="border-b-[1.5px] border-[var(--ds-border-standard)] bg-[var(--ds-paper-inset)] px-2 py-1.5 text-left font-extrabold text-[var(--ds-ink-primary)]">Bằng chứng</th>
               </tr>
             </thead>
             <tbody>
               {PUB_CAPS.map((c) => (
-                <tr key={c} style={{ borderTop: "1px solid #eee" }}>
+                <tr key={c} className="border-t border-[var(--ds-border-hairline)]">
                   <td>
                     <b>{c}</b>
                   </td>
@@ -486,10 +500,11 @@ export default function PlatformsPage() {
         </section>
       ))}
 
-      <p style={{ color: "#5f6368" }}>
+      <p className="text-[var(--ds-ink-muted)]">
         Chi tiết ma trận đầy đủ: <code>docs/platform-matrix.md</code> · capabilities còn lại:{" "}
         {CAPS.join(", ")}
       </p>
-    </YoucareShell>
+          </div>
+    </AppShell>
   );
 }

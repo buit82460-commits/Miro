@@ -74,4 +74,77 @@ export const StudioService = {
       request_id: requestId ?? newRequestId("fe-export"),
     });
   },
+  resolve(source: string): Promise<Record<string, unknown>> {
+    return api.get<Record<string, unknown>>(
+      `${PREFIX}/resolve?source=${encodeURIComponent(source)}`,
+    );
+  },
+  platform(source: string): Promise<Record<string, unknown>> {
+    return api.get<Record<string, unknown>>(
+      `${PREFIX}/platform?source=${encodeURIComponent(source)}`,
+    );
+  },
+  cancel(videoId: string, requestId?: string): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/cancel`, {
+      video_id: videoId,
+      request_id: requestId ?? newRequestId("fe-cancel"),
+    });
+  },
+  submit(
+    videoId: string,
+    input: { title?: string; description?: string; tags?: string },
+    requestId?: string,
+  ): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/submit`, {
+      video_id: videoId,
+      title: input.title ?? "",
+      description: input.description ?? "",
+      tags: input.tags ?? "",
+      request_id: requestId ?? newRequestId("fe-submit"),
+    });
+  },
+  handoff(
+    videoId: string,
+    input: { title?: string; description?: string; tags?: string; transcript?: string; language?: string },
+    requestId?: string,
+  ): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/handoff`, {
+      video_id: videoId,
+      title: input.title ?? "",
+      description: input.description ?? "",
+      tags: input.tags ?? "",
+      transcript: input.transcript ?? "",
+      language: input.language ?? "vi",
+      request_id: requestId ?? newRequestId("fe-handoff"),
+    });
+  },
+  previewFrame(
+    videoId: string,
+    input: { overlay?: Record<string, unknown>; t?: number } = {},
+    requestId?: string,
+  ): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/preview/frame`, {
+      video_id: videoId,
+      overlay: input.overlay ?? {},
+      t: input.t ?? 5,
+      request_id: requestId ?? newRequestId("fe-preview-frame"),
+    });
+  },
+  timelineOpen(videoId: string, requestId?: string): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/timeline/open`, {
+      video_id: videoId,
+      request_id: requestId ?? newRequestId("fe-timeline-open"),
+    });
+  },
+  pipelineUnblock(videoId: string): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/pipeline/unblock`, {
+      video_id: videoId,
+    });
+  },
+  render(videoId: string, requestId?: string): Promise<PreviewOut> {
+    return api.post<PreviewOut>(`${PREFIX}/render`, {
+      video_id: videoId,
+      request_id: requestId ?? newRequestId("fe-render"),
+    });
+  },
 };

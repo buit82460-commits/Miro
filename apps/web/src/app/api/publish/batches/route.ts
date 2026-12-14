@@ -1,7 +1,10 @@
 // Publish BFF — BE-first, không fixture-fallback.
-// BE không có EP list batches/receipts: GET trả [] trung thực (rỗng, không mẫu).
+// BE không có EP list batches/receipts riêng: GET đọc BE GET /threads/history
+// (bắt buộc publication_id + render_id) rồi map về shape FE tiêu thụ
+// {id, platform, account, status}; không đủ tham số -> probe BE, [] trung thực khi reachable.
 // POST threads → BE POST /threads/publish dry-run (allow_post=false, không post thật).
-// BE down → 502 BE_UNREACHABLE, không bịa receipt posted. Platform BE chưa có EP → 502.
+// BE down → 502/503 fail-closed, không bịa receipt posted. Platform BE chưa có EP → 502.
+import { beFetch, beUnavailable } from "@/lib/be-proxy";
 import { fail, ok } from "@/lib/fixtures/store";
 
 const PLATFORMS = ["threads", "facebook", "tiktok", "youtube", "instagram"];
@@ -15,9 +18,28 @@ const BE_BASE = (
   "http://127.0.0.1:8770"
 );
 
-export async function GET() {
-  // BE không expose GET list batches — trả rỗng trung thực, không seed mẫu.
-  return ok([]);
+type QueueRow = { publication_id?: string; attempt_id?: string; status?: string };
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const publication_id = url.searchParams.get("publication_id") ?? "";
+  const render_id = url.searchParams.get("render_id") ?? "";
+  const be = await beFetch(
+    `/threads/history?publication_id=${encodeURIComponent(publication_id)}&render_id=${encodeURIComponent(render_id)}`,
+  );
+  if (!be.ok) return beUnavailable();
+  if (!publication_id || !render_id) return ok([]);
+  if (be.status >= 400) return ok([]);
+  const body = (be.body ?? {}) as { queue?: QueueRow[] };
+  const batches = (body.queue ?? []).map((q) => ({
+    id: q.publication_id ?? publication_id,
+    video_id: render_id,
+    platform: "threads",
+    account: "",
+    status: q.status ?? "queued",
+    source: "backend" as const,
+  }));
+  return ok(batches);
 }
 
 type BePublishResult = {

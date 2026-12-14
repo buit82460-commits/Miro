@@ -1,11 +1,10 @@
-import { fail, getStore, ok } from "@/lib/fixtures/store";
-import { tryBe } from "@/lib/be";
+import { beFetch, beForward, beUnavailable } from "@/lib/be-proxy";
 
+// GET /api/projects/{id} — passthrough BE GET /projects/{id} (routers/projects.py).
+// BE down -> 503 fail-closed, không fallback fixture.
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const be = await tryBe(`/projects/${encodeURIComponent(id)}`);
-  if (be) return be;
-  const p = getStore().projects.find((x) => x.id === id);
-  if (!p) return fail("Không tìm thấy project", 404);
-  return ok(p);
+  const be = await beFetch(`/projects/${encodeURIComponent(id)}`);
+  if (!be.ok) return beUnavailable();
+  return beForward(be.status, be.body);
 }
